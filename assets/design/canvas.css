@@ -18,6 +18,9 @@
   cursor: grabbing;
 }
 
+.is-layout-locked .resize-handle { display: none; }
+.is-layout-locked .board-header { cursor: inherit; }
+
 .canvas-grid-layer {
   position: absolute;
   inset: 0;
@@ -549,6 +552,23 @@
   color: #FAF9F6;
 }
 
+.layout-lock {
+  width: 76px;
+  padding: 0;
+  justify-content: center;
+  gap: 5px;
+}
+
+.layout-lock[aria-pressed="true"] {
+  background: rgba(207, 169, 116, 0.26);
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.layout-lock[aria-pressed="true"]:hover { background: rgba(207, 169, 116, 0.4); }
+.layout-lock[aria-pressed="true"] .shackle-open,
+.layout-lock[aria-pressed="false"] .shackle-closed { display: none; }
+
 .dock-sep {
   width: 1px;
   height: 16px;
@@ -611,7 +631,12 @@
   transition: background-color 0.14s ease;
 }
 
-.popover-item:hover {
+.popover-item:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.popover-item:enabled:hover {
   background: rgba(31, 53, 69, 0.06);
 }
 
@@ -944,6 +969,13 @@
  .dock-btn-icon {width:26px}
  .dock-btn-zoom {width:44px}
  .hud-title-pill {max-width:calc(100vw - 44px)}
+ .layout-lock {width:34px;padding:0}
+ .layout-lock span {display:none}
+}
+@media (max-width:360px) {
+ .dock-sep {margin:0}
+ .floating-dock .dock-btn {padding:0 4px}
+ .floating-dock .dock-btn-icon {padding:0}
 }
 @media print {
  .board-stage > div:not(:first-child){display:none!important}

@@ -79,6 +79,9 @@
       cursor: grabbing;
     }
 
+    .is-layout-locked .resize-handle { display: none; }
+    .is-layout-locked .board-header { cursor: inherit; }
+
     .canvas-grid-layer {
       position: absolute;
       inset: 0;
@@ -681,6 +684,23 @@
       color: #FAF9F6;
     }
 
+    .layout-lock {
+      width: 76px;
+      padding: 0;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .layout-lock[aria-pressed="true"] {
+      background: rgba(207, 169, 116, 0.26);
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .layout-lock[aria-pressed="true"]:hover { background: rgba(207, 169, 116, 0.4); }
+    .layout-lock[aria-pressed="true"] .shackle-open,
+    .layout-lock[aria-pressed="false"] .shackle-closed { display: none; }
+
     .dock-sep {
       width: 1px;
       height: 16px;
@@ -743,7 +763,12 @@
       transition: background-color 0.14s ease;
     }
 
-    .popover-item:hover {
+    .popover-item:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .popover-item:enabled:hover {
       background: rgba(31, 53, 69, 0.06);
     }
 
@@ -983,6 +1008,21 @@
       display: inline-flex;
     }
 
+    @media (max-width:520px) {
+     .floating-dock{gap:1px;padding:5px}
+     .dock-btn {font-size:12px; padding:0 7px;min-width:26px}
+     .dock-btn-icon {width:26px}
+     .dock-btn-zoom {width:44px}
+     .hud-title-pill {max-width:calc(100vw - 44px)}
+     .layout-lock {width:34px;padding:0}
+     .layout-lock span {display:none}
+    }
+    @media (max-width:360px) {
+     .dock-sep {margin:0}
+     .floating-dock .dock-btn {padding:0 4px}
+     .floating-dock .dock-btn-icon {padding:0}
+    }
+
     @media (max-width: 760px) {
       .minimap-widget { display: none; }
       .hud-title-date, .hud-title-sep { display: none; }
@@ -1161,7 +1201,7 @@
 
   <!-- Popover 2: Layout & Background -->
   <div id="popoverLayout" class="dock-popover popover-layout" role="menu" aria-label="排版与背景">
-    <div class="popover-head">智能排版预设</div>
+    <div id="layoutPresetHeading" class="popover-head">智能排版预设</div>
     <button id="btnPresetEditorial" class="popover-item" type="button">
       <span>编排网格</span>
       <span class="popover-item-meta">1080px 对齐</span>
@@ -1207,6 +1247,17 @@
     <button id="btnZoomFit" class="dock-btn dock-btn-zoom" type="button" title="点击适应全部画板 (快捷键 0)">100%</button>
     <button id="btnZoomIn" class="dock-btn dock-btn-icon" type="button" title="放大">+</button>
     <span class="dock-sep" aria-hidden="true"></span>
+    <button id="btnLayoutLock" class="dock-btn layout-lock" type="button" aria-label="锁定排版"
+            aria-pressed="false" title="锁定排版，拖动画板时只平移画布">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4.5" y="10" width="15" height="11" rx="2.5"/>
+        <path class="shackle-open" d="M7.5 10V7a4.5 4.5 0 0 1 9-1"/>
+        <path class="shackle-closed" d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3"/>
+        <path d="M12 14.5v2"/>
+      </svg>
+      <span>锁定</span>
+    </button>
     <button id="btnDockLayout" class="dock-btn" type="button">排版 ▾</button>
     <button id="btnDockExport" class="dock-btn dock-btn-primary" type="button">导出 A4 ▾</button>
   </nav>
@@ -2080,6 +2131,7 @@
         cam: { x: 0, y: 0, scale: 1, minScale: 0.25, maxScale: 2.2 },
         zIndex: 10,
         spacePressed: false,
+        layoutLocked: false,
         showA4Guides: false,
         bgMode: 'drafting',
         exportMode: 'exact',
@@ -2303,6 +2355,21 @@
         URL.revokeObjectURL(url);
       }
 
+      // End the gesture on cancellation or lost window focus as well as pointerup.
+      function trackPointer(start, move, finish=()=>{}) {
+        const controller=new AbortController();
+        const opt={signal:controller.signal};
+        const end=e=>{
+          if(e.type!=='blur' && e.pointerId!==start.pointerId) return;
+          controller.abort();
+          finish();
+        };
+        window.addEventListener('pointermove',e=>{
+          if(e.pointerId===start.pointerId) move(e);
+        },opt);
+        for(const event of ['pointerup','pointercancel','blur']) window.addEventListener(event,end,opt);
+      }
+
       function createBoardElement(board, rect) {
         const el = document.createElement('section');
         el.className = board.type === 'kpi-overview' ? 'board-card kpi-board' : 'board-card';
@@ -2408,7 +2475,7 @@
 
         // Dragging board
         el.addEventListener('pointerdown', (e) => {
-          if (state.spacePressed) return;
+          if (state.layoutLocked || state.spacePressed || !e.isPrimary || e.button !== 0) return;
           if (e.target.closest('button, .legend-item, .donut-list-row, .resize-handle')) return;
           e.stopPropagation();
           closeAllPopovers();
@@ -2420,6 +2487,7 @@
           const orig = { ...state.layout.get(board.id) };
 
           const onMove = (ev) => {
+            if (state.layoutLocked) return;
             const rawX = orig.x + (ev.clientX - startX) / state.cam.scale;
             const rawY = orig.y + (ev.clientY - startY) / state.cam.scale;
             const solved = AutoLayoutEngine.solveSnapMove(board.id, rawX, rawY, orig.w, orig.h, state.layout);
@@ -2432,15 +2500,10 @@
             if (state.showA4Guides) renderA4Overlay();
           };
 
-          const onUp = () => {
+          trackPointer(e, onMove, () => {
             el.classList.remove('is-dragging');
             renderSmartGuides([]);
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
-          };
-
-          window.addEventListener('pointermove', onMove);
-          window.addEventListener('pointerup', onUp);
+          });
         });
 
         // Double-click board to focus
@@ -2451,6 +2514,7 @@
 
         // Resizing board
         resizeHandle.addEventListener('pointerdown', (e) => {
+          if (state.layoutLocked || !e.isPrimary || e.button !== 0) return;
           e.stopPropagation();
           closeAllPopovers();
           el.style.zIndex = String(++state.zIndex);
@@ -2459,6 +2523,7 @@
           const orig = { ...state.layout.get(board.id) };
 
           const onMove = (ev) => {
+            if (state.layoutLocked) return;
             const newW = Math.max(board.minW, Math.round(orig.w + (ev.clientX - startX) / state.cam.scale));
             const newH = Math.max(board.minH, Math.round(orig.h + (ev.clientY - startY) / state.cam.scale));
             state.layout.set(board.id, { x: orig.x, y: orig.y, w: newW, h: newH });
@@ -2469,13 +2534,7 @@
             if (state.showA4Guides) renderA4Overlay();
           };
 
-          const onUp = () => {
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
-          };
-
-          window.addEventListener('pointermove', onMove);
-          window.addEventListener('pointerup', onUp);
+          trackPointer(e, onMove);
         });
 
         // Live ResizeObserver for crisp vector redraw
@@ -2518,6 +2577,7 @@
       }
 
       function applyPreset(mode) {
+        if (state.layoutLocked) return;
         const map = mode === 'gallery'
           ? AutoLayoutEngine.horizontalGallery(CANVAS_SPEC.boards)
           : AutoLayoutEngine.editorialGrid(CANVAS_SPEC.boards);
@@ -2624,7 +2684,9 @@
          Viewport Panning, Cursor-Centered Zoom & Popover Controls
          ======================================================================== */
       viewport.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.board-card') && !state.spacePressed) return;
+        if (!e.isPrimary || e.button !== 0) return;
+        if (e.target.closest('button, a, .legend-item, .donut-list-row, .resize-handle')) return;
+        if (e.target.closest('.board-card') && !state.layoutLocked && !state.spacePressed) return;
         closeAllPopovers();
         viewport.classList.add('is-panning');
         const startX = e.clientX;
@@ -2637,13 +2699,7 @@
           state.cam.y = origY + (ev.clientY - startY);
           applyCamera(false);
         };
-        const onUp = () => {
-          viewport.classList.remove('is-panning');
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', onUp);
-        };
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
+        trackPointer(e, onMove, () => viewport.classList.remove('is-panning'));
       });
 
       viewport.addEventListener('dblclick', (e) => {
@@ -2714,6 +2770,21 @@
       });
 
       // Dock & Title Pill Buttons
+      const layoutLock = document.getElementById('btnLayoutLock');
+      layoutLock.addEventListener('click', () => {
+        closeAllPopovers();
+        const locked = !state.layoutLocked;
+        state.layoutLocked = locked;
+        viewport.classList.toggle('is-layout-locked', locked);
+        layoutLock.setAttribute('aria-pressed', String(locked));
+        layoutLock.querySelector('span').textContent = locked ? '已锁定' : '锁定';
+        layoutLock.title = locked ? '解锁排版，恢复移动画板和调整尺寸' : '锁定排版，拖动画板时只平移画布';
+        document.getElementById('btnPresetEditorial').disabled = locked;
+        document.getElementById('btnPresetGallery').disabled = locked;
+        document.getElementById('layoutPresetHeading').textContent = locked
+          ? '排版已锁定，请先在底部解锁' : '智能排版预设';
+      });
+
       document.getElementById('hudTitlePill').addEventListener('click', () => fitAll(true));
       btnZoomFit.addEventListener('click', () => fitAll(true));
 

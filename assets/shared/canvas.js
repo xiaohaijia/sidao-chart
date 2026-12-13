@@ -205,6 +205,7 @@ const state = {
   fitted: true,
   zIndex: 10,
   spacePressed: false,
+  layoutLocked: false,
   showA4Guides: false,
   bgMode: 'drafting',
   exportMode: 'exact',
@@ -579,7 +580,7 @@ function createBoardElement(board, rect) {
   // Dragging board
   el.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || e.button !== 0) return;
-    if (state.spacePressed) return;
+    if (state.layoutLocked || state.spacePressed) return;
     if (e.target.closest('button, a, .legend-item, .donut-list-row, .resize-handle')) return;
     e.stopPropagation();
     closeAllPopovers();
@@ -591,6 +592,7 @@ function createBoardElement(board, rect) {
     const orig = { ...state.layout.get(board.id) };
 
     const onMove = (ev) => {
+      if (state.layoutLocked) return;
       if(!state.focus) state.fitted=false;
       const rawX = orig.x + (ev.clientX - startX) / state.cam.scale;
       const rawY = orig.y + (ev.clientY - startY) / state.cam.scale;
@@ -619,7 +621,7 @@ function createBoardElement(board, rect) {
 
   // Resizing board
   resizeHandle.addEventListener('pointerdown', (e) => {
-    if (!e.isPrimary || e.button !== 0) return;
+    if (state.layoutLocked || !e.isPrimary || e.button !== 0) return;
     e.stopPropagation();
     closeAllPopovers();
     el.style.zIndex = String(++state.zIndex);
@@ -628,6 +630,7 @@ function createBoardElement(board, rect) {
     const orig = { ...state.layout.get(board.id) };
 
     const onMove = (ev) => {
+      if (state.layoutLocked) return;
       if(!state.focus) state.fitted=false;
       const newW = Math.max(board.minW, Math.round(orig.w + (ev.clientX - startX) / state.cam.scale));
       const newH = Math.max(board.minH, Math.round(orig.h + (ev.clientY - startY) / state.cam.scale));
@@ -675,6 +678,7 @@ function mountCanvas() {
 }
 
 function applyPreset(mode) {
+  if (state.layoutLocked) return;
   const map = mode === 'gallery'
     ? AutoLayoutEngine.horizontalGallery(CANVAS_SPEC.boards)
     : AutoLayoutEngine.editorialGrid(CANVAS_SPEC.boards);
@@ -700,7 +704,8 @@ function applyPreset(mode) {
    ======================================================================== */
 viewport.addEventListener('pointerdown', (e) => {
   if (!e.isPrimary || e.button !== 0) return;
-  if (e.target.closest('.board-card') && !state.spacePressed) return;
+  if (e.target.closest('button, a, .legend-item, .donut-list-row, .resize-handle')) return;
+  if (e.target.closest('.board-card') && !state.layoutLocked && !state.spacePressed) return;
   closeAllPopovers();
   viewport.classList.add('is-panning');
   const startX = e.clientX;
@@ -797,7 +802,7 @@ popovers.forEach((p) => {
       p.el.classList.add('is-open');
       p.el.inert=false;
       p.btn.setAttribute('aria-expanded','true');
-      if(e.detail===0) p.el.querySelector('button')?.focus();
+      if(e.detail===0) p.el.querySelector('button:enabled')?.focus();
     }
   });
 });
@@ -807,6 +812,21 @@ document.addEventListener('click', (e) => {
 });
 
 // Dock & Title Pill Buttons
+const layoutLock = document.getElementById('btnLayoutLock');
+layoutLock.addEventListener('click', () => {
+  closeAllPopovers();
+  const locked = !state.layoutLocked;
+  state.layoutLocked = locked;
+  viewport.classList.toggle('is-layout-locked', locked);
+  layoutLock.setAttribute('aria-pressed', String(locked));
+  layoutLock.querySelector('span').textContent = locked ? '已锁定' : '锁定';
+  layoutLock.title = locked ? '解锁排版，恢复移动画板和调整尺寸' : '锁定排版，拖动画板时只平移画布';
+  document.getElementById('btnPresetEditorial').disabled = locked;
+  document.getElementById('btnPresetGallery').disabled = locked;
+  document.getElementById('layoutPresetHeading').textContent = locked
+    ? '排版已锁定，请先在底部解锁' : '智能排版预设';
+});
+
 document.getElementById('hudTitlePill').addEventListener('click', () => fitAll(true));
 btnZoomFit.addEventListener('click', () => fitAll(true));
 

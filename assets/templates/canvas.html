@@ -59,7 +59,7 @@
 
   <!-- Popover 2: Layout & Background -->
   <div id="popoverLayout" class="dock-popover popover-layout" role="group" aria-label="排版与背景">
-    <div class="popover-head">智能排版预设</div>
+    <div id="layoutPresetHeading" class="popover-head">智能排版预设</div>
     <button id="btnPresetEditorial" class="popover-item" type="button">
       <span>编排网格</span>
       <span class="popover-item-meta">1080px 对齐</span>
@@ -105,6 +105,17 @@
     <button id="btnZoomFit" class="dock-btn dock-btn-zoom" type="button" title="点击适应全部画板 (快捷键 0)">100%</button>
     <button id="btnZoomIn" class="dock-btn dock-btn-icon" type="button" title="放大">+</button>
     <span class="dock-sep" aria-hidden="true"></span>
+    <button id="btnLayoutLock" class="dock-btn layout-lock" type="button" aria-label="锁定排版"
+            aria-pressed="false" title="锁定排版，拖动画板时只平移画布">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4.5" y="10" width="15" height="11" rx="2.5"/>
+        <path class="shackle-open" d="M7.5 10V7a4.5 4.5 0 0 1 9-1"/>
+        <path class="shackle-closed" d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3"/>
+        <path d="M12 14.5v2"/>
+      </svg>
+      <span>锁定</span>
+    </button>
     <button id="btnDockLayout" class="dock-btn" type="button">排版 ▾</button>
     <button id="btnDockExport" class="dock-btn dock-btn-primary" type="button">导出 A4 ▾</button>
   </nav>
