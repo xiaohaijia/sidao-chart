@@ -1,12 +1,34 @@
 import json
+from importlib.util import find_spec
+import os
 import re
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
+from zipfile import ZipFile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1] / 'scripts'))
 from build_html import ROOT, load, render, validate
+
+
+def preview(path, *options):
+    return json.loads(subprocess.check_output(
+        [sys.executable, '-B', ROOT/'scripts/inspect_data.py', path, *options]))
+
+
+def sample_workbook(path):
+    python = sys.executable
+    if find_spec('openpyxl') is None:
+        python = Path.home()/'.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3'
+    subprocess.run([python, '-c', """import openpyxl,sys
+w=openpyxl.Workbook()
+w.active.append(['月份','数值'])
+w.active.append(['一月',0])
+w.active.append(['二月','=B2+3'])
+w.active.append(['三月'])
+w.save(sys.argv[1])""", path], check=True)
 
 
 class Contract(unittest.TestCase):
@@ -131,7 +153,6 @@ class Contract(unittest.TestCase):
             invalid(src,'--encoding','unknown-csv-codec')
 
     def test_existing_report_cli(self):
-        import os
         with tempfile.TemporaryDirectory() as folder:
             old=Path(folder)/'old.html'
             doc=load(ROOT/'charts/line/example.json')
@@ -152,34 +173,64 @@ class Contract(unittest.TestCase):
             self.assertEqual(old.read_bytes(),original)
 
     def test_docs(self):
-        for p in ROOT.glob('**/*.md'):
-            for link in re.findall(r'\]\(([^)]+)\)',p.read_text()):
-                if '://' not in link:
-                    self.assertTrue((p.parent/link).exists(),str(p)+': '+link)
+        # The two design masters use different Markdown link forms. Skip installed
+        # dependency documentation when checking a local Skill installation.
+        for folder, dirs, files in os.walk(ROOT):
+            dirs[:] = [d for d in dirs if not d.startswith('.') and d != 'node_modules']
+            for name in files:
+                if not name.endswith('.md'):
+                    continue
+                p = Path(folder) / name
+                text = p.read_text(encoding='utf-8')
+                definitions = dict(re.findall(r'^\s*\[([^\]\n]+)\]:[ \t]*(<[^>\n]+>|\S+)', text, re.M))
+                for ref in re.findall(r'\]\[([^\]\n]+)\]', text):
+                    self.assertIn(ref, definitions, f'{p}: 未定义的链接 {ref}')
+                for link in re.findall(r'\]\(([^)\n]+)\)', text) + list(definitions.values()):
+                    target = urlsplit(link.strip('<>'))
+                    if target.scheme or target.netloc or not target.path:
+                        continue
+                    with self.subTest(document=str(p.relative_to(ROOT)), link=link):
+                        self.assertTrue((p.parent / unquote(target.path)).exists(), link)
 
     def test_readers(self):
         with tempfile.TemporaryDirectory() as folder:
-            def preview(p):
-                return json.loads(subprocess.check_output([sys.executable,'-B',ROOT/'scripts/inspect_data.py',p]))
             csv=Path(folder)/'sales.csv'
             csv.write_text('编号,金额\n001,"1,200"\n002,0\n003,', encoding='utf-8-sig')
             self.assertEqual(preview(csv)['rows'][1:],[['001','1,200'],['002','0'],['003','']])
+            tsv=Path(folder)/'sales.tsv'
+            tsv.write_text('编号\t金额\n001\t10\n002\t0', encoding='gb18030')
+            sample=preview(tsv, '--encoding', 'gb18030', '--rows', '2')
+            self.assertEqual(sample['rows'], [['编号','金额'],['001','10']])
+            self.assertEqual(sample['totalIncludingHeader'], 3)
             js=Path(folder)/'data.json'
             js.write_text('[{"金额":0},{"金额":null}]',encoding='utf-8')
             self.assertIsNone(preview(js)['rows'][1]['金额'])
-            python=Path.home()/'.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3'
-            if not python.exists():python=sys.executable
             xlsx=Path(folder)/'demo.xlsx'
-            subprocess.run([python,'-c',"""import openpyxl,sys
-w=openpyxl.Workbook()
-w.active.append(['月份','数值'])
-w.active.append(['一月',0])
-w.active.append(['二月','=B2+3'])
-w.save(sys.argv[1])""",xlsx],check=True)
+            sample_workbook(xlsx)
             sheet=preview(xlsx)[0]
             self.assertEqual(sheet['rows'][1][1],0)
             self.assertIsNone(sheet['formulas'][0]['cached'])
             self.assertEqual(sheet['formulas'][0]['cell'],'B3')
+            self.assertNotIn('warning', sheet)
+
+    def test_excel_with_stale_range(self):
+        with tempfile.TemporaryDirectory() as folder:
+            good = Path(folder) / 'original.xlsx'
+            stale = Path(folder) / 'stale.xlsx'
+            sample_workbook(good)
+            with ZipFile(good) as src, ZipFile(stale, 'w') as dst:
+                for name in src.namelist():
+                    data = src.read(name)
+                    if name == 'xl/worksheets/sheet1.xml':
+                        data = data.replace(b'ref="A1:B4"', b'ref="A1:A1"')
+                    dst.writestr(name, data)
+            sample = preview(stale, '--rows', '2')[0]
+            self.assertEqual(sample['rows'], [['月份','数值'],['一月',0]])
+            sheet = preview(stale, '--rows', '0')[0]
+            self.assertEqual((sheet['declaredRows'], sheet['declaredColumns']), (1,1))
+            self.assertIn('warning', sheet)
+            self.assertEqual(sheet['rows'], sample['rows'] + [['二月',None],['三月',None]])
+            self.assertEqual(sheet['formulas'], [{'cell':'B3','cached':None,'formula':'=B2+3'}])
 
 
 if __name__=='__main__':unittest.main()

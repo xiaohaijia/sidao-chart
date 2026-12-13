@@ -29,16 +29,29 @@ def excel(path, limit, sheet):
         for ws in book:
             if sheet and ws.title != sheet:
                 continue
+            # Some exporters leave a stale <dimension> (often A1:A1). Keep it as
+            # metadata, but stream the actual rows for both formulas and values.
+            values = cached[ws.title]
+            declared_rows, declared_cols = ws.max_row, ws.max_column
+            ws.reset_dimensions()
+            values.reset_dimensions()
             rows, formulas, formats = [], [], {}
-            for line, raw in zip(ws.iter_rows(max_row=limit), cached[ws.title].iter_rows(max_row=limit)):
+            for line, raw in zip(ws.iter_rows(max_row=limit), values.iter_rows(max_row=limit)):
                 rows.append([c.value for c in raw])
                 for c, v in zip(line, raw):
                     if c.data_type == 'f':
                         formulas.append({'cell': c.coordinate, 'cached': v.value, 'formula': str(c.value)})
                     if c.value is not None and c.number_format != 'General':
                         formats[c.coordinate] = c.number_format
-            output.append(dict(sheet=ws.title, visibility=ws.sheet_state, declaredRows=ws.max_row,
-                               rows=rows, formulas=formulas, formats=formats))
+            width = max(map(len, rows), default=0)
+            for row in rows:
+                row.extend([None] * (width - len(row)))
+            result = dict(sheet=ws.title, visibility=ws.sheet_state, declaredRows=declared_rows,
+                          declaredColumns=declared_cols, rows=rows, formulas=formulas, formats=formats)
+            if ((declared_rows is not None and len(rows) > declared_rows)
+                    or (declared_cols is not None and width > declared_cols)):
+                result['warning'] = '存在超出工作表声明范围的单元格，已按实际内容读取，请核对数据范围'
+            output.append(result)
         return output
     finally:
         book.close()
