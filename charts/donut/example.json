@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "各产品销售额占比"
+  },
+  "charts": [
+    {
+      "id": "donut",
+      "type": "donut",
+      "title": "各产品销售额占比",
+      "subtitle": "2024 年全年累计销售额构成",
+      "dataset": {
+        "dimensions": [
+          "product",
+          "sales"
+        ],
+        "source": [
+          [
+            "产品 A",
+            3260
+          ],
+          [
+            "产品 B",
+            2680
+          ],
+          [
+            "产品 C",
+            1550
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "product",
+        "series": [
+          {
+            "field": "sales",
+            "name": "销售额"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "产品 A 销售额为 3,260 万元，占全年销售额的 43.5%。"
+      },
+      "provenance": {
+        "source": "季度销售示例（演示数据）",
+        "period": "2024 年",
+        "validRecords": 12,
+        "totalRecords": 12
+      },
+      "dimensionLabel": "产品"
+    }
+  ]
+}

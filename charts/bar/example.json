@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "2024 年销售额季度对比"
+  },
+  "charts": [
+    {
+      "id": "bar",
+      "type": "bar",
+      "title": "2024 年销售额季度对比",
+      "subtitle": "各季度分产品线销售额对比分析",
+      "dataset": {
+        "dimensions": [
+          "quarter",
+          "A",
+          "B",
+          "C"
+        ],
+        "source": [
+          [
+            "Q1",
+            750,
+            520,
+            260
+          ],
+          [
+            "Q2",
+            630,
+            680,
+            380
+          ],
+          [
+            "Q3",
+            860,
+            720,
+            430
+          ],
+          [
+            "Q4",
+            1020,
+            760,
+            480
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "quarter",
+        "series": [
+          {
+            "field": "A",
+            "name": "产品 A"
+          },
+          {
+            "field": "B",
+            "name": "产品 B"
+          },
+          {
+            "field": "C",
+            "name": "产品 C"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计",
+        "additiveAcross": ["categories", "series"]
+      },
+      "insight": {
+        "summary": "Q4 · 产品 A 以 1,020 万元居首，全年累计销售额 7,490 万元"
+      },
+      "provenance": {
+        "source": "季度销售示例（演示数据）",
+        "period": "2024 年",
+        "validRecords": 12,
+        "totalRecords": 12
+      },
+      "dimensionLabel": "季度 / 产品"
+    }
+  ]
+}

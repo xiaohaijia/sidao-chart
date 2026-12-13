@@ -1,0 +1,327 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "page": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "single",
+            "canvas"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "type",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "charts": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/chart"
+          },
+          {
+            "$ref": "#/$defs/kpi"
+          }
+        ]
+      },
+      "minItems": 1
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "totals": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "chart": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]*$"
+                  },
+                  "field": {
+                    "type": "string",
+                    "pattern": "^(?!__proto__$|constructor$|prototype$)[a-zA-Z][a-zA-Z0-9_]*$"
+                  }
+                },
+                "required": [
+                  "chart",
+                  "field"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "minItems": 2
+          }
+        },
+        "required": [
+          "label",
+          "totals"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "page",
+    "charts"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "chart": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$"
+        },
+        "type": {
+          "type": "string",
+          "not": {"const": "kpi"},
+          "pattern": "^[a-z][a-z0-9_-]*$"
+        },
+        "title": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "subtitle": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "span": {
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "dataset": {
+          "type": "object",
+          "properties": {
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(?!__proto__$|constructor$|prototype$)[a-zA-Z][a-zA-Z0-9_]*$"
+              },
+              "minItems": 2,
+              "uniqueItems": true
+            },
+            "source": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "number",
+                    "string",
+                    "null"
+                  ]
+                },
+                "minItems": 2
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "dimensions",
+            "source"
+          ],
+          "additionalProperties": false
+        },
+        "encoding": {
+          "type": "object"
+        },
+        "metric": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "additiveAcross": {
+              "type": "array",
+              "items": {"enum": ["categories", "series"]},
+              "uniqueItems": true,
+              "minItems": 1
+            },
+            "aggregation": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "name",
+            "unit",
+            "aggregation"
+          ],
+          "additionalProperties": false
+        },
+        "insight": {
+          "type": "object",
+          "properties": {
+            "summary": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "summary"
+          ],
+          "additionalProperties": false
+        },
+        "provenance": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "period": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "validRecords": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "totalRecords": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "note": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "urls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^https?://[^\\s]+$"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "source",
+            "period",
+            "validRecords",
+            "totalRecords"
+          ],
+          "additionalProperties": false
+        },
+        "dimensionLabel": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "title",
+        "subtitle",
+        "dataset",
+        "encoding",
+        "metric",
+        "insight",
+        "provenance"
+      ],
+      "additionalProperties": false
+    },
+    "kpi": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$"
+        },
+        "type": {
+          "const": "kpi"
+        },
+        "title": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "chart": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]*$"
+              },
+              "field": {
+                "type": "string",
+                "pattern": "^(?!__proto__$|constructor$|prototype$)[a-zA-Z][a-zA-Z0-9_]*$"
+              },
+              "op": {
+                "enum": [
+                  "sum",
+                  "max",
+                  "min",
+                  "count",
+                  "mean"
+                ]
+              },
+              "meta": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "label",
+              "chart",
+              "field",
+              "op"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "title",
+        "metrics"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

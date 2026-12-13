@@ -1,0 +1,2832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2024 年销售业绩概览</title>
+  <style>
+    /* ==========================================================================
+       1. Design Tokens — Warm Architectural Editorial Paper
+       ========================================================================== */
+    :root {
+      --bg-canvas: #EDEAE3;
+      --bg-card: #FAF9F6;
+      --border-card: #E4E0D7;
+      --border-card-hover: #CFC9BC;
+      --hairline: rgba(31, 53, 69, 0.085);
+
+      --ink-primary: #1F3545;
+      --ink-secondary: #5A6974;
+      --ink-muted: #8E99A2;
+
+      /* Unified 3-Color Morandi Data Palette */
+      --s1: #1F3545; /* Deep Ink Blue */
+      --s2: #7D9B84; /* Sage Green */
+      --s3: #CFA974; /* Warm Sand Gold */
+
+      --radius-card: 16px;
+      --shadow-card: 0 1px 2px rgba(31, 53, 69, 0.04), 0 10px 28px -10px rgba(31, 53, 69, 0.075);
+      --shadow-card-hover: 0 2px 6px rgba(31, 53, 69, 0.05), 0 16px 36px -12px rgba(31, 53, 69, 0.11);
+      --shadow-card-drag: 0 28px 56px -14px rgba(24, 36, 44, 0.16);
+
+      --hud-bg: rgba(252, 251, 248, 0.82);
+      --hud-border: rgba(31, 53, 69, 0.09);
+      --hud-shadow: 0 8px 28px -8px rgba(24, 36, 44, 0.12);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       2. Infinite Canvas Viewport & Architectural Drafting Background
+       ========================================================================== */
+    .canvas-viewport {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(circle at 86% 14%, rgba(207, 169, 116, 0.13) 0%, transparent 46%),
+        radial-gradient(circle at 14% 86%, rgba(125, 155, 132, 0.12) 0%, transparent 48%);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .canvas-viewport.is-panning {
+      cursor: grabbing;
+    }
+
+    .canvas-grid-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-repeat: repeat;
+    }
+
+    /* Mode 1 (Default): 28px fine dot matrix + 140px hairline major grid with "+" crosshairs */
+    .canvas-grid-layer[data-bg-mode="drafting"] {
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cpath d='M0.5 0v140M0 0.5h140' stroke='rgba(31,53,69,0.048)' stroke-width='1'/%3E%3Cpath d='M0.5 0v4.5M0 0.5h4.5M135.5 0.5h4.5M0.5 135.5v4.5' stroke='rgba(31,53,69,0.28)' stroke-width='1' stroke-linecap='round'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='0.5' cy='0.5' r='1' fill='rgba(31,53,69,0.16)'/%3E%3C/svg%3E");
+    }
+
+    /* Mode 2: 24px crisp warm-gray dots */
+    .canvas-grid-layer[data-bg-mode="dots"] {
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='1' cy='1' r='1.05' fill='rgba(31,53,69,0.19)'/%3E%3C/svg%3E");
+    }
+
+    /* Mode 3: Clean warm paper */
+    .canvas-grid-layer[data-bg-mode="paper"] {
+      background-image: none;
+    }
+
+    .canvas-world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+      z-index: 5;
+    }
+
+    .canvas-world.is-animating {
+      transition: transform 0.44s var(--ease-out);
+    }
+
+    .stage-motif-layer,
+    .composition-frame-layer,
+    .a4-overlay-layer,
+    .guides-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .stage-motif-layer { z-index: 0; }
+    .composition-frame-layer { z-index: 1; }
+    .a4-overlay-layer { z-index: 2; }
+    .guides-layer { z-index: 9999; }
+
+    .comp-frame-tag {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: rgba(31, 53, 69, 0.42);
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .a4-page-guide {
+      position: absolute;
+      border: 1.5px dashed rgba(207, 169, 116, 0.72);
+      background: rgba(207, 169, 116, 0.035);
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    .a4-page-badge {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: #9A7643;
+      background: rgba(250, 249, 246, 0.9);
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid rgba(207, 169, 116, 0.35);
+    }
+
+    /* ==========================================================================
+       3. Editorial Boards (Spacious Cards)
+       ========================================================================== */
+    .board-card {
+      position: absolute;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 34px 38px 28px 38px;
+      display: flex;
+      flex-direction: column;
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .board-card:hover {
+      border-color: var(--border-card-hover);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .board-card.is-dragging {
+      box-shadow: var(--shadow-card-drag);
+      border-color: rgba(207, 169, 116, 0.65);
+      cursor: grabbing;
+    }
+
+    .board-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      cursor: grab;
+      flex-shrink: 0;
+    }
+
+    .board-card.is-dragging .board-header {
+      cursor: grabbing;
+    }
+
+    .board-title-group {
+      min-width: 0;
+    }
+
+    .board-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink-primary);
+      line-height: 1.3;
+    }
+
+    .board-subtitle {
+      margin: 4px 0 0 0;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    .board-header-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
+
+    .board-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 6px;
+      transition: opacity 0.18s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .legend-item:hover {
+      background: rgba(31, 53, 69, 0.05);
+      color: var(--ink-primary);
+    }
+
+    .legend-item.is-dimmed {
+      opacity: 0.28;
+    }
+
+    .legend-item.is-static {
+      cursor: default;
+    }
+
+    .legend-item.is-static:hover {
+      background: transparent;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .legend-line {
+      width: 12px;
+      height: 2.5px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .board-action-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-muted);
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.18s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .board-card:hover .board-action-btn,
+    .board-action-btn:focus-visible {
+      opacity: 1;
+    }
+
+    .board-action-btn:hover {
+      background: rgba(31, 53, 69, 0.055);
+      border-color: rgba(31, 53, 69, 0.08);
+      color: var(--ink-primary);
+    }
+
+    .board-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+      width: 100%;
+    }
+
+    .board-stage svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .board-footer {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      flex-shrink: 0;
+    }
+
+    .board-insight strong {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .board-source {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    /* Resize Handle (Bottom-Right) */
+    .resize-handle {
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      width: 18px;
+      height: 18px;
+      cursor: nwse-resize;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 3px;
+    }
+
+    .board-card:hover .resize-handle {
+      opacity: 0.65;
+    }
+
+    .resize-handle:hover {
+      opacity: 1 !important;
+    }
+
+    /* ==========================================================================
+       4. Board 1: Open Airy Executive KPI Overview (No Gray Boxes)
+       ========================================================================== */
+    .kpi-board {
+      padding: 30px 38px 28px 38px;
+      justify-content: center;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: stretch;
+      width: 100%;
+    }
+
+    .kpi-item {
+      padding: 4px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .kpi-item:first-child {
+      padding-left: 0;
+    }
+
+    .kpi-item:last-child {
+      padding-right: 0;
+    }
+
+    .kpi-item + .kpi-item::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 1px;
+      background: var(--hairline);
+    }
+
+    .kpi-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      letter-spacing: 0.01em;
+    }
+
+    .kpi-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin: 10px 0 8px 0;
+    }
+
+    .kpi-value {
+      font-size: 34px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--ink-primary);
+      line-height: 1.05;
+    }
+
+    .kpi-unit {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .kpi-meta {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .kpi-meta.is-positive {
+      color: #4D7456;
+      font-weight: 500;
+    }
+
+    /* ==========================================================================
+       5. Board 3: Left Donut + Right Editorial Breakdown List
+       ========================================================================== */
+    .donut-layout {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .donut-svg-wrap {
+      flex: 0 0 46%;
+      height: 100%;
+      min-height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .donut-list {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .donut-list-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 0.16s ease, opacity 0.18s ease;
+    }
+
+    .donut-list-row:hover,
+    .donut-list-row.is-active {
+      background: rgba(31, 53, 69, 0.045);
+    }
+
+    .donut-list-row.is-dimmed {
+      opacity: 0.28;
+    }
+
+    .donut-list-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .donut-list-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .donut-list-nums {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .donut-list-val {
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .donut-list-share {
+      font-size: 12px;
+      color: var(--ink-muted);
+      min-width: 42px;
+      text-align: right;
+    }
+
+    .donut-bar-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(31, 53, 69, 0.065);
+      overflow: hidden;
+    }
+
+    .donut-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.35s var(--ease-out);
+    }
+
+    /* ==========================================================================
+       6. Top-Left Minimalist Floating Title Pill (No Branding)
+       ========================================================================== */
+    .hud-title-pill {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 95;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 16px;
+      background: var(--hud-bg);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid var(--hud-border);
+      border-radius: 999px;
+      box-shadow: var(--hud-shadow);
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+
+    .hud-title-pill:hover {
+      background: rgba(252, 251, 248, 0.94);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 30px -8px rgba(24, 36, 44, 0.16);
+    }
+
+    .hud-gold-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--s3);
+      flex-shrink: 0;
+    }
+
+    .hud-title-text {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .hud-title-sep {
+      width: 1px;
+      height: 12px;
+      background: rgba(31, 53, 69, 0.16);
+    }
+
+    .hud-title-date {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    /* ==========================================================================
+       7. Bottom-Center macOS Frosted Glass Dock & Popovers
+       ========================================================================== */
+    .floating-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 8px;
+      background: var(--hud-bg);
+      backdrop-filter: blur(20px) saturate(170%);
+      -webkit-backdrop-filter: blur(20px) saturate(170%);
+      border: 1px solid var(--hud-border);
+      border-radius: 999px;
+      box-shadow: var(--hud-shadow);
+    }
+
+    .dock-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .dock-btn:hover,
+    .dock-btn.is-open {
+      background: rgba(31, 53, 69, 0.07);
+    }
+
+    .dock-btn-icon {
+      padding: 0;
+      width: 30px;
+      justify-content: center;
+      font-size: 15px;
+    }
+
+    .dock-btn-zoom {
+      min-width: 52px;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 0 8px;
+    }
+
+    .dock-btn-primary {
+      background: var(--ink-primary);
+      color: #FAF9F6;
+      padding: 0 14px;
+    }
+
+    .dock-btn-primary:hover,
+    .dock-btn-primary.is-open {
+      background: #2A4559;
+      color: #FAF9F6;
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 16px;
+      background: rgba(31, 53, 69, 0.12);
+      margin: 0 4px;
+    }
+
+    .dock-popover {
+      position: fixed;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      z-index: 105;
+      background: rgba(252, 251, 248, 0.94);
+      backdrop-filter: blur(22px) saturate(170%);
+      -webkit-backdrop-filter: blur(22px) saturate(170%);
+      border: 1px solid var(--hud-border);
+      border-radius: 14px;
+      box-shadow: 0 16px 40px -10px rgba(24, 36, 44, 0.18);
+      padding: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.18s var(--ease-out);
+    }
+
+    .dock-popover.is-open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .popover-nav { width: min(300px, calc(100vw - 32px)); }
+    .popover-layout { width: min(292px, calc(100vw - 32px)); }
+    .popover-export { width: min(336px, calc(100vw - 32px)); padding: 14px; }
+
+    .popover-head {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding: 6px 10px 4px 10px;
+      letter-spacing: 0.04em;
+    }
+
+    .popover-item {
+      appearance: none;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--ink-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+
+    .popover-item:hover {
+      background: rgba(31, 53, 69, 0.06);
+    }
+
+    .popover-item-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .popover-divider {
+      height: 1px;
+      background: var(--hairline);
+      margin: 6px 4px;
+    }
+
+    .switch-pill {
+      width: 32px;
+      height: 18px;
+      border-radius: 99px;
+      background: rgba(31, 53, 69, 0.18);
+      position: relative;
+      transition: background-color 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .switch-pill::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #FAF9F6;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+      transition: transform 0.18s var(--ease-out);
+    }
+
+    .switch-pill.is-on {
+      background: var(--ink-primary);
+    }
+
+    .switch-pill.is-on::after {
+      transform: translateX(14px);
+    }
+
+    .seg-control {
+      display: grid;
+      gap: 3px;
+      background: rgba(31, 53, 69, 0.06);
+      padding: 3px;
+      border-radius: 9px;
+      margin: 4px 6px 4px 6px;
+    }
+
+    .seg-3 { grid-template-columns: repeat(3, 1fr); }
+    .seg-2 { grid-template-columns: repeat(2, 1fr); margin: 4px 0 10px 0; }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 6px 6px;
+      border-radius: 7px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .seg-btn.is-selected {
+      background: #FAF9F6;
+      color: var(--ink-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(24, 36, 44, 0.09);
+    }
+
+    .export-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-bottom: 4px;
+    }
+
+    .export-submit-btn {
+      appearance: none;
+      border: none;
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--ink-primary);
+      color: #FAF9F6;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .export-submit-btn:hover {
+      background: #2A4559;
+    }
+
+    /* ==========================================================================
+       8. Top-Right Compact Spatial Minimap
+       ========================================================================== */
+    .minimap-widget {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 95;
+      transform-origin: top right;
+      background: rgba(252, 251, 248, 0.78);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid var(--hud-border);
+      border-radius: 13px;
+      box-shadow: var(--hud-shadow);
+      overflow: hidden;
+      transition: border-radius 0.2s var(--ease-out), box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .minimap-widget:hover {
+      background: rgba(252, 251, 248, 0.9);
+    }
+
+    .minimap-widget.is-collapsed {
+      border-radius: 999px;
+    }
+
+    .minimap-body {
+      padding: 8px 9px 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .minimap-widget.is-collapsed .minimap-body {
+      display: none;
+    }
+
+    .minimap-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 2px;
+    }
+
+    .minimap-title-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .minimap-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      letter-spacing: 0.02em;
+    }
+
+    .minimap-zoom-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      background: rgba(31, 53, 69, 0.06);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .minimap-box {
+      width: 152px;
+      height: 96px;
+      border-radius: 8px;
+      background: rgba(237, 234, 227, 0.65);
+      border: 1px solid rgba(31, 53, 69, 0.07);
+      overflow: hidden;
+      cursor: crosshair;
+    }
+
+    .minimap-svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .minimap-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+      padding: 0 2px;
+    }
+
+    .minimap-toggle-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .minimap-toggle-btn:hover {
+      background: rgba(31, 53, 69, 0.07);
+      color: var(--ink-primary);
+    }
+
+    .minimap-expand-btn {
+      display: none;
+      appearance: none;
+      border: none;
+      background: transparent;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      padding: 9px 15px;
+      line-height: 1.2;
+      cursor: pointer;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .minimap-widget.is-collapsed .minimap-expand-btn {
+      display: inline-flex;
+    }
+
+    @media (max-width: 760px) {
+      .minimap-widget { display: none; }
+      .hud-title-date, .hud-title-sep { display: none; }
+    }
+
+    /* ==========================================================================
+       9. Frosted Glass Floating Tooltip & Toast
+       ========================================================================== */
+    .chart-tooltip {
+      position: fixed;
+      z-index: 200;
+      pointer-events: none;
+      min-width: 152px;
+      padding: 10px 13px;
+      background: rgba(252, 251, 248, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(31, 53, 69, 0.11);
+      border-radius: 10px;
+      box-shadow: 0 12px 28px -8px rgba(24, 36, 44, 0.16);
+      font-size: 12px;
+      color: var(--ink-primary);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+
+    .chart-tooltip.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tt-title {
+      font-weight: 600;
+      margin-bottom: 6px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--hairline);
+      color: var(--ink-primary);
+    }
+
+    .tt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 2px 0;
+    }
+
+    .tt-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ink-secondary);
+    }
+
+    .tt-val {
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    /* ==========================================================================
+       10. Print / A4 PDF Export Layer
+       ========================================================================== */
+    .print-sheet-root {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        margin: 10mm;
+      }
+
+      html, body {
+        width: auto !important;
+        height: auto !important;
+        overflow: visible !important;
+        background: #FFFFFF !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .canvas-viewport,
+      .hud-title-pill,
+      .floating-dock,
+      .dock-popover,
+      .minimap-widget,
+      .chart-tooltip {
+        display: none !important;
+      }
+
+      .print-sheet-root {
+        display: block !important;
+      }
+
+      .print-page {
+        position: relative;
+        page-break-after: always;
+        break-after: page;
+        background: #FFFFFF;
+        overflow: hidden;
+      }
+
+      .print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .print-flow-card {
+        margin-bottom: 16px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .board-card {
+        box-shadow: none !important;
+        border: 1px solid #DFDBD2 !important;
+      }
+
+      .board-action-btn,
+      .resize-handle {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top-Left Minimalist Floating Title Pill -->
+  <button id="hudTitlePill" class="hud-title-pill" type="button" title="点击适应全部画板">
+    <span class="hud-gold-dot" aria-hidden="true"></span>
+    <span id="hudTitleText" class="hud-title-text">2024 年销售业绩概览</span>
+    <span class="hud-title-sep" aria-hidden="true"></span>
+    <span id="hudTitleDate" class="hud-title-date">2026/08/31</span>
+  </button>
+
+  <!-- Infinite Canvas Viewport -->
+  <main id="canvasViewport" class="canvas-viewport" aria-label="无限画布报表工作台">
+    <div id="gridLayer" class="canvas-grid-layer" data-bg-mode="drafting" aria-hidden="true"></div>
+    <div id="canvasWorld" class="canvas-world">
+      <svg id="stageMotifLayer" class="stage-motif-layer" aria-hidden="true"></svg>
+      <div id="compositionFrameLayer" class="composition-frame-layer" aria-hidden="true"></div>
+      <div id="a4OverlayLayer" class="a4-overlay-layer" aria-hidden="true"></div>
+      <div id="cardsLayer"></div>
+      <svg id="guidesLayer" class="guides-layer" aria-hidden="true"></svg>
+    </div>
+  </main>
+
+  <!-- Top-Right Compact Spatial Minimap -->
+  <aside id="minimapWidget" class="minimap-widget" aria-label="画布预览小地图">
+    <button id="btnExpandMinimap" class="minimap-expand-btn" type="button" title="展开画布预览">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="6" height="6"/></svg>
+      <span>画布预览</span>
+    </button>
+    <div class="minimap-body">
+      <div class="minimap-header">
+        <span class="minimap-title-group">
+          <span class="minimap-title">画布预览</span>
+          <span id="minimapZoom" class="minimap-zoom-badge tabular-nums">100%</span>
+        </span>
+        <button id="btnCollapseMinimap" class="minimap-toggle-btn" type="button">收起</button>
+      </div>
+      <div id="minimapBox" class="minimap-box" title="点击或拖拽快速定位画布">
+        <svg id="minimapSvg" class="minimap-svg" viewBox="0 0 152 96"></svg>
+      </div>
+      <div class="minimap-footer">
+        <span id="minimapCoords" class="tabular-nums">X:0 Y:0</span>
+        <span>全景导航</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Popover 1: Boards Navigator -->
+  <div id="popoverNav" class="dock-popover popover-nav" role="menu" aria-label="画板导航">
+    <div class="popover-head">画板导航（点击平滑聚焦）</div>
+    <div id="navList"></div>
+  </div>
+
+  <!-- Popover 2: Layout & Background -->
+  <div id="popoverLayout" class="dock-popover popover-layout" role="menu" aria-label="排版与背景">
+    <div class="popover-head">智能排版预设</div>
+    <button id="btnPresetEditorial" class="popover-item" type="button">
+      <span>编排网格</span>
+      <span class="popover-item-meta">1080px 对齐</span>
+    </button>
+    <button id="btnPresetGallery" class="popover-item" type="button">
+      <span>横向画廊</span>
+      <span class="popover-item-meta">单行陈列</span>
+    </button>
+    <div class="popover-divider"></div>
+    <button id="btnToggleA4Guides" class="popover-item" type="button" role="switch" aria-checked="false">
+      <span>A4 分页参考线</span>
+      <span id="switchA4Guides" class="switch-pill"></span>
+    </button>
+    <div class="popover-divider"></div>
+    <div class="popover-head">画布背景纹理</div>
+    <div class="seg-control seg-3" role="radiogroup" aria-label="画布背景纹理">
+      <button type="button" class="seg-btn is-selected" data-bg-mode="drafting">制图网格</button>
+      <button type="button" class="seg-btn" data-bg-mode="dots">精致点阵</button>
+      <button type="button" class="seg-btn" data-bg-mode="paper">极简纸面</button>
+    </div>
+  </div>
+
+  <!-- Popover 3: Export A4 -->
+  <div id="popoverExport" class="dock-popover popover-export" role="dialog" aria-label="导出 A4 设置">
+    <div class="export-label">排版模式</div>
+    <div class="seg-control seg-2" role="radiogroup" aria-label="导出排版模式">
+      <button type="button" class="seg-btn is-selected" data-export-mode="exact">还原当前自定义排版</button>
+      <button type="button" class="seg-btn" data-export-mode="flow">按当前空间顺序流式</button>
+    </div>
+    <div class="export-label">纸张方向</div>
+    <div class="seg-control seg-2" role="radiogroup" aria-label="纸张方向">
+      <button type="button" class="seg-btn is-selected" data-export-orient="portrait">竖版 A4</button>
+      <button type="button" class="seg-btn" data-export-orient="landscape">横版 A4</button>
+    </div>
+    <button id="btnRunPrint" class="export-submit-btn" type="button">打印 / 导出 PDF</button>
+  </div>
+
+  <!-- Bottom-Center macOS Frosted Glass Dock -->
+  <nav class="floating-dock" aria-label="画布控制栏">
+    <button id="btnDockNav" class="dock-btn" type="button">5 画板 ▾</button>
+    <span class="dock-sep" aria-hidden="true"></span>
+    <button id="btnZoomOut" class="dock-btn dock-btn-icon" type="button" title="缩小">−</button>
+    <button id="btnZoomFit" class="dock-btn dock-btn-zoom" type="button" title="点击适应全部画板 (快捷键 0)">100%</button>
+    <button id="btnZoomIn" class="dock-btn dock-btn-icon" type="button" title="放大">+</button>
+    <span class="dock-sep" aria-hidden="true"></span>
+    <button id="btnDockLayout" class="dock-btn" type="button">排版 ▾</button>
+    <button id="btnDockExport" class="dock-btn dock-btn-primary" type="button">导出 A4 ▾</button>
+  </nav>
+
+  <!-- Floating Frosted Glass Tooltip -->
+  <div id="chartTooltip" class="chart-tooltip" role="tooltip"></div>
+
+  <!-- Dedicated Print Container -->
+  <div id="printSheetRoot" class="print-sheet-root"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      function createSvgEl(tag, attrs, textContent) {
+        const el = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          Object.keys(attrs).forEach((k) => {
+            if (attrs[k] !== undefined && attrs[k] !== null) {
+              el.setAttribute(k, String(attrs[k]));
+            }
+          });
+        }
+        if (textContent !== undefined) {
+          el.textContent = String(textContent);
+        }
+        return el;
+      }
+
+      /* ========================================================================
+         LAYER 1: CANVAS_SPEC (Declarative Data & Board Specification)
+         ======================================================================== */
+      const PALETTE = {
+        s1: '#1F3545', // Deep Ink Blue
+        s2: '#7D9B84', // Sage Green
+        s3: '#CFA974'  // Warm Sand Gold
+      };
+
+      const CANVAS_SPEC = {
+        meta: {
+          title: '2024 年销售业绩概览',
+          date: '2026/08/31',
+          exhibitionLabel: 'EXHIBITION CANVAS · 2024 REPORT'
+        },
+        boards: [
+          {
+            id: 'board-kpi',
+            type: 'kpi-overview',
+            title: '核心业绩总览',
+            span: 2,
+            defaultW: 1080,
+            defaultH: 190,
+            minW: 560,
+            minH: 170,
+            data: {
+              metrics: [
+                { label: '全年总金额', value: '7,490', unit: '万元', meta: '+18.4% 同比', positive: true },
+                { label: '有效数据记录', value: '12', unit: '条', meta: '覆盖 Q1–Q4', positive: false },
+                { label: '单项最高值', value: '1,020', unit: '万元', meta: 'Q4 产品 A', positive: false },
+                { label: '核心主力占比', value: '43.5', unit: '%', meta: '产品 A 领跑', positive: false }
+              ]
+            }
+          },
+          {
+            id: 'board-bar',
+            type: 'grouped-bar',
+            title: '季度销售额对比',
+            subtitle: '2024 Q1–Q4 各产品线季度营收 · 单位：万元',
+            insightHtml: '产品 A 于 <strong>Q4 创下 1,020 万元</strong>全年单季峰值，下半年整体增长动能显著增强。',
+            source: 'sales-2024.json',
+            span: 2,
+            defaultW: 1080,
+            defaultH: 440,
+            minW: 480,
+            minH: 340,
+            legend: [
+              { key: 'A', name: '产品 A', color: PALETTE.s1 },
+              { key: 'B', name: '产品 B', color: PALETTE.s2 },
+              { key: 'C', name: '产品 C', color: PALETTE.s3 }
+            ],
+            data: {
+              unit: '万元',
+              maxVal: 1200,
+              series: [
+                { key: 'A', name: '产品 A', color: PALETTE.s1 },
+                { key: 'B', name: '产品 B', color: PALETTE.s2 },
+                { key: 'C', name: '产品 C', color: PALETTE.s3 }
+              ],
+              rows: [
+                { label: 'Q1', A: 750,  B: 520, C: 260 },
+                { label: 'Q2', A: 630,  B: 680, C: 380 },
+                { label: 'Q3', A: 860,  B: 720, C: 430 },
+                { label: 'Q4', A: 1020, B: 760, C: 480 }
+              ]
+            }
+          },
+          {
+            id: 'board-donut',
+            type: 'donut-breakdown',
+            title: '各产品销售额占比',
+            subtitle: '全年累计营收结构分布 · 单位：万元',
+            insightHtml: '产品 A 贡献 <strong>43.5%</strong> 核心营收，与产品 B 合计占比达 79.3%。',
+            source: 'sales-2024.json',
+            span: 1,
+            defaultW: 524,
+            defaultH: 380,
+            minW: 420,
+            minH: 330,
+            data: {
+              total: 7490,
+              unit: '万元',
+              items: [
+                { key: 'A', name: '产品 A', value: 3260, share: '43.5%', pct: 43.5, color: PALETTE.s1 },
+                { key: 'B', name: '产品 B', value: 2680, share: '35.8%', pct: 35.8, color: PALETTE.s2 },
+                { key: 'C', name: '产品 C', value: 1550, share: '20.7%', pct: 20.7, color: PALETTE.s3 }
+              ]
+            }
+          },
+          {
+            id: 'board-line',
+            type: 'multi-line',
+            title: '季度销售趋势',
+            subtitle: '各产品线季度环比走势 · 单位：万元',
+            insightHtml: '产品 B 与 C 连续四季度稳步爬坡，产品 A 在 <strong>Q2 回调后强势反弹</strong>。',
+            source: 'sales-2024.json',
+            span: 1,
+            defaultW: 524,
+            defaultH: 380,
+            minW: 420,
+            minH: 330,
+            legend: [
+              { key: 'A', name: '产品 A', color: PALETTE.s1 },
+              { key: 'B', name: '产品 B', color: PALETTE.s2 },
+              { key: 'C', name: '产品 C', color: PALETTE.s3 }
+            ],
+            data: {
+              unit: '万元',
+              maxVal: 1200,
+              series: [
+                { key: 'A', name: '产品 A', color: PALETTE.s1 },
+                { key: 'B', name: '产品 B', color: PALETTE.s2 },
+                { key: 'C', name: '产品 C', color: PALETTE.s3 }
+              ],
+              rows: [
+                { label: 'Q1', A: 750,  B: 520, C: 260 },
+                { label: 'Q2', A: 630,  B: 680, C: 380 },
+                { label: 'Q3', A: 860,  B: 720, C: 430 },
+                { label: 'Q4', A: 1020, B: 760, C: 480 }
+              ]
+            }
+          },
+          {
+            id: 'board-combo',
+            type: 'combo-10y',
+            title: '近十年营收规模与增速演变',
+            subtitle: '2015–2024 · 左轴：年度营收（亿元）· 右轴：同比增速（%）',
+            insightHtml: '十年间年度营收扩大 <strong>4.1 倍</strong>，2024 年同比增速重回 <strong>18.4%</strong> 扩张区间。',
+            source: 'research-10y.json',
+            span: 2,
+            defaultW: 1080,
+            defaultH: 410,
+            minW: 520,
+            minH: 340,
+            legend: [
+              { key: 'rev', name: '年度营收 (亿元)', color: 'rgba(31, 53, 69, 0.30)', static: true, shape: 'dot' },
+              { key: 'yoy', name: '同比增速 (%)', color: PALETTE.s3, static: true, shape: 'line' }
+            ],
+            data: {
+              years: ['2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024'],
+              revenue: [1.82, 2.24, 2.71, 3.19, 3.85, 4.12, 4.98, 5.64, 6.33, 7.49],
+              yoy: [14.2, 23.1, 21.0, 17.7, 20.7, 7.0, 20.9, 13.3, 12.2, 18.4]
+            }
+          }
+        ]
+      };
+
+      /* ========================================================================
+         LAYER 2: AutoLayoutEngine (Editorial Grid, Horizontal Gallery, Snapping)
+         ======================================================================== */
+      const AutoLayoutEngine = {
+        gap: 32,
+        fullW: 1080,
+        halfW: 524, // 524 + 32 + 524 = 1080 exact
+        snapThreshold: 8,
+
+        editorialGrid(boards) {
+          const map = new Map();
+          let cursorY = 0;
+          let halfCol = 0;
+          let rowMaxH = 0;
+
+          boards.forEach((b) => {
+            if (b.span === 2) {
+              if (halfCol > 0) {
+                cursorY += rowMaxH + this.gap;
+                halfCol = 0;
+                rowMaxH = 0;
+              }
+              map.set(b.id, { x: 0, y: cursorY, w: b.defaultW, h: b.defaultH });
+              cursorY += b.defaultH + this.gap;
+            } else {
+              const x = halfCol === 0 ? 0 : this.halfW + this.gap;
+              map.set(b.id, { x, y: cursorY, w: b.defaultW, h: b.defaultH });
+              rowMaxH = Math.max(rowMaxH, b.defaultH);
+              halfCol += 1;
+              if (halfCol === 2) {
+                cursorY += rowMaxH + this.gap;
+                halfCol = 0;
+                rowMaxH = 0;
+              }
+            }
+          });
+          return map;
+        },
+
+        horizontalGallery(boards) {
+          const map = new Map();
+          let cursorX = 0;
+          boards.forEach((b) => {
+            map.set(b.id, { x: cursorX, y: 0, w: b.defaultW, h: b.defaultH });
+            cursorX += b.defaultW + this.gap;
+          });
+          return map;
+        },
+
+        getBoundingBox(layoutMap) {
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          layoutMap.forEach((r) => {
+            if (r.x < minX) minX = r.x;
+            if (r.y < minY) minY = r.y;
+            if (r.x + r.w > maxX) maxX = r.x + r.w;
+            if (r.y + r.h > maxY) maxY = r.y + r.h;
+          });
+          if (!isFinite(minX)) {
+            return { minX: 0, minY: 0, maxX: 1080, maxY: 800, width: 1080, height: 800 };
+          }
+          return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY };
+        },
+
+        solveSnapMove(activeId, rawX, rawY, w, h, layoutMap) {
+          let bestDx = this.snapThreshold + 1;
+          let bestDy = this.snapThreshold + 1;
+          let snapX = rawX;
+          let snapY = rawY;
+          const guides = [];
+
+          const myXs = [rawX, rawX + w / 2, rawX + w];
+          const myYs = [rawY, rawY + h / 2, rawY + h];
+          let vGuide = null;
+          let hGuide = null;
+
+          layoutMap.forEach((o, id) => {
+            if (id === activeId) return;
+            const oXs = [o.x, o.x + o.w / 2, o.x + o.w];
+            const oYs = [o.y, o.y + o.h / 2, o.y + o.h];
+
+            myXs.forEach((mx) => {
+              oXs.forEach((ox) => {
+                const diff = ox - mx;
+                if (Math.abs(diff) < Math.abs(bestDx)) {
+                  bestDx = diff;
+                  snapX = rawX + diff;
+                  vGuide = {
+                    type: 'v',
+                    pos: ox,
+                    from: Math.min(rawY, o.y) - 20,
+                    to: Math.max(rawY + h, o.y + o.h) + 20
+                  };
+                }
+              });
+            });
+
+            myYs.forEach((my) => {
+              oYs.forEach((oy) => {
+                const diff = oy - my;
+                if (Math.abs(diff) < Math.abs(bestDy)) {
+                  bestDy = diff;
+                  snapY = rawY + diff;
+                  hGuide = {
+                    type: 'h',
+                    pos: oy,
+                    from: Math.min(rawX, o.x) - 20,
+                    to: Math.max(rawX + w, o.x + o.w) + 20
+                  };
+                }
+              });
+            });
+          });
+
+          if (Math.abs(bestDx) <= this.snapThreshold && vGuide) guides.push(vGuide);
+          if (Math.abs(bestDy) <= this.snapThreshold && hGuide) guides.push(hGuide);
+          return { x: Math.round(snapX), y: Math.round(snapY), guides };
+        }
+      };
+
+      /* ========================================================================
+         LAYER 3: ChartRegistry (Pure Native SVG Renderers + Cross-Highlight)
+         ======================================================================== */
+      const tooltipEl = document.getElementById('chartTooltip');
+
+      function showTooltip(clientX, clientY, title, rows) {
+        let html = `<div class="tt-title">${title}</div>`;
+        rows.forEach((r) => {
+          html += `
+            <div class="tt-row">
+              <span class="tt-name">
+                <span class="legend-dot" style="background:${r.color};"></span>
+                <span>${r.name}</span>
+              </span>
+              <span class="tt-val tabular-nums">${r.value}</span>
+            </div>
+          `;
+        });
+        tooltipEl.innerHTML = html;
+        tooltipEl.classList.add('is-visible');
+
+        const rect = tooltipEl.getBoundingClientRect();
+        let left = clientX + 14;
+        let top = clientY - rect.height / 2;
+        if (left + rect.width > window.innerWidth - 14) {
+          left = clientX - rect.width - 14;
+        }
+        if (top < 12) top = 12;
+        if (top + rect.height > window.innerHeight - 12) {
+          top = window.innerHeight - rect.height - 12;
+        }
+        tooltipEl.style.left = `${left}px`;
+        tooltipEl.style.top = `${top}px`;
+      }
+
+      function hideTooltip() {
+        tooltipEl.classList.remove('is-visible');
+      }
+
+      const ChartRegistry = {
+        renderers: {},
+
+        register(type, fn) {
+          this.renderers[type] = fn;
+        },
+
+        render(type, container, board, ctx) {
+          const fn = this.renderers[type];
+          if (fn && container) {
+            fn(container, board, ctx);
+          }
+        }
+      };
+
+      // 1) Grouped Bar Chart
+      ChartRegistry.register('grouped-bar', (container, board, ctx) => {
+        const w = Math.max(300, container.clientWidth || 800);
+        const h = Math.max(180, container.clientHeight || 260);
+        const { rows, series, maxVal, unit } = board.data;
+
+        const pad = { top: 24, right: 14, bottom: 32, left: 46 };
+        const plotW = w - pad.left - pad.right;
+        const plotH = h - pad.top - pad.bottom;
+
+        const svg = createSvgEl('svg', { viewBox: `0 0 ${w} ${h}`, width: w, height: h });
+
+        // 4 hairline horizontal gridlines
+        const ticks = [0, 400, 800, 1200];
+        ticks.forEach((val) => {
+          const y = pad.top + plotH - (val / maxVal) * plotH;
+          svg.appendChild(createSvgEl('line', {
+            x1: pad.left, y1: y, x2: pad.left + plotW, y2: y,
+            stroke: val === 0 ? 'rgba(31,53,69,0.18)' : 'rgba(31,53,69,0.075)',
+            'stroke-width': 1
+          }));
+          svg.appendChild(createSvgEl('text', {
+            x: pad.left - 12, y: y + 4,
+            'text-anchor': 'end',
+            fill: '#8E99A2',
+            'font-size': 11.5,
+            'font-family': 'var(--font-mono)'
+          }, val.toLocaleString()));
+        });
+
+        const groupStep = plotW / rows.length;
+        const barGap = Math.max(6, Math.min(12, groupStep * 0.05));
+        const barW = Math.min(34, Math.max(12, (groupStep * 0.54 - barGap * (series.length - 1)) / series.length));
+        const groupTotalW = barW * series.length + barGap * (series.length - 1);
+
+        rows.forEach((row, rIdx) => {
+          const cx = pad.left + groupStep * (rIdx + 0.5);
+          const startX = cx - groupTotalW / 2;
+
+          // Subtle hover column band
+          const band = createSvgEl('rect', {
+            x: pad.left + groupStep * rIdx + 8,
+            y: pad.top - 8,
+            width: Math.max(10, groupStep - 16),
+            height: plotH + 10,
+            rx: 8,
+            fill: 'rgba(31, 53, 69, 0.032)',
+            opacity: 0,
+            style: 'transition: opacity 0.16s ease;'
+          });
+          svg.appendChild(band);
+
+          // Quarter label
+          svg.appendChild(createSvgEl('text', {
+            x: cx, y: pad.top + plotH + 22,
+            'text-anchor': 'middle',
+            fill: '#5A6974',
+            'font-size': 12.5,
+            'font-weight': 500
+          }, row.label));
+
+          // Bars
+          series.forEach((s, sIdx) => {
+            const val = row[s.key];
+            const barH = Math.max(2, (val / maxVal) * plotH);
+            const bx = startX + sIdx * (barW + barGap);
+            const by = pad.top + plotH - barH;
+            const dimmed = ctx.activeSeries && ctx.activeSeries !== s.key;
+
+            const g = createSvgEl('g', {
+              'data-series': s.key,
+              opacity: dimmed ? 0.22 : 1,
+              style: 'transition: opacity 0.18s ease;'
+            });
+
+            g.appendChild(createSvgEl('rect', {
+              x: bx, y: by, width: barW, height: barH,
+              rx: 4, fill: s.color
+            }));
+
+            g.appendChild(createSvgEl('text', {
+              x: bx + barW / 2, y: by - 7,
+              'text-anchor': 'middle',
+              fill: '#5A6974',
+              'font-size': 11,
+              'font-weight': 500,
+              'font-family': 'var(--font-mono)'
+            }, val.toLocaleString()));
+
+            svg.appendChild(g);
+          });
+
+          // Interactive hit zone for column
+          const hit = createSvgEl('rect', {
+            x: pad.left + groupStep * rIdx,
+            y: pad.top - 8,
+            width: groupStep,
+            height: plotH + 30,
+            fill: 'transparent',
+            style: 'cursor: pointer;'
+          });
+
+          hit.addEventListener('mouseenter', (e) => {
+            band.setAttribute('opacity', '1');
+            showTooltip(e.clientX, e.clientY, `2024 ${row.label} 销售额`, series.map((s) => ({
+              name: s.name,
+              color: s.color,
+              value: `${row[s.key].toLocaleString()} ${unit}`
+            })));
+          });
+          hit.addEventListener('mousemove', (e) => {
+            showTooltip(e.clientX, e.clientY, `2024 ${row.label} 销售额`, series.map((s) => ({
+              name: s.name,
+              color: s.color,
+              value: `${row[s.key].toLocaleString()} ${unit}`
+            })));
+          });
+          hit.addEventListener('mouseleave', () => {
+            band.setAttribute('opacity', '0');
+            hideTooltip();
+          });
+          svg.appendChild(hit);
+        });
+
+        container.innerHTML = '';
+        container.appendChild(svg);
+      });
+
+      // 2) Donut Breakdown Chart (Left Thin Donut + Right Editorial List)
+      ChartRegistry.register('donut-breakdown', (container, board, ctx) => {
+        const { items, total, unit } = board.data;
+        const activeItem = ctx.activeSeries ? items.find((it) => it.key === ctx.activeSeries) : null;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'donut-layout';
+
+        const svgWrap = document.createElement('div');
+        svgWrap.className = 'donut-svg-wrap';
+
+        const size = 188;
+        const cx = size / 2;
+        const cy = size / 2;
+        const radius = 72;
+        const strokeW = 16;
+        const circ = 2 * Math.PI * radius;
+
+        const svg = createSvgEl('svg', { viewBox: `0 0 ${size} ${size}`, style: 'max-width:196px;max-height:196px;' });
+
+        // Track ring
+        svg.appendChild(createSvgEl('circle', {
+          cx, cy, r: radius, fill: 'none',
+          stroke: 'rgba(31,53,69,0.06)', 'stroke-width': strokeW
+        }));
+
+        let offset = 0;
+        items.forEach((item) => {
+          const frac = item.value / total;
+          const dashLen = Math.max(0, frac * circ - 3);
+          const dimmed = ctx.activeSeries && ctx.activeSeries !== item.key;
+
+          const seg = createSvgEl('circle', {
+            cx, cy, r: radius,
+            fill: 'none',
+            stroke: item.color,
+            'stroke-width': ctx.activeSeries === item.key ? strokeW + 3 : strokeW,
+            'stroke-dasharray': `${dashLen} ${circ}`,
+            'stroke-dashoffset': -offset,
+            'stroke-linecap': 'butt',
+            transform: `rotate(-90 ${cx} ${cy})`,
+            opacity: dimmed ? 0.22 : 1,
+            style: 'cursor: pointer; transition: opacity 0.18s ease, stroke-width 0.18s ease;'
+          });
+
+          seg.addEventListener('mouseenter', () => ctx.setHoverSeries(item.key));
+          seg.addEventListener('mouseleave', () => ctx.setHoverSeries(null));
+          seg.addEventListener('click', (e) => {
+            e.stopPropagation();
+            ctx.togglePinSeries(item.key);
+          });
+
+          svg.appendChild(seg);
+          offset += frac * circ;
+        });
+
+        // Center metric label
+        svg.appendChild(createSvgEl('text', {
+          x: cx, y: cy - 8,
+          'text-anchor': 'middle',
+          fill: '#8E99A2',
+          'font-size': 11.5
+        }, activeItem ? activeItem.name : '全年合计'));
+
+        svg.appendChild(createSvgEl('text', {
+          x: cx, y: cy + 16,
+          'text-anchor': 'middle',
+          fill: '#1F3545',
+          'font-size': 21,
+          'font-weight': 600,
+          'font-family': 'var(--font-mono)'
+        }, activeItem ? activeItem.share : total.toLocaleString()));
+
+        svg.appendChild(createSvgEl('text', {
+          x: cx, y: cy + 33,
+          'text-anchor': 'middle',
+          fill: '#8E99A2',
+          'font-size': 10.5
+        }, activeItem ? `${activeItem.value.toLocaleString()} ${unit}` : unit));
+
+        svgWrap.appendChild(svg);
+
+        // Right editorial list
+        const list = document.createElement('div');
+        list.className = 'donut-list';
+
+        items.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'donut-list-row';
+          if (ctx.activeSeries === item.key) row.classList.add('is-active');
+          if (ctx.activeSeries && ctx.activeSeries !== item.key) row.classList.add('is-dimmed');
+
+          row.innerHTML = `
+            <div class="donut-list-top">
+              <span class="donut-list-name">
+                <span class="legend-dot" style="background:${item.color};"></span>
+                <span>${item.name}</span>
+              </span>
+              <span class="donut-list-nums tabular-nums">
+                <span class="donut-list-val">${item.value.toLocaleString()}万</span>
+                <span class="donut-list-share">${item.share}</span>
+              </span>
+            </div>
+            <div class="donut-bar-track">
+              <div class="donut-bar-fill" style="width:${item.pct}%;background:${item.color};"></div>
+            </div>
+          `;
+
+          row.addEventListener('mouseenter', () => ctx.setHoverSeries(item.key));
+          row.addEventListener('mouseleave', () => ctx.setHoverSeries(null));
+          row.addEventListener('click', (e) => {
+            e.stopPropagation();
+            ctx.togglePinSeries(item.key);
+          });
+
+          list.appendChild(row);
+        });
+
+        wrap.appendChild(svgWrap);
+        wrap.appendChild(list);
+
+        container.innerHTML = '';
+        container.appendChild(wrap);
+      });
+
+      // 3) Multi-Line Trend Chart
+      ChartRegistry.register('multi-line', (container, board, ctx) => {
+        const w = Math.max(280, container.clientWidth || 440);
+        const h = Math.max(170, container.clientHeight || 220);
+        const { rows, series, maxVal, unit } = board.data;
+
+        const pad = { top: 20, right: 20, bottom: 30, left: 42 };
+        const plotW = w - pad.left - pad.right;
+        const plotH = h - pad.top - pad.bottom;
+
+        const svg = createSvgEl('svg', { viewBox: `0 0 ${w} ${h}`, width: w, height: h });
+
+        // Soft vertical gradient under Product A
+        const gradId = `grad-line-${board.id}`;
+        const defs = createSvgEl('defs');
+        const grad = createSvgEl('linearGradient', { id: gradId, x1: '0', y1: '0', x2: '0', y2: '1' });
+        grad.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': PALETTE.s1, 'stop-opacity': '0.13' }));
+        grad.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': PALETTE.s1, 'stop-opacity': '0.0' }));
+        defs.appendChild(grad);
+        svg.appendChild(defs);
+
+        // Horizontal gridlines
+        [0, 400, 800, 1200].forEach((val) => {
+          const y = pad.top + plotH - (val / maxVal) * plotH;
+          svg.appendChild(createSvgEl('line', {
+            x1: pad.left, y1: y, x2: pad.left + plotW, y2: y,
+            stroke: val === 0 ? 'rgba(31,53,69,0.18)' : 'rgba(31,53,69,0.075)',
+            'stroke-width': 1
+          }));
+          svg.appendChild(createSvgEl('text', {
+            x: pad.left - 10, y: y + 4,
+            'text-anchor': 'end',
+            fill: '#8E99A2',
+            'font-size': 11,
+            'font-family': 'var(--font-mono)'
+          }, val.toLocaleString()));
+        });
+
+        const xOf = (idx) => pad.left + (rows.length > 1 ? (idx / (rows.length - 1)) * plotW : plotW / 2);
+        const yOf = (val) => pad.top + plotH - (val / maxVal) * plotH;
+
+        // X labels
+        rows.forEach((r, idx) => {
+          svg.appendChild(createSvgEl('text', {
+            x: xOf(idx), y: pad.top + plotH + 22,
+            'text-anchor': 'middle',
+            fill: '#5A6974',
+            'font-size': 12,
+            'font-weight': 500
+          }, r.label));
+        });
+
+        // Area fill for Product A
+        const aPts = rows.map((r, i) => `${xOf(i)},${yOf(r.A)}`).join(' L ');
+        const areaD = `M ${xOf(0)},${pad.top + plotH} L ${aPts} L ${xOf(rows.length - 1)},${pad.top + plotH} Z`;
+        svg.appendChild(createSvgEl('path', {
+          d: areaD,
+          fill: `url(#${gradId})`,
+          opacity: ctx.activeSeries && ctx.activeSeries !== 'A' ? 0.15 : 1,
+          style: 'transition: opacity 0.18s ease;'
+        }));
+
+        // Lines & dots
+        series.forEach((s) => {
+          const dimmed = ctx.activeSeries && ctx.activeSeries !== s.key;
+          const g = createSvgEl('g', { opacity: dimmed ? 0.2 : 1, style: 'transition: opacity 0.18s ease;' });
+          const d = rows.map((r, i) => `${i === 0 ? 'M' : 'L'} ${xOf(i)} ${yOf(r[s.key])}`).join(' ');
+          g.appendChild(createSvgEl('path', {
+            d, fill: 'none', stroke: s.color,
+            'stroke-width': ctx.activeSeries === s.key ? 2.8 : 2.2,
+            'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+          }));
+          rows.forEach((r, i) => {
+            g.appendChild(createSvgEl('circle', {
+              cx: xOf(i), cy: yOf(r[s.key]), r: 3.5,
+              fill: '#FAF9F6', stroke: s.color, 'stroke-width': 2
+            }));
+          });
+          svg.appendChild(g);
+        });
+
+        // Hover vertical dashed crosshair
+        const crosshair = createSvgEl('line', {
+          x1: 0, y1: pad.top, x2: 0, y2: pad.top + plotH,
+          stroke: 'rgba(31,53,69,0.28)', 'stroke-width': 1, 'stroke-dasharray': '3 3',
+          opacity: 0
+        });
+        svg.appendChild(crosshair);
+
+        const sliceW = plotW / rows.length;
+        rows.forEach((row, idx) => {
+          const hx = xOf(idx);
+          const hit = createSvgEl('rect', {
+            x: Math.max(pad.left, hx - sliceW / 2),
+            y: pad.top,
+            width: sliceW,
+            height: plotH,
+            fill: 'transparent',
+            style: 'cursor: crosshair;'
+          });
+          const renderTip = (e) => {
+            crosshair.setAttribute('x1', hx);
+            crosshair.setAttribute('x2', hx);
+            crosshair.setAttribute('opacity', '1');
+            showTooltip(e.clientX, e.clientY, `2024 ${row.label} 趋势对比`, series.map((s) => ({
+              name: s.name,
+              color: s.color,
+              value: `${row[s.key].toLocaleString()} ${unit}`
+            })));
+          };
+          hit.addEventListener('mouseenter', renderTip);
+          hit.addEventListener('mousemove', renderTip);
+          hit.addEventListener('mouseleave', () => {
+            crosshair.setAttribute('opacity', '0');
+            hideTooltip();
+          });
+          svg.appendChild(hit);
+        });
+
+        container.innerHTML = '';
+        container.appendChild(svg);
+      });
+
+      // 4) 10-Year Dual-Axis Combo Chart (Bars: 亿元 + Line: YoY %)
+      ChartRegistry.register('combo-10y', (container, board) => {
+        const w = Math.max(360, container.clientWidth || 960);
+        const h = Math.max(180, container.clientHeight || 240);
+        const { years, revenue, yoy } = board.data;
+
+        const pad = { top: 22, right: 48, bottom: 30, left: 46 };
+        const plotW = w - pad.left - pad.right;
+        const plotH = h - pad.top - pad.bottom;
+
+        const maxRev = 8;
+        const maxYoy = 28;
+
+        const svg = createSvgEl('svg', { viewBox: `0 0 ${w} ${h}`, width: w, height: h });
+
+        // Horizontal gridlines + dual axis labels
+        [0, 2, 4, 6, 8].forEach((val, idx) => {
+          const y = pad.top + plotH - (val / maxRev) * plotH;
+          svg.appendChild(createSvgEl('line', {
+            x1: pad.left, y1: y, x2: pad.left + plotW, y2: y,
+            stroke: val === 0 ? 'rgba(31,53,69,0.18)' : 'rgba(31,53,69,0.075)',
+            'stroke-width': 1
+          }));
+          svg.appendChild(createSvgEl('text', {
+            x: pad.left - 10, y: y + 4,
+            'text-anchor': 'end',
+            fill: '#8E99A2',
+            'font-size': 11,
+            'font-family': 'var(--font-mono)'
+          }, `${val}亿`));
+
+          const yoyTick = idx * 7;
+          svg.appendChild(createSvgEl('text', {
+            x: pad.left + plotW + 10, y: y + 4,
+            'text-anchor': 'start',
+            fill: '#B08952',
+            'font-size': 11,
+            'font-family': 'var(--font-mono)'
+          }, `${yoyTick}%`));
+        });
+
+        const step = plotW / years.length;
+        const barW = Math.min(34, Math.max(14, step * 0.44));
+
+        // Bars
+        years.forEach((yr, i) => {
+          const cx = pad.left + step * (i + 0.5);
+          const bh = (revenue[i] / maxRev) * plotH;
+          const by = pad.top + plotH - bh;
+          const isLast = i === years.length - 1;
+
+          svg.appendChild(createSvgEl('rect', {
+            x: cx - barW / 2, y: by, width: barW, height: bh,
+            rx: 4,
+            fill: isLast ? PALETTE.s1 : 'rgba(31, 53, 69, 0.24)'
+          }));
+
+          svg.appendChild(createSvgEl('text', {
+            x: cx, y: pad.top + plotH + 21,
+            'text-anchor': 'middle',
+            fill: isLast ? '#1F3545' : '#5A6974',
+            'font-size': 11.5,
+            'font-weight': isLast ? 600 : 400,
+            'font-family': 'var(--font-mono)'
+          }, yr));
+        });
+
+        // YoY Line
+        const lineD = years.map((_, i) => {
+          const cx = pad.left + step * (i + 0.5);
+          const cy = pad.top + plotH - (yoy[i] / maxYoy) * plotH;
+          return `${i === 0 ? 'M' : 'L'} ${cx} ${cy}`;
+        }).join(' ');
+
+        svg.appendChild(createSvgEl('path', {
+          d: lineD, fill: 'none', stroke: PALETTE.s3,
+          'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+        }));
+
+        years.forEach((_, i) => {
+          const cx = pad.left + step * (i + 0.5);
+          const cy = pad.top + plotH - (yoy[i] / maxYoy) * plotH;
+          svg.appendChild(createSvgEl('circle', {
+            cx, cy, r: 3.6, fill: '#FAF9F6', stroke: PALETTE.s3, 'stroke-width': 2
+          }));
+        });
+
+        // Crosshair
+        const crosshair = createSvgEl('line', {
+          x1: 0, y1: pad.top, x2: 0, y2: pad.top + plotH,
+          stroke: 'rgba(31,53,69,0.24)', 'stroke-width': 1, 'stroke-dasharray': '3 3',
+          opacity: 0
+        });
+        svg.appendChild(crosshair);
+
+        years.forEach((yr, i) => {
+          const cx = pad.left + step * (i + 0.5);
+          const hit = createSvgEl('rect', {
+            x: pad.left + step * i, y: pad.top,
+            width: step, height: plotH,
+            fill: 'transparent', style: 'cursor: crosshair;'
+          });
+          const tip = (e) => {
+            crosshair.setAttribute('x1', cx);
+            crosshair.setAttribute('x2', cx);
+            crosshair.setAttribute('opacity', '1');
+            showTooltip(e.clientX, e.clientY, `${yr} 年度业绩`, [
+              { name: '年度营收', color: PALETTE.s1, value: `${revenue[i].toFixed(2)} 亿元` },
+              { name: '同比增速', color: PALETTE.s3, value: `+${yoy[i].toFixed(1)}%` }
+            ]);
+          };
+          hit.addEventListener('mouseenter', tip);
+          hit.addEventListener('mousemove', tip);
+          hit.addEventListener('mouseleave', () => {
+            crosshair.setAttribute('opacity', '0');
+            hideTooltip();
+          });
+          svg.appendChild(hit);
+        });
+
+        container.innerHTML = '';
+        container.appendChild(svg);
+      });
+
+      /* ========================================================================
+         LAYER 4: InfiniteCanvasEngine (Viewport, Interaction, Minimap, Export)
+         ======================================================================== */
+      const viewport = document.getElementById('canvasViewport');
+      const gridLayer = document.getElementById('gridLayer');
+      const world = document.getElementById('canvasWorld');
+      const stageMotifLayer = document.getElementById('stageMotifLayer');
+      const compositionFrameLayer = document.getElementById('compositionFrameLayer');
+      const a4OverlayLayer = document.getElementById('a4OverlayLayer');
+      const cardsLayer = document.getElementById('cardsLayer');
+      const guidesLayer = document.getElementById('guidesLayer');
+      const btnZoomFit = document.getElementById('btnZoomFit');
+      const minimapBox = document.getElementById('minimapBox');
+      const minimapSvg = document.getElementById('minimapSvg');
+      const minimapCoords = document.getElementById('minimapCoords');
+      const minimapZoom = document.getElementById('minimapZoom');
+      const printSheetRoot = document.getElementById('printSheetRoot');
+
+      const state = {
+        cam: { x: 0, y: 0, scale: 1, minScale: 0.25, maxScale: 2.2 },
+        zIndex: 10,
+        spacePressed: false,
+        showA4Guides: false,
+        bgMode: 'drafting',
+        exportMode: 'exact',
+        exportOrient: 'portrait',
+        hoverSeries: null,
+        pinnedSeries: null,
+        layout: new Map(),
+        dom: new Map(),
+        minimapTransform: { minX: 0, minY: 0, scale: 1, offX: 0, offY: 0 }
+      };
+
+      const interactiveCtx = {
+        get activeSeries() {
+          return state.hoverSeries || state.pinnedSeries;
+        },
+        setHoverSeries(key) {
+          state.hoverSeries = key;
+          syncAllSeriesHighlight();
+        },
+        togglePinSeries(key) {
+          state.pinnedSeries = state.pinnedSeries === key ? null : key;
+          syncAllSeriesHighlight();
+        }
+      };
+
+      function syncAllSeriesHighlight() {
+        const active = interactiveCtx.activeSeries;
+        document.querySelectorAll('.legend-item[data-series]').forEach((el) => {
+          el.classList.toggle('is-dimmed', Boolean(active && el.dataset.series !== active));
+        });
+        state.dom.forEach((d) => {
+          if (d.stage && (d.board.type === 'grouped-bar' || d.board.type === 'donut-breakdown' || d.board.type === 'multi-line')) {
+            ChartRegistry.render(d.board.type, d.stage, d.board, interactiveCtx);
+          }
+        });
+      }
+
+      function applyCamera(animate) {
+        world.classList.toggle('is-animating', Boolean(animate));
+        world.style.transform = `translate3d(${state.cam.x}px, ${state.cam.y}px, 0) scale(${state.cam.scale})`;
+
+        const minor28 = 28 * state.cam.scale;
+        const major140 = 140 * state.cam.scale;
+        const minor24 = 24 * state.cam.scale;
+
+        if (state.bgMode === 'drafting') {
+          gridLayer.style.backgroundSize = `${major140}px ${major140}px, ${minor28}px ${minor28}px`;
+          gridLayer.style.backgroundPosition = `${state.cam.x}px ${state.cam.y}px, ${state.cam.x}px ${state.cam.y}px`;
+        } else if (state.bgMode === 'dots') {
+          gridLayer.style.backgroundSize = `${minor24}px ${minor24}px`;
+          gridLayer.style.backgroundPosition = `${state.cam.x}px ${state.cam.y}px`;
+        }
+
+        const zoomPct = `${Math.round(state.cam.scale * 100)}%`;
+        btnZoomFit.textContent = zoomPct;
+        if (minimapZoom) minimapZoom.textContent = zoomPct;
+        renderMinimap();
+      }
+
+      function fitAll(animate) {
+        const bbox = AutoLayoutEngine.getBoundingBox(state.layout);
+        const padX = 110;
+        const padTop = 120;
+        const padBottom = 104;
+        const availW = Math.max(240, window.innerWidth - padX * 2);
+        const availH = Math.max(200, window.innerHeight - padTop - padBottom);
+
+        const scale = Math.max(state.cam.minScale, Math.min(1.0, availW / (bbox.width + 96), availH / (bbox.height + 96)));
+        state.cam.scale = scale;
+        state.cam.x = (window.innerWidth - bbox.width * scale) / 2 - bbox.minX * scale;
+        state.cam.y = padTop + (availH - bbox.height * scale) / 2 - bbox.minY * scale;
+        applyCamera(animate);
+      }
+
+      function focusBoard(boardId) {
+        const r = state.layout.get(boardId);
+        if (!r) return;
+        const availW = Math.max(240, window.innerWidth - 160);
+        const availH = Math.max(200, window.innerHeight - 190);
+        const scale = Math.max(state.cam.minScale, Math.min(1.25, availW / r.w, availH / r.h));
+        state.cam.scale = scale;
+        state.cam.x = (window.innerWidth - r.w * scale) / 2 - r.x * scale;
+        state.cam.y = 84 + (availH - r.h * scale) / 2 - r.y * scale;
+        applyCamera(true);
+      }
+
+      function renderWorldStage() {
+        const bbox = AutoLayoutEngine.getBoundingBox(state.layout);
+        const pad = 48;
+        const fx = bbox.minX - pad;
+        const fy = bbox.minY - pad;
+        const fw = bbox.width + pad * 2;
+        const fh = bbox.height + pad * 2;
+
+        // Concentric geometric arc watermarks
+        stageMotifLayer.innerHTML = '';
+        [180, 260, 340].forEach((r) => {
+          stageMotifLayer.appendChild(createSvgEl('circle', {
+            cx: bbox.maxX + 80, cy: bbox.minY - 60, r,
+            fill: 'none', stroke: 'rgba(207, 169, 116, 0.2)', 'stroke-width': 1
+          }));
+        });
+        [150, 230, 310].forEach((r) => {
+          stageMotifLayer.appendChild(createSvgEl('circle', {
+            cx: bbox.minX - 90, cy: bbox.maxY + 70, r,
+            fill: 'none', stroke: 'rgba(125, 155, 132, 0.17)', 'stroke-width': 1
+          }));
+        });
+
+        // Dynamic corner-bracket bounding frame (⌜ ⌝ ⌞ ⌟)
+        const c = 18;
+        compositionFrameLayer.innerHTML = `
+          <svg style="position:absolute;left:${fx}px;top:${fy}px;width:${fw}px;height:${fh}px;overflow:visible;" viewBox="0 0 ${fw} ${fh}">
+            <path d="M 0 ${c} V 0 H ${c} M ${fw - c} 0 H ${fw} V ${c} M 0 ${fh - c} V ${fh} H ${c} M ${fw - c} ${fh} H ${fw} V ${fh - c}"
+              fill="none" stroke="rgba(31, 53, 69, 0.24)" stroke-width="1.25" stroke-linecap="square" />
+          </svg>
+          <span class="comp-frame-tag" style="left:${fx}px;top:${fy - 22}px;">${CANVAS_SPEC.meta.exhibitionLabel}</span>
+          <span class="comp-frame-tag tabular-nums" style="left:${fx + fw}px;top:${fy + fh + 10}px;transform:translateX(-100%);">${Math.round(bbox.width)} × ${Math.round(bbox.height)} PX</span>
+        `;
+      }
+
+      function renderA4Overlay() {
+        a4OverlayLayer.innerHTML = '';
+        if (!state.showA4Guides) return;
+
+        const bbox = AutoLayoutEngine.getBoundingBox(state.layout);
+        const pageW = state.exportOrient === 'landscape' ? 1122 : 794;
+        const pageH = state.exportOrient === 'landscape' ? 794 : 1122;
+        const scale = bbox.width > pageW ? bbox.width / pageW : 1;
+        const worldPageW = pageW * scale;
+        const worldPageH = pageH * scale;
+        const pages = Math.max(1, Math.ceil(bbox.height / worldPageH));
+
+        for (let i = 0; i < pages; i++) {
+          const box = document.createElement('div');
+          box.className = 'a4-page-guide';
+          box.style.left = `${bbox.minX - 16}px`;
+          box.style.top = `${bbox.minY + i * worldPageH - 16}px`;
+          box.style.width = `${worldPageW + 32}px`;
+          box.style.height = `${worldPageH - 8}px`;
+          box.innerHTML = `<span class="a4-page-badge">A4 · 第 ${i + 1} 页</span>`;
+          a4OverlayLayer.appendChild(box);
+        }
+      }
+
+      function renderSmartGuides(guides) {
+        guidesLayer.innerHTML = '';
+        guides.forEach((g) => {
+          if (g.type === 'v') {
+            guidesLayer.appendChild(createSvgEl('line', {
+              x1: g.pos, y1: g.from, x2: g.pos, y2: g.to,
+              stroke: '#CFA974', 'stroke-width': 1.25, 'stroke-dasharray': '4 3'
+            }));
+          } else {
+            guidesLayer.appendChild(createSvgEl('line', {
+              x1: g.from, y1: g.pos, x2: g.to, y2: g.pos,
+              stroke: '#CFA974', 'stroke-width': 1.25, 'stroke-dasharray': '4 3'
+            }));
+          }
+        });
+      }
+
+      function renderMinimap() {
+        const mw = 152;
+        const mh = 96;
+        const pad = 10;
+        const bbox = AutoLayoutEngine.getBoundingBox(state.layout);
+
+        const vpLeft = -state.cam.x / state.cam.scale;
+        const vpTop = -state.cam.y / state.cam.scale;
+        const vpW = window.innerWidth / state.cam.scale;
+        const vpH = window.innerHeight / state.cam.scale;
+
+        const uMinX = Math.min(bbox.minX - 80, vpLeft);
+        const uMinY = Math.min(bbox.minY - 80, vpTop);
+        const uMaxX = Math.max(bbox.maxX + 80, vpLeft + vpW);
+        const uMaxY = Math.max(bbox.maxY + 80, vpTop + vpH);
+
+        const uW = Math.max(1, uMaxX - uMinX);
+        const uH = Math.max(1, uMaxY - uMinY);
+        const scale = Math.min((mw - pad * 2) / uW, (mh - pad * 2) / uH);
+        const offX = (mw - uW * scale) / 2;
+        const offY = (mh - uH * scale) / 2;
+
+        state.minimapTransform = { minX: uMinX, minY: uMinY, scale, offX, offY };
+
+        let html = '';
+        state.layout.forEach((r) => {
+          const rx = offX + (r.x - uMinX) * scale;
+          const ry = offY + (r.y - uMinY) * scale;
+          const rw = Math.max(3, r.w * scale);
+          const rh = Math.max(2, r.h * scale);
+          html += `<rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${rw.toFixed(1)}" height="${rh.toFixed(1)}" rx="1.5" fill="#FAF9F6" stroke="rgba(31,53,69,0.28)" stroke-width="0.75"/>`;
+        });
+
+        const vx = offX + (vpLeft - uMinX) * scale;
+        const vy = offY + (vpTop - uMinY) * scale;
+        const vw = Math.max(6, vpW * scale);
+        const vh = Math.max(6, vpH * scale);
+        html += `<rect x="${vx.toFixed(1)}" y="${vy.toFixed(1)}" width="${vw.toFixed(1)}" height="${vh.toFixed(1)}" rx="2" fill="rgba(31,53,69,0.08)" stroke="#1F3545" stroke-width="1.15"/>`;
+
+        minimapSvg.innerHTML = html;
+        const cx = Math.round(vpLeft + vpW / 2 - (bbox.minX + bbox.width / 2));
+        const cy = Math.round(vpTop + vpH / 2 - (bbox.minY + bbox.height / 2));
+        minimapCoords.textContent = `X:${cx} Y:${cy}`;
+      }
+
+      function exportBoardSvg(board, stageEl) {
+        const svg = stageEl.querySelector('svg');
+        if (!svg) return;
+        const clone = svg.cloneNode(true);
+        clone.setAttribute('xmlns', SVG_NS);
+        const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${board.title}.svg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function createBoardElement(board, rect) {
+        const el = document.createElement('section');
+        el.className = board.type === 'kpi-overview' ? 'board-card kpi-board' : 'board-card';
+        el.style.left = `${rect.x}px`;
+        el.style.top = `${rect.y}px`;
+        el.style.width = `${rect.w}px`;
+        el.style.height = `${rect.h}px`;
+        el.style.zIndex = String(++state.zIndex);
+
+        let stageEl = null;
+
+        if (board.type === 'kpi-overview') {
+          const grid = document.createElement('div');
+          grid.className = 'kpi-grid';
+          board.data.metrics.forEach((m) => {
+            const item = document.createElement('div');
+            item.className = 'kpi-item';
+            item.innerHTML = `
+              <div class="kpi-label">${m.label}</div>
+              <div class="kpi-value-row tabular-nums">
+                <span class="kpi-value">${m.value}</span>
+                <span class="kpi-unit">${m.unit}</span>
+              </div>
+              <div class="kpi-meta ${m.positive ? 'is-positive' : ''}">${m.meta}</div>
+            `;
+            grid.appendChild(item);
+          });
+          el.appendChild(grid);
+        } else {
+          const header = document.createElement('div');
+          header.className = 'board-header';
+
+          const titleGroup = document.createElement('div');
+          titleGroup.className = 'board-title-group';
+          titleGroup.innerHTML = `
+            <h2 class="board-title">${board.title}</h2>
+            <p class="board-subtitle">${board.subtitle || ''}</p>
+          `;
+          header.appendChild(titleGroup);
+
+          const right = document.createElement('div');
+          right.className = 'board-header-right';
+
+          if (board.legend && board.legend.length) {
+            const leg = document.createElement('div');
+            leg.className = 'board-legend';
+            board.legend.forEach((item) => {
+              const li = document.createElement('span');
+              li.className = item.static ? 'legend-item is-static' : 'legend-item';
+              if (!item.static) li.dataset.series = item.key;
+              const marker = item.shape === 'line'
+                ? `<span class="legend-line" style="background:${item.color};"></span>`
+                : `<span class="legend-dot" style="background:${item.color};"></span>`;
+              li.innerHTML = `${marker}<span>${item.name}</span>`;
+              if (!item.static) {
+                li.addEventListener('mouseenter', () => interactiveCtx.setHoverSeries(item.key));
+                li.addEventListener('mouseleave', () => interactiveCtx.setHoverSeries(null));
+                li.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  interactiveCtx.togglePinSeries(item.key);
+                });
+              }
+              leg.appendChild(li);
+            });
+            right.appendChild(leg);
+          }
+
+          const exportBtn = document.createElement('button');
+          exportBtn.type = 'button';
+          exportBtn.className = 'board-action-btn';
+          exportBtn.title = '导出当前图表 SVG';
+          exportBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+          exportBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            exportBoardSvg(board, stageEl);
+          });
+          right.appendChild(exportBtn);
+
+          header.appendChild(right);
+          el.appendChild(header);
+
+          stageEl = document.createElement('div');
+          stageEl.className = 'board-stage';
+          el.appendChild(stageEl);
+
+          if (board.insightHtml) {
+            const footer = document.createElement('div');
+            footer.className = 'board-footer';
+            footer.innerHTML = `
+              <span class="board-insight">${board.insightHtml}</span>
+              <span class="board-source">${board.source || ''}</span>
+            `;
+            el.appendChild(footer);
+          }
+        }
+
+        // Resize handle
+        const resizeHandle = document.createElement('div');
+        resizeHandle.className = 'resize-handle';
+        resizeHandle.title = '拖拽调整尺寸';
+        resizeHandle.innerHTML = '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="rgba(31,53,69,0.45)" stroke-width="1.3" stroke-linecap="round"><line x1="9" y1="1" x2="1" y2="9"/><line x1="9" y1="5" x2="5" y2="9"/></svg>';
+        el.appendChild(resizeHandle);
+
+        // Dragging board
+        el.addEventListener('pointerdown', (e) => {
+          if (state.spacePressed) return;
+          if (e.target.closest('button, .legend-item, .donut-list-row, .resize-handle')) return;
+          e.stopPropagation();
+          closeAllPopovers();
+          el.style.zIndex = String(++state.zIndex);
+          el.classList.add('is-dragging');
+
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const orig = { ...state.layout.get(board.id) };
+
+          const onMove = (ev) => {
+            const rawX = orig.x + (ev.clientX - startX) / state.cam.scale;
+            const rawY = orig.y + (ev.clientY - startY) / state.cam.scale;
+            const solved = AutoLayoutEngine.solveSnapMove(board.id, rawX, rawY, orig.w, orig.h, state.layout);
+            state.layout.set(board.id, { x: solved.x, y: solved.y, w: orig.w, h: orig.h });
+            el.style.left = `${solved.x}px`;
+            el.style.top = `${solved.y}px`;
+            renderSmartGuides(solved.guides);
+            renderWorldStage();
+            renderMinimap();
+            if (state.showA4Guides) renderA4Overlay();
+          };
+
+          const onUp = () => {
+            el.classList.remove('is-dragging');
+            renderSmartGuides([]);
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+
+        // Double-click board to focus
+        el.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          focusBoard(board.id);
+        });
+
+        // Resizing board
+        resizeHandle.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          closeAllPopovers();
+          el.style.zIndex = String(++state.zIndex);
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const orig = { ...state.layout.get(board.id) };
+
+          const onMove = (ev) => {
+            const newW = Math.max(board.minW, Math.round(orig.w + (ev.clientX - startX) / state.cam.scale));
+            const newH = Math.max(board.minH, Math.round(orig.h + (ev.clientY - startY) / state.cam.scale));
+            state.layout.set(board.id, { x: orig.x, y: orig.y, w: newW, h: newH });
+            el.style.width = `${newW}px`;
+            el.style.height = `${newH}px`;
+            renderWorldStage();
+            renderMinimap();
+            if (state.showA4Guides) renderA4Overlay();
+          };
+
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+
+        // Live ResizeObserver for crisp vector redraw
+        if (stageEl && typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => {
+            ChartRegistry.render(board.type, stageEl, board, interactiveCtx);
+          });
+          ro.observe(stageEl);
+        }
+
+        return { el, stageEl };
+      }
+
+      function mountCanvas() {
+        document.getElementById('hudTitleText').textContent = CANVAS_SPEC.meta.title;
+        document.getElementById('hudTitleDate').textContent = CANVAS_SPEC.meta.date;
+
+        const initialMap = AutoLayoutEngine.editorialGrid(CANVAS_SPEC.boards);
+        cardsLayer.innerHTML = '';
+        const navList = document.getElementById('navList');
+        navList.innerHTML = '';
+
+        CANVAS_SPEC.boards.forEach((board, idx) => {
+          const rect = initialMap.get(board.id);
+          state.layout.set(board.id, { ...rect });
+          const { el, stageEl } = createBoardElement(board, rect);
+          cardsLayer.appendChild(el);
+          state.dom.set(board.id, { board, el, stage: stageEl });
+
+          const navBtn = document.createElement('button');
+          navBtn.type = 'button';
+          navBtn.className = 'popover-item';
+          navBtn.innerHTML = `<span>${board.title}</span><span class="popover-item-meta">0${idx + 1}</span>`;
+          navBtn.addEventListener('click', () => {
+            closeAllPopovers();
+            focusBoard(board.id);
+          });
+          navList.appendChild(navBtn);
+        });
+      }
+
+      function applyPreset(mode) {
+        const map = mode === 'gallery'
+          ? AutoLayoutEngine.horizontalGallery(CANVAS_SPEC.boards)
+          : AutoLayoutEngine.editorialGrid(CANVAS_SPEC.boards);
+
+        map.forEach((r, id) => {
+          state.layout.set(id, { ...r });
+          const d = state.dom.get(id);
+          if (d) {
+            d.el.style.left = `${r.x}px`;
+            d.el.style.top = `${r.y}px`;
+            d.el.style.width = `${r.w}px`;
+            d.el.style.height = `${r.h}px`;
+          }
+        });
+        renderWorldStage();
+        renderA4Overlay();
+        renderMinimap();
+        setTimeout(() => fitAll(true), 40);
+      }
+
+      /* ========================================================================
+         WYSIWYG A4 Print Engine
+         ======================================================================== */
+      function buildPrintViewAndPrint() {
+        closeAllPopovers();
+        printSheetRoot.innerHTML = '';
+
+        // Dynamic @page orientation
+        let styleTag = document.getElementById('dynamicPrintPageStyle');
+        if (!styleTag) {
+          styleTag = document.createElement('style');
+          styleTag.id = 'dynamicPrintPageStyle';
+          document.head.appendChild(styleTag);
+        }
+        styleTag.textContent = `@media print { @page { size: A4 ${state.exportOrient}; margin: 10mm; } }`;
+
+        const pageW = state.exportOrient === 'landscape' ? 1046 : 718;
+        const pageH = state.exportOrient === 'landscape' ? 718 : 1046;
+
+        if (state.exportMode === 'flow') {
+          // Sort boards by current spatial order (top-to-bottom, left-to-right)
+          const sorted = [...CANVAS_SPEC.boards].sort((a, b) => {
+            const ra = state.layout.get(a.id);
+            const rb = state.layout.get(b.id);
+            if (Math.abs(ra.y - rb.y) > 40) return ra.y - rb.y;
+            return ra.x - rb.x;
+          });
+
+          sorted.forEach((board) => {
+            const src = state.dom.get(board.id);
+            if (!src) return;
+            const clone = src.el.cloneNode(true);
+            clone.classList.add('print-flow-card');
+            clone.style.position = 'relative';
+            clone.style.left = '0';
+            clone.style.top = '0';
+            clone.style.width = '100%';
+            clone.style.height = 'auto';
+            clone.style.minHeight = `${Math.min(360, state.layout.get(board.id).h)}px`;
+            printSheetRoot.appendChild(clone);
+          });
+        } else {
+          // Exact 2D WYSIWYG coordinate projection with page-break protection
+          const bbox = AutoLayoutEngine.getBoundingBox(state.layout);
+          const scale = Math.min(1, pageW / Math.max(1, bbox.width));
+          const totalScaledH = bbox.height * scale;
+          const pageCount = Math.max(1, Math.ceil(totalScaledH / pageH));
+
+          for (let p = 0; p < pageCount; p++) {
+            const pageDiv = document.createElement('div');
+            pageDiv.className = 'print-page';
+            pageDiv.style.width = `${pageW}px`;
+            pageDiv.style.height = `${pageH}px`;
+
+            const pTop = p * pageH;
+            const pBottom = (p + 1) * pageH;
+
+            CANVAS_SPEC.boards.forEach((board) => {
+              const r = state.layout.get(board.id);
+              const sy = (r.y - bbox.minY) * scale;
+              if (sy >= pTop - 10 && sy < pBottom) {
+                const src = state.dom.get(board.id);
+                if (!src) return;
+                const clone = src.el.cloneNode(true);
+                clone.style.position = 'absolute';
+                clone.style.left = `${(r.x - bbox.minX) * scale}px`;
+                clone.style.top = `${sy - pTop}px`;
+                clone.style.width = `${r.w}px`;
+                clone.style.height = `${r.h}px`;
+                clone.style.transformOrigin = '0 0';
+                clone.style.transform = `scale(${scale})`;
+                pageDiv.appendChild(clone);
+              }
+            });
+
+            printSheetRoot.appendChild(pageDiv);
+          }
+        }
+
+        setTimeout(() => window.print(), 80);
+      }
+
+      /* ========================================================================
+         Viewport Panning, Cursor-Centered Zoom & Popover Controls
+         ======================================================================== */
+      viewport.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.board-card') && !state.spacePressed) return;
+        closeAllPopovers();
+        viewport.classList.add('is-panning');
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const origX = state.cam.x;
+        const origY = state.cam.y;
+
+        const onMove = (ev) => {
+          state.cam.x = origX + (ev.clientX - startX);
+          state.cam.y = origY + (ev.clientY - startY);
+          applyCamera(false);
+        };
+        const onUp = () => {
+          viewport.classList.remove('is-panning');
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+
+      viewport.addEventListener('dblclick', (e) => {
+        if (!e.target.closest('.board-card')) fitAll(true);
+      });
+
+      viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.09 : 1 / 1.09;
+        const nextScale = Math.max(state.cam.minScale, Math.min(state.cam.maxScale, state.cam.scale * factor));
+        const ratio = nextScale / state.cam.scale;
+        state.cam.x = e.clientX - (e.clientX - state.cam.x) * ratio;
+        state.cam.y = e.clientY - (e.clientY - state.cam.y) * ratio;
+        state.cam.scale = nextScale;
+        applyCamera(false);
+      }, { passive: false });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && !e.repeat) {
+          state.spacePressed = true;
+          viewport.classList.add('is-panning');
+        }
+        if (e.key === '0' && !e.metaKey && !e.ctrlKey) {
+          fitAll(true);
+        }
+        if (e.key === 'Escape') {
+          closeAllPopovers();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+          state.spacePressed = false;
+          viewport.classList.remove('is-panning');
+        }
+      });
+
+      window.addEventListener('resize', () => renderMinimap());
+
+      // Popovers
+      const popovers = [
+        { btn: document.getElementById('btnDockNav'), el: document.getElementById('popoverNav') },
+        { btn: document.getElementById('btnDockLayout'), el: document.getElementById('popoverLayout') },
+        { btn: document.getElementById('btnDockExport'), el: document.getElementById('popoverExport') }
+      ];
+
+      function closeAllPopovers() {
+        popovers.forEach((p) => {
+          p.btn.classList.remove('is-open');
+          p.el.classList.remove('is-open');
+        });
+      }
+
+      popovers.forEach((p) => {
+        p.btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const wasOpen = p.el.classList.contains('is-open');
+          closeAllPopovers();
+          if (!wasOpen) {
+            p.btn.classList.add('is-open');
+            p.el.classList.add('is-open');
+          }
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.dock-popover, .floating-dock')) closeAllPopovers();
+      });
+
+      // Dock & Title Pill Buttons
+      document.getElementById('hudTitlePill').addEventListener('click', () => fitAll(true));
+      btnZoomFit.addEventListener('click', () => fitAll(true));
+
+      document.getElementById('btnZoomIn').addEventListener('click', () => {
+        const next = Math.min(state.cam.maxScale, state.cam.scale * 1.18);
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight / 2;
+        const ratio = next / state.cam.scale;
+        state.cam.x = cx - (cx - state.cam.x) * ratio;
+        state.cam.y = cy - (cy - state.cam.y) * ratio;
+        state.cam.scale = next;
+        applyCamera(true);
+      });
+
+      document.getElementById('btnZoomOut').addEventListener('click', () => {
+        const next = Math.max(state.cam.minScale, state.cam.scale / 1.18);
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight / 2;
+        const ratio = next / state.cam.scale;
+        state.cam.x = cx - (cx - state.cam.x) * ratio;
+        state.cam.y = cy - (cy - state.cam.y) * ratio;
+        state.cam.scale = next;
+        applyCamera(true);
+      });
+
+      document.getElementById('btnPresetEditorial').addEventListener('click', () => {
+        closeAllPopovers();
+        applyPreset('editorial');
+      });
+
+      document.getElementById('btnPresetGallery').addEventListener('click', () => {
+        closeAllPopovers();
+        applyPreset('gallery');
+      });
+
+      document.getElementById('btnToggleA4Guides').addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.showA4Guides = !state.showA4Guides;
+        document.getElementById('switchA4Guides').classList.toggle('is-on', state.showA4Guides);
+        e.currentTarget.setAttribute('aria-checked', String(state.showA4Guides));
+        renderA4Overlay();
+      });
+
+      document.querySelectorAll('[data-bg-mode]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.bgMode = btn.dataset.bgMode;
+          gridLayer.setAttribute('data-bg-mode', state.bgMode);
+          document.querySelectorAll('[data-bg-mode]').forEach((b) => b.classList.toggle('is-selected', b === btn));
+          applyCamera(false);
+        });
+      });
+
+      document.querySelectorAll('[data-export-mode]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.exportMode = btn.dataset.exportMode;
+          document.querySelectorAll('[data-export-mode]').forEach((b) => b.classList.toggle('is-selected', b === btn));
+        });
+      });
+
+      document.querySelectorAll('[data-export-orient]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.exportOrient = btn.dataset.exportOrient;
+          document.querySelectorAll('[data-export-orient]').forEach((b) => b.classList.toggle('is-selected', b === btn));
+          if (state.showA4Guides) renderA4Overlay();
+        });
+      });
+
+      document.getElementById('btnRunPrint').addEventListener('click', buildPrintViewAndPrint);
+
+      // Minimap Interaction
+      function panFromMinimap(e) {
+        const rect = minimapBox.getBoundingClientRect();
+        const t = state.minimapTransform;
+        const wx = t.minX + (e.clientX - rect.left - t.offX) / t.scale;
+        const wy = t.minY + (e.clientY - rect.top - t.offY) / t.scale;
+        state.cam.x = window.innerWidth / 2 - wx * state.cam.scale;
+        state.cam.y = window.innerHeight / 2 - wy * state.cam.scale;
+        applyCamera(false);
+      }
+
+      minimapBox.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        panFromMinimap(e);
+        const onMove = (ev) => panFromMinimap(ev);
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+
+      const minimapWidget = document.getElementById('minimapWidget');
+      document.getElementById('btnCollapseMinimap').addEventListener('click', () => {
+        minimapWidget.classList.add('is-collapsed');
+      });
+      document.getElementById('btnExpandMinimap').addEventListener('click', () => {
+        minimapWidget.classList.remove('is-collapsed');
+      });
+
+      // Boot on DOMContentLoaded
+      document.addEventListener('DOMContentLoaded', () => {
+        mountCanvas();
+        renderWorldStage();
+        state.dom.forEach((d) => {
+          if (d.stage) ChartRegistry.render(d.board.type, d.stage, d.board, interactiveCtx);
+        });
+        fitAll(false);
+      });
+    })();
+  </script>
+</body>
+</html>

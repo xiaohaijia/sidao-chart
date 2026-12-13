@@ -1,0 +1,6 @@
+interface:
+  display_name: "思岛图表 · Sidao Chart"
+  short_description: "根据数据选择图表，生成统一纸面风格的离线单图或无限画布看板"
+  default_prompt: "使用 $sidao-chart 分析我的数据，让我选择单图表页面或无限画布看板，再生成离线 HTML。"
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,10 @@
+packages.set('line',({base,c,e,grid,numberAxis,categoryAxis,unit,size,labelFor,colors,w,single})=>({
+  ...base,grid,xAxis:{...categoryAxis,boundaryGap:single||e.series.length===1},yAxis:{...numberAxis,name:unit},
+  series:e.series.map((s,i)=>({
+      name:s.name,type:'line',encode:{x:e.category,y:s.field},connectNulls:false,smooth:false,
+      ...lineMarkers(c,s.field,w,size*.68),
+      lineStyle:{width:size*.21,color:colors[i]},itemStyle:{color:colors[i],borderColor:paper,borderWidth:1.5},
+      label:e.series.length===1?{...labelFor(s),distance:size*.55}:{show:false},
+      labelLayout:{hideOverlap:true},emphasis:{focus:'series'}
+  }))
+}));

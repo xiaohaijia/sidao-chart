@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2024 年销售额季度对比</title>
+  <style>
+    /* ==========================================================================
+       1. Design Tokens — Gallery / Museum Warm Ivory Paper
+       ========================================================================== */
+    :root {
+      --bg-paper: #F9F7F2;
+      --ink-primary: #1C2329;
+      --ink-secondary: #5C636A;
+      --ink-sub: #7A766E;
+      --ink-muted: #939087;
+      --ink-val: #4B5259;
+
+      --hairline: rgba(28, 35, 41, 0.07);
+      --grid-line: rgba(28, 35, 41, 0.065);
+      --baseline: rgba(28, 35, 41, 0.16);
+
+      /* Unified 3-Color Morandi Data Palette */
+      --c-a: #1F3545; /* Deep Ink Blue */
+      --c-b: #7D9B84; /* Sage Green */
+      --c-c: #CFA974; /* Warm Sand Gold */
+
+      --dock-bg: rgba(255, 253, 249, 0.78);
+      --dock-border: rgba(28, 35, 41, 0.08);
+      --dock-shadow: 0 8px 26px -10px rgba(28, 35, 41, 0.12);
+
+      --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      min-height: 640px;
+      height: 100dvh;
+      overflow: hidden;
+      position: relative;
+      background-image: radial-gradient(circle at 50% 42%, rgba(255, 253, 248, 0.9) 0%, rgba(249, 247, 242, 0) 70%);
+    }
+
+    @media (max-height: 639px), (max-width: 680px) {
+      body {
+        height: auto;
+        min-height: 100dvh;
+        overflow-y: auto;
+      }
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       2. Subtle Paper Grain & Top-Right Blind-Embossed Arc Watermark
+       ========================================================================== */
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.014;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .emboss-watermark {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(440px, 46vw);
+      height: min(440px, 46vw);
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      transition: opacity 0.4s var(--ease-out);
+    }
+
+    body.is-minimal .emboss-watermark {
+      opacity: 0.35;
+    }
+
+    /* ==========================================================================
+       3. Gallery Centered Composition Shell
+       ========================================================================== */
+    .gallery-page {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      padding: clamp(36px, 5.6vh, 60px) 4vw 84px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      transition: padding 0.38s var(--ease-out);
+    }
+
+    body.is-minimal .gallery-page {
+      padding: 36px 5vw 64px;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    /* ==========================================================================
+       4. Centered Elegant Header (Zero Borders / Hairlines)
+       ========================================================================== */
+    .gallery-header {
+      flex: 0 0 auto;
+      width: 100%;
+      max-width: 1020px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .header-text-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: opacity 0.28s ease, transform 0.32s var(--ease-out);
+    }
+
+    body.is-minimal .header-text-block {
+      display: none;
+    }
+
+    .report-title {
+      margin: 0;
+      font-size: clamp(26px, 2.8vw, 36px);
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink-primary);
+      line-height: 1.22;
+    }
+
+    .report-subtitle {
+      margin: 8px 0 0 0;
+      font-size: 14px;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      color: var(--ink-sub);
+      line-height: 1.45;
+    }
+
+    /* Centered Interactive Legend Bar */
+    .legend-bar {
+      margin-top: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      flex-wrap: wrap;
+      transition: margin-top 0.32s var(--ease-out);
+    }
+
+    body.is-minimal .legend-bar {
+      margin-top: 0;
+      gap: 24px;
+    }
+
+    .legend-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 4px 8px;
+      margin: -4px -8px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      cursor: pointer;
+      user-select: none;
+      transition: opacity 0.2s ease, background-color 0.16s ease;
+    }
+
+    .legend-btn:hover {
+      background-color: rgba(28, 35, 41, 0.045);
+    }
+
+    .legend-btn.is-pinned {
+      background-color: rgba(28, 35, 41, 0.075);
+    }
+
+    .legend-btn.is-dimmed {
+      opacity: 0.22;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       5. Sunk & Balanced Chart Stage + Grounded Caption Bar
+       ========================================================================== */
+    .stage-column {
+      flex: 1 1 auto;
+      width: 86vw;
+      max-width: 1020px;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding-top: clamp(16px, 3vh, 34px);
+      transition: width 0.38s var(--ease-out), max-width 0.38s var(--ease-out), padding-top 0.38s var(--ease-out);
+    }
+
+    body.is-minimal .stage-column {
+      flex: 0 0 auto;
+      width: 90vw;
+      max-width: 1240px;
+      height: 76vh;
+      padding-top: 0;
+      justify-content: center;
+    }
+
+    .chart-stage {
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 230px;
+      max-height: 440px;
+      position: relative;
+    }
+
+    body.is-minimal .chart-stage {
+      height: 100%;
+      min-height: 0;
+      max-height: none;
+    }
+
+    .chart-stage svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* Gentle initial bar entrance animation */
+    @keyframes barGrowUp {
+      from {
+        transform: scaleY(0);
+        opacity: 0.15;
+      }
+      to {
+        transform: scaleY(1);
+        opacity: 1;
+      }
+    }
+
+    .bar-animate {
+      transform-box: fill-box;
+      transform-origin: bottom;
+      animation: barGrowUp 0.62s var(--ease-out) both;
+    }
+
+    /* Grounded Left-Right Caption Bar */
+    .caption-bar {
+      flex: 0 0 auto;
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    body.is-minimal .caption-bar {
+      display: none;
+    }
+
+    .caption-insight {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      line-height: 1.5;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .insight-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--c-c);
+      flex-shrink: 0;
+    }
+
+    .caption-insight strong {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .caption-meta {
+      margin: 0;
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 720px) {
+      .stage-column {
+        width: 92vw;
+      }
+      .caption-meta {
+        white-space: normal;
+      }
+    }
+
+    /* ==========================================================================
+       6. Slim macOS Frosted-Glass Floating Dock & Export Popover
+       ========================================================================== */
+    .floating-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translate(-50%, 0);
+      z-index: 100;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 0 5px;
+      background: var(--dock-bg);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid var(--dock-border);
+      border-radius: 999px;
+      box-shadow: var(--dock-shadow);
+      transition: opacity 0.38s var(--ease-out), transform 0.38s var(--ease-out);
+    }
+
+    body.is-minimal .floating-dock.is-idle {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 10px);
+    }
+
+    .dock-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      height: 28px;
+      padding: 0 12px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .dock-btn:hover,
+    .dock-btn.is-open {
+      background-color: rgba(28, 35, 41, 0.06);
+    }
+
+    .dock-btn.is-active {
+      background-color: var(--c-a);
+      color: #F9F7F2;
+    }
+
+    .dock-btn.is-active:hover {
+      background-color: #2A465B;
+      color: #F9F7F2;
+    }
+
+    .kbd-hint {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 1;
+      padding: 2px 4.5px;
+      border-radius: 4px;
+      background: rgba(28, 35, 41, 0.07);
+      color: var(--ink-secondary);
+    }
+
+    .dock-btn.is-active .kbd-hint {
+      background: rgba(249, 247, 242, 0.18);
+      color: #F9F7F2;
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 14px;
+      background: rgba(28, 35, 41, 0.1);
+      margin: 0 2px;
+    }
+
+    .export-popover {
+      position: fixed;
+      bottom: 64px;
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      z-index: 105;
+      width: 242px;
+      padding: 5px;
+      background: rgba(255, 253, 249, 0.96);
+      backdrop-filter: blur(20px) saturate(165%);
+      -webkit-backdrop-filter: blur(20px) saturate(165%);
+      border: 1px solid var(--dock-border);
+      border-radius: 12px;
+      box-shadow: 0 14px 36px -10px rgba(28, 35, 41, 0.16);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.18s var(--ease-out);
+    }
+
+    .export-popover.is-open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .popover-item {
+      appearance: none;
+      border: none;
+      background: transparent;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+
+    .popover-item:hover {
+      background-color: rgba(28, 35, 41, 0.055);
+    }
+
+    .popover-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* ==========================================================================
+       7. Frosted Glass Floating Tooltip
+       ========================================================================== */
+    .chart-tooltip {
+      position: fixed;
+      z-index: 200;
+      pointer-events: none;
+      min-width: 210px;
+      padding: 11px 14px;
+      background: rgba(255, 253, 249, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(28, 35, 41, 0.09);
+      border-radius: 11px;
+      box-shadow: 0 14px 32px -10px rgba(28, 35, 41, 0.14);
+      font-size: 12px;
+      color: var(--ink-primary);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+
+    .chart-tooltip.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tt-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .tt-title {
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--ink-primary);
+    }
+
+    .tt-total {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+
+    .tt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 3px 0;
+    }
+
+    .tt-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--ink-secondary);
+    }
+
+    .tt-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .tt-right {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .tt-val {
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .tt-share {
+      font-size: 11px;
+      color: var(--ink-muted);
+      min-width: 38px;
+      text-align: right;
+    }
+
+    /* ==========================================================================
+       8. Print / Single-Page A4 Export
+       ========================================================================== */
+    @media print {
+      html, body {
+        background: #F9F7F2 !important;
+        height: 100% !important;
+        min-height: 100% !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .paper-grain,
+      .floating-dock,
+      .export-popover,
+      .chart-tooltip {
+        display: none !important;
+      }
+
+      .gallery-page {
+        height: 100vh !important;
+        padding: 12px 16px 12px !important;
+      }
+
+      .stage-column {
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+
+      body.is-minimal .stage-column {
+        height: 82vh !important;
+      }
+
+      .chart-stage {
+        max-height: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Subtle Paper Micro-Grain -->
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <!-- Top-Right Blind-Embossed Concentric Arcs -->
+  <svg class="emboss-watermark" viewBox="0 0 440 440" aria-hidden="true">
+    <circle cx="385" cy="55" r="220" fill="none" stroke="rgba(207, 169, 116, 0.22)" stroke-width="1" />
+    <circle cx="385" cy="55" r="158" fill="none" stroke="rgba(207, 169, 116, 0.17)" stroke-width="0.9" />
+  </svg>
+
+  <!-- Gallery Centered Composition -->
+  <main id="galleryPage" class="gallery-page">
+    <!-- Centered Header (No Horizontal Divider) -->
+    <!-- Centered Header (No Eyebrow, No Horizontal Divider) -->
+    <header class="gallery-header">
+      <div class="header-text-block">
+        <h1 id="elTitle" class="report-title"></h1>
+        <p id="elSubtitle" class="report-subtitle"></p>
+      </div>
+      <div id="legendBar" class="legend-bar" role="group" aria-label="产品系列图例"></div>
+    </header>
+
+    <!-- Sunk & Balanced Chart Stage + Grounded Caption Bar -->
+    <section class="stage-column" aria-label="核心数据图表区域">
+      <div id="chartStage" class="chart-stage"></div>
+      <footer class="caption-bar">
+        <p class="caption-insight">
+          <span class="insight-dot" aria-hidden="true"></span>
+          <span id="elInsight"></span>
+        </p>
+        <p id="elMeta" class="caption-meta"></p>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Export A4 Popover -->
+  <div id="exportPopover" class="export-popover" role="menu" aria-label="选择 A4 打印方向">
+    <button id="btnPrintLandscape" class="popover-item" type="button">
+      <span>A4 横版单页（推荐）</span>
+      <span class="popover-meta">297×210</span>
+    </button>
+    <button id="btnPrintPortrait" class="popover-item" type="button">
+      <span>A4 竖版单页</span>
+      <span class="popover-meta">210×297</span>
+    </button>
+  </div>
+
+  <!-- Slim macOS Frosted-Glass Floating Dock -->
+  <nav id="floatingDock" class="floating-dock" aria-label="报表控制栏">
+    <button id="btnMinimal" class="dock-btn" type="button" title="切换极简纯图模式 (快捷键 M)">
+      <span id="btnMinimalLabel">极简模式</span>
+      <span class="kbd-hint">M</span>
+    </button>
+    <span class="dock-sep" aria-hidden="true"></span>
+    <button id="btnExportSvg" class="dock-btn" type="button" title="下载独立矢量 SVG 文件">导出 SVG</button>
+    <button id="btnExportA4" class="dock-btn" type="button" title="打印或导出单页 A4 PDF">导出 A4 ▾</button>
+  </nav>
+
+  <!-- Frosted Floating Tooltip -->
+  <div id="chartTooltip" class="chart-tooltip" role="tooltip"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. Declarative Report Specification (Skill Template Protocol)
+         ======================================================================== */
+      const REPORT_SPEC = {
+        title: '2024 年销售额季度对比',
+        subtitle: '各季度分产品线销售额对比分析',
+        unit: '万元',
+        maxVal: 1200,
+        ticks: [0, 200, 400, 600, 800, 1000, 1200],
+        categories: ['Q1', 'Q2', 'Q3', 'Q4'],
+        series: [
+          { key: 'A', name: '产品 A', color: '#1F3545', values: [750, 630, 860, 1020] },
+          { key: 'B', name: '产品 B', color: '#7D9B84', values: [520, 680, 720, 760] },
+          { key: 'C', name: '产品 C', color: '#CFA974', values: [260, 380, 430, 480] }
+        ],
+        insight: 'Q4 · 产品 A 以 <strong>1,020 万元</strong>居首，全年累计销售额 <strong>7,490 万元</strong>',
+        meta: '单位：万元 · 维度：季度 / 产品 · 有效记录 12/12'
+      };
+
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      function createSvgEl(tag, attrs, text) {
+        const el = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          Object.keys(attrs).forEach((k) => {
+            if (attrs[k] !== undefined && attrs[k] !== null) {
+              el.setAttribute(k, String(attrs[k]));
+            }
+          });
+        }
+        if (text !== undefined) {
+          el.textContent = String(text);
+        }
+        return el;
+      }
+
+      /* Top-only 4px rounded bar path */
+      function topRoundedBarPath(x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h);
+        if (h <= 0) return '';
+        return [
+          `M ${x} ${y + h}`,
+          `L ${x} ${y + radius}`,
+          `Q ${x} ${y} ${x + radius} ${y}`,
+          `L ${x + w - radius} ${y}`,
+          `Q ${x + w} ${y} ${x + w} ${y + radius}`,
+          `L ${x + w} ${y + h}`,
+          'Z'
+        ].join(' ');
+      }
+
+      /* Find global peak value for subtle editorial emphasis */
+      const GLOBAL_PEAK = Math.max(
+        ...REPORT_SPEC.series.flatMap((s) => s.values)
+      );
+
+      /* ========================================================================
+         2. State & DOM References
+         ======================================================================== */
+      const state = {
+        minimal: false,
+        hoverSeries: null,
+        pinnedSeries: null,
+        hasAnimated: false,
+        idleTimer: null
+      };
+
+      const elEyebrow = document.getElementById('elEyebrow');
+      const elTitle = document.getElementById('elTitle');
+      const elSubtitle = document.getElementById('elSubtitle');
+      const elLegendBar = document.getElementById('legendBar');
+      const elStage = document.getElementById('chartStage');
+      const elInsight = document.getElementById('elInsight');
+      const elMeta = document.getElementById('elMeta');
+      const tooltipEl = document.getElementById('chartTooltip');
+      const floatingDock = document.getElementById('floatingDock');
+      const btnMinimal = document.getElementById('btnMinimal');
+      const btnMinimalLabel = document.getElementById('btnMinimalLabel');
+      const btnExportA4 = document.getElementById('btnExportA4');
+      const exportPopover = document.getElementById('exportPopover');
+
+      function getActiveSeries() {
+        return state.hoverSeries || state.pinnedSeries;
+      }
+
+      /* ========================================================================
+         3. Interactive Centered Legend & Dynamic Insight
+         ======================================================================== */
+      function updateInsight() {
+        const pinned = state.pinnedSeries
+          ? REPORT_SPEC.series.find((s) => s.key === state.pinnedSeries)
+          : null;
+
+        if (!pinned) {
+          elInsight.innerHTML = REPORT_SPEC.insight;
+          return;
+        }
+
+        const total = pinned.values.reduce((a, b) => a + b, 0);
+        let maxV = -Infinity;
+        let maxIdx = 0;
+        pinned.values.forEach((v, i) => {
+          if (v > maxV) {
+            maxV = v;
+            maxIdx = i;
+          }
+        });
+        const bestQ = REPORT_SPEC.categories[maxIdx];
+        elInsight.innerHTML = `${pinned.name} 全年累计 <strong>${total.toLocaleString()} ${REPORT_SPEC.unit}</strong>，${bestQ} 达到单季峰值 <strong>${maxV.toLocaleString()} ${REPORT_SPEC.unit}</strong>`;
+      }
+
+      function syncLegends() {
+        const active = getActiveSeries();
+        elLegendBar.querySelectorAll('.legend-btn').forEach((btn) => {
+          const key = btn.dataset.series;
+          btn.classList.toggle('is-pinned', state.pinnedSeries === key);
+          btn.classList.toggle('is-dimmed', Boolean(active && active !== key));
+        });
+      }
+
+      function mountLegend() {
+        elLegendBar.innerHTML = '';
+        REPORT_SPEC.series.forEach((s) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'legend-btn';
+          btn.dataset.series = s.key;
+          btn.innerHTML = `<span class="legend-dot" style="background:${s.color};"></span><span>${s.name}</span>`;
+
+          btn.addEventListener('mouseenter', () => {
+            state.hoverSeries = s.key;
+            syncLegends();
+            renderChart(false);
+          });
+          btn.addEventListener('mouseleave', () => {
+            state.hoverSeries = null;
+            syncLegends();
+            renderChart(false);
+          });
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.pinnedSeries = state.pinnedSeries === s.key ? null : s.key;
+            syncLegends();
+            updateInsight();
+            renderChart(false);
+          });
+
+          elLegendBar.appendChild(btn);
+        });
+      }
+
+      /* Clicking blank paper clears pinned series focus */
+      document.addEventListener('click', (e) => {
+        if (state.pinnedSeries && !e.target.closest('.legend-btn, .floating-dock, .export-popover')) {
+          state.pinnedSeries = null;
+          syncLegends();
+          updateInsight();
+          renderChart(false);
+        }
+      });
+
+      /* ========================================================================
+         4. Frosted Floating Tooltip
+         ======================================================================== */
+      function showTooltip(e, catIdx) {
+        const qLabel = REPORT_SPEC.categories[catIdx];
+        const unit = REPORT_SPEC.unit;
+        const total = REPORT_SPEC.series.reduce((sum, s) => sum + s.values[catIdx], 0);
+
+        const rowsHtml = REPORT_SPEC.series.map((s) => {
+          const val = s.values[catIdx];
+          const share = ((val / total) * 100).toFixed(1);
+          return `
+            <div class="tt-row">
+              <span class="tt-left">
+                <span class="tt-dot" style="background:${s.color};"></span>
+                <span>${s.name}</span>
+              </span>
+              <span class="tt-right tabular-nums">
+                <span class="tt-val">${val.toLocaleString()} ${unit}</span>
+                <span class="tt-share">${share}%</span>
+              </span>
+            </div>
+          `;
+        }).join('');
+
+        tooltipEl.innerHTML = `
+          <div class="tt-head">
+            <span class="tt-title">2024 ${qLabel}</span>
+            <span class="tt-total tabular-nums">合计 ${total.toLocaleString()} ${unit}</span>
+          </div>
+          ${rowsHtml}
+        `;
+        tooltipEl.classList.add('is-visible');
+
+        const rect = tooltipEl.getBoundingClientRect();
+        let left = e.clientX + 16;
+        let top = e.clientY - rect.height / 2;
+        if (left + rect.width > window.innerWidth - 14) {
+          left = e.clientX - rect.width - 16;
+        }
+        if (top < 12) top = 12;
+        if (top + rect.height > window.innerHeight - 12) {
+          top = window.innerHeight - rect.height - 12;
+        }
+        tooltipEl.style.left = `${left}px`;
+        tooltipEl.style.top = `${top}px`;
+      }
+
+      function hideTooltip() {
+        tooltipEl.classList.remove('is-visible');
+      }
+
+      /* ========================================================================
+         5. Pure Native Vector SVG Grouped Bar Chart Renderer
+         ======================================================================== */
+      function renderChart(animateInitial) {
+        const w = Math.max(300, Math.floor(elStage.clientWidth || 960));
+        const h = Math.max(220, Math.floor(elStage.clientHeight || 380));
+        const { maxVal, ticks, categories, series, unit } = REPORT_SPEC;
+        const activeSeries = getActiveSeries();
+        const isMin = state.minimal;
+        const shouldAnimate = Boolean(animateInitial && !state.hasAnimated);
+
+        const fontAxis = isMin ? 12.5 : 11.5;
+        const fontVal = isMin ? 13 : 12;
+        const fontX = isMin ? 14 : 13;
+
+        const pad = {
+          top: isMin ? 34 : 30,
+          right: 12,
+          bottom: isMin ? 36 : 30,
+          left: isMin ? 54 : 48
+        };
+        const plotW = w - pad.left - pad.right;
+        const plotH = h - pad.top - pad.bottom;
+
+        const svg = createSvgEl('svg', {
+          viewBox: `0 0 ${w} ${h}`,
+          width: w,
+          height: h,
+          role: 'img',
+          'aria-label': REPORT_SPEC.title
+        });
+
+        // Y-axis unit lightly placed above top tick
+        svg.appendChild(createSvgEl('text', {
+          x: pad.left - 12,
+          y: pad.top - 14,
+          'text-anchor': 'end',
+          fill: '#939087',
+          'font-size': 11.5
+        }, unit));
+
+        // Horizontal gridlines & Y-axis ticks
+        ticks.forEach((val) => {
+          const y = pad.top + plotH - (val / maxVal) * plotH;
+          const isZero = val === 0;
+          svg.appendChild(createSvgEl('line', {
+            x1: pad.left,
+            y1: y,
+            x2: pad.left + plotW,
+            y2: y,
+            stroke: isZero ? 'rgba(28, 35, 41, 0.16)' : 'rgba(28, 35, 41, 0.065)',
+            'stroke-width': isZero ? 1.1 : 1,
+            'stroke-dasharray': isZero ? null : '3 4'
+          }));
+
+          svg.appendChild(createSvgEl('text', {
+            x: pad.left - 12,
+            y: y + 4,
+            'text-anchor': 'end',
+            fill: '#8E8B83',
+            'font-size': fontAxis,
+            'font-family': 'var(--font-sans)',
+            style: 'font-variant-numeric: tabular-nums;'
+          }, val.toLocaleString()));
+        });
+
+        // Balanced bar geometry (8px–10px intra-group gap, elegant width)
+        const groupStep = plotW / categories.length;
+        const barGap = isMin ? 10 : 9;
+        const maxBarW = isMin ? 64 : 44;
+        const minBarW = 20;
+        const rawBarW = (groupStep * 0.54 - barGap * (series.length - 1)) / series.length;
+        const maxSafeW = (groupStep - 24 - barGap * (series.length - 1)) / series.length;
+        const barW = Math.min(maxBarW, Math.max(minBarW, Math.min(rawBarW, maxSafeW)));
+        const groupW = barW * series.length + barGap * (series.length - 1);
+
+        categories.forEach((cat, cIdx) => {
+          const cx = pad.left + groupStep * (cIdx + 0.5);
+          const startX = cx - groupW / 2;
+
+          // Subtle warm beige hover band
+          const band = createSvgEl('rect', {
+            x: pad.left + groupStep * cIdx + 10,
+            y: pad.top - 8,
+            width: Math.max(12, groupStep - 20),
+            height: plotH + 8,
+            rx: 8,
+            fill: 'rgba(207, 169, 116, 0.075)',
+            opacity: 0,
+            style: 'transition: opacity 0.16s ease;'
+          });
+          svg.appendChild(band);
+
+          // X-axis category label
+          svg.appendChild(createSvgEl('text', {
+            x: cx,
+            y: pad.top + plotH + (isMin ? 26 : 22),
+            'text-anchor': 'middle',
+            fill: '#5C636A',
+            'font-size': fontX,
+            'font-weight': 500
+          }, cat));
+
+          // Bars + tabular value labels
+          series.forEach((s, sIdx) => {
+            const val = s.values[cIdx];
+            const bh = Math.max(2, (val / maxVal) * plotH);
+            const bx = startX + sIdx * (barW + barGap);
+            const by = pad.top + plotH - bh;
+            const dimmed = Boolean(activeSeries && activeSeries !== s.key);
+            const isPeak = val === GLOBAL_PEAK;
+
+            const g = createSvgEl('g', {
+              opacity: dimmed ? 0.22 : 1,
+              style: 'transition: opacity 0.2s ease;'
+            });
+
+            const barPath = createSvgEl('path', {
+              d: topRoundedBarPath(bx, by, barW, bh, 4),
+              fill: s.color
+            });
+
+            if (shouldAnimate) {
+              barPath.setAttribute('class', 'bar-animate');
+              barPath.style.animationDelay = `${(cIdx * 3 + sIdx) * 32}ms`;
+            }
+
+            g.appendChild(barPath);
+
+            g.appendChild(createSvgEl('text', {
+              x: bx + barW / 2,
+              y: by - 8,
+              'text-anchor': 'middle',
+              fill: isPeak ? '#1C2329' : '#4B5259',
+              'font-size': fontVal,
+              'font-weight': isPeak ? 600 : 500,
+              style: 'font-variant-numeric: tabular-nums;'
+            }, val.toLocaleString()));
+
+            svg.appendChild(g);
+          });
+
+          // Interactive hit zone
+          const hit = createSvgEl('rect', {
+            x: pad.left + groupStep * cIdx,
+            y: pad.top - 8,
+            width: groupStep,
+            height: plotH + 34,
+            fill: 'transparent',
+            style: 'cursor: pointer;'
+          });
+
+          hit.addEventListener('mouseenter', (e) => {
+            band.setAttribute('opacity', '1');
+            showTooltip(e, cIdx);
+          });
+          hit.addEventListener('mousemove', (e) => {
+            showTooltip(e, cIdx);
+          });
+          hit.addEventListener('mouseleave', () => {
+            band.setAttribute('opacity', '0');
+            hideTooltip();
+          });
+
+          svg.appendChild(hit);
+        });
+
+        if (shouldAnimate) state.hasAnimated = true;
+
+        elStage.innerHTML = '';
+        elStage.appendChild(svg);
+      }
+
+      /* ========================================================================
+         6. Minimal Pure-Chart Mode & 1.8s Auto-Fade Dock
+         ======================================================================== */
+      function resetIdleTimer() {
+        floatingDock.classList.remove('is-idle');
+        if (state.idleTimer) {
+          clearTimeout(state.idleTimer);
+          state.idleTimer = null;
+        }
+        if (state.minimal && !exportPopover.classList.contains('is-open')) {
+          state.idleTimer = setTimeout(() => {
+            floatingDock.classList.add('is-idle');
+          }, 1800);
+        }
+      }
+
+      function setMinimalMode(enabled) {
+        state.minimal = Boolean(enabled);
+        document.body.classList.toggle('is-minimal', state.minimal);
+        btnMinimal.classList.toggle('is-active', state.minimal);
+        btnMinimalLabel.textContent = state.minimal ? '退出极简' : '极简模式';
+        resetIdleTimer();
+        requestAnimationFrame(() => renderChart(false));
+      }
+
+      btnMinimal.addEventListener('click', () => setMinimalMode(!state.minimal));
+
+      window.addEventListener('mousemove', () => {
+        if (state.minimal) resetIdleTimer();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        const k = e.key.toLowerCase();
+        if (k === 'm' && !e.metaKey && !e.ctrlKey) {
+          setMinimalMode(!state.minimal);
+        } else if (e.key === 'Escape') {
+          closeExportPopover();
+          if (state.minimal) setMinimalMode(false);
+        }
+      });
+
+      /* ========================================================================
+         7. Standalone SVG Export & Single-Page A4 Print
+         ======================================================================== */
+      document.getElementById('btnExportSvg').addEventListener('click', () => {
+        const svg = elStage.querySelector('svg');
+        if (!svg) return;
+        const w = Number(svg.getAttribute('width')) || 960;
+        const h = Number(svg.getAttribute('height')) || 400;
+        const clone = svg.cloneNode(true);
+        clone.setAttribute('xmlns', SVG_NS);
+        clone.setAttribute('style', 'font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;');
+
+        const bg = createSvgEl('rect', { x: 0, y: 0, width: w, height: h, fill: '#F9F7F2' });
+        clone.insertBefore(bg, clone.firstChild);
+
+        const xml = new XMLSerializer().serializeToString(clone);
+        const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${REPORT_SPEC.title}.svg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+      function closeExportPopover() {
+        exportPopover.classList.remove('is-open');
+        btnExportA4.classList.remove('is-open');
+        resetIdleTimer();
+      }
+
+      btnExportA4.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !exportPopover.classList.contains('is-open');
+        exportPopover.classList.toggle('is-open', willOpen);
+        btnExportA4.classList.toggle('is-open', willOpen);
+        if (willOpen && state.idleTimer) {
+          clearTimeout(state.idleTimer);
+          state.idleTimer = null;
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#exportPopover, #btnExportA4')) {
+          closeExportPopover();
+        }
+      });
+
+      function printA4(orientation) {
+        closeExportPopover();
+        let styleEl = document.getElementById('dynamicA4PrintRule');
+        if (!styleEl) {
+          styleEl = document.createElement('style');
+          styleEl.id = 'dynamicA4PrintRule';
+          document.head.appendChild(styleEl);
+        }
+        const margin = orientation === 'landscape' ? '12mm' : '14mm';
+        styleEl.textContent = `@media print { @page { size: A4 ${orientation}; margin: ${margin}; } }`;
+        renderChart(false);
+        setTimeout(() => window.print(), 60);
+      }
+
+      document.getElementById('btnPrintLandscape').addEventListener('click', () => printA4('landscape'));
+      document.getElementById('btnPrintPortrait').addEventListener('click', () => printA4('portrait'));
+
+      /* ========================================================================
+         8. Boot & Responsive ResizeObserver
+         ======================================================================== */
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => renderChart(false));
+        ro.observe(elStage);
+      } else {
+        window.addEventListener('resize', () => renderChart(false));
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        document.title = REPORT_SPEC.title;
+        elTitle.textContent = REPORT_SPEC.title;
+        elSubtitle.textContent = REPORT_SPEC.subtitle;
+        elMeta.textContent = REPORT_SPEC.meta;
+
+        mountLegend();
+        updateInsight();
+        renderChart(true);
+      });
+    })();
+  </script>
+</body>
+</html>

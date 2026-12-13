@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "2024 年产品销售趋势"
+  },
+  "charts": [
+    {
+      "id": "line",
+      "type": "line",
+      "title": "2024 年产品销售趋势",
+      "subtitle": "三条产品线的季度销售额变化",
+      "dataset": {
+        "dimensions": [
+          "quarter",
+          "A",
+          "B",
+          "C"
+        ],
+        "source": [
+          [
+            "Q1",
+            750,
+            520,
+            260
+          ],
+          [
+            "Q2",
+            630,
+            680,
+            380
+          ],
+          [
+            "Q3",
+            860,
+            720,
+            430
+          ],
+          [
+            "Q4",
+            1020,
+            760,
+            480
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "quarter",
+        "series": [
+          {
+            "field": "A",
+            "name": "产品 A"
+          },
+          {
+            "field": "B",
+            "name": "产品 B"
+          },
+          {
+            "field": "C",
+            "name": "产品 C"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计",
+        "additiveAcross": ["categories", "series"]
+      },
+      "insight": {
+        "summary": "产品 B 和 C 逐季增长。产品 A 从 Q2 的 630 万元回升至 Q4 的 1,020 万元。"
+      },
+      "provenance": {
+        "source": "季度销售示例（演示数据）",
+        "period": "2024 年",
+        "validRecords": 12,
+        "totalRecords": 12
+      },
+      "dimensionLabel": "季度 / 产品"
+    }
+  ]
+}

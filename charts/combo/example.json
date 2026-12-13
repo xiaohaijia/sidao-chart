@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "季度销售额与环比增速"
+  },
+  "charts": [
+    {
+      "id": "combo",
+      "type": "combo",
+      "title": "季度销售额与环比增速",
+      "subtitle": "2024 年 · 左轴为销售额，右轴为环比增长率",
+      "dataset": {
+        "dimensions": [
+          "quarter",
+          "sales",
+          "growth"
+        ],
+        "source": [
+          [
+            "Q1",
+            1530,
+            null
+          ],
+          [
+            "Q2",
+            1690,
+            10.46
+          ],
+          [
+            "Q3",
+            2010,
+            18.93
+          ],
+          [
+            "Q4",
+            2260,
+            12.44
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "quarter",
+        "series": [
+          {
+            "field": "sales",
+            "name": "销售额",
+            "unit": "万元"
+          },
+          {
+            "field": "growth",
+            "name": "环比增速",
+            "unit": "%"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "第四季度销售额为 2,260 万元，环比增长 12.4%。"
+      },
+      "provenance": {
+        "source": "季度销售示例（演示数据）",
+        "period": "2024 年",
+        "validRecords": 12,
+        "totalRecords": 12,
+        "note": "Q1 缺少上季基数，不计算增速。环比按本季与上季合计之差除以上季合计计算。"
+      },
+      "dimensionLabel": "季度"
+    }
+  ]
+}

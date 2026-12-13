@@ -1,0 +1,338 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "canvas",
+    "title": "2024 年销售业绩概览",
+    "date": "演示数据"
+  },
+  "charts": [
+    {
+      "id": "overview",
+      "type": "kpi",
+      "title": "核心业绩总览",
+      "metrics": [
+        {
+          "label": "全年总金额",
+          "chart": "combo",
+          "field": "sales",
+          "op": "sum",
+          "meta": "覆盖 Q1–Q4"
+        },
+        {
+          "label": "产品类别",
+          "chart": "donut",
+          "field": "sales",
+          "op": "count",
+          "meta": "按全年销售额统计"
+        },
+        {
+          "label": "产品 A 单季峰值",
+          "chart": "bar",
+          "field": "A",
+          "op": "max",
+          "meta": "第四季度"
+        },
+        {
+          "label": "季度平均销售额",
+          "chart": "combo",
+          "field": "sales",
+          "op": "mean",
+          "meta": "四个季度"
+        }
+      ]
+    },
+    {
+      "id": "bar",
+      "type": "bar",
+      "title": "季度销售额对比",
+      "subtitle": "2024 Q1–Q4 各产品线销售额 · 单位：万元",
+      "dataset": {
+        "dimensions": [
+          "quarter",
+          "A",
+          "B",
+          "C"
+        ],
+        "source": [
+          [
+            "Q1",
+            750,
+            520,
+            260
+          ],
+          [
+            "Q2",
+            630,
+            680,
+            380
+          ],
+          [
+            "Q3",
+            860,
+            720,
+            430
+          ],
+          [
+            "Q4",
+            1020,
+            760,
+            480
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "quarter",
+        "series": [
+          {
+            "field": "A",
+            "name": "产品 A"
+          },
+          {
+            "field": "B",
+            "name": "产品 B"
+          },
+          {
+            "field": "C",
+            "name": "产品 C"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "Q4 · 产品 A 的销售额合计最高，为 1,020 万元。"
+      },
+      "provenance": {
+        "source": "季度销售示例（演示数据）",
+        "period": "2024 年",
+        "validRecords": 12,
+        "totalRecords": 12
+      },
+      "dimensionLabel": "季度 / 产品"
+    },
+    {
+      "id": "donut",
+      "type": "donut",
+      "title": "各产品销售额占比",
+      "subtitle": "全年累计销售结构 · 单位：万元",
+      "dataset": {
+        "dimensions": [
+          "product",
+          "sales"
+        ],
+        "source": [
+          [
+            "产品 A",
+            3260
+          ],
+          [
+            "产品 B",
+            2680
+          ],
+          [
+            "产品 C",
+            1550
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "product",
+        "series": [
+          {
+            "field": "sales",
+            "name": "销售额"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "产品 A 销售额为 3,260 万元，占全年销售额的 43.5%。"
+      },
+      "provenance": {
+        "source": "季度销售示例（演示数据）",
+        "period": "2024 年",
+        "validRecords": 12,
+        "totalRecords": 12
+      },
+      "dimensionLabel": "产品"
+    },
+    {
+      "id": "line",
+      "type": "line",
+      "title": "季度销售趋势",
+      "subtitle": "各产品线季度走势 · 单位：万元",
+      "dataset": {
+        "dimensions": [
+          "quarter",
+          "A",
+          "B",
+          "C"
+        ],
+        "source": [
+          [
+            "Q1",
+            750,
+            520,
+            260
+          ],
+          [
+            "Q2",
+            630,
+            680,
+            380
+          ],
+          [
+            "Q3",
+            860,
+            720,
+            430
+          ],
+          [
+            "Q4",
+            1020,
+            760,
+            480
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "quarter",
+        "series": [
+          {
+            "field": "A",
+            "name": "产品 A"
+          },
+          {
+            "field": "B",
+            "name": "产品 B"
+          },
+          {
+            "field": "C",
+            "name": "产品 C"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "产品 B 和 C 逐季增长。产品 A 从 Q2 的 630 万元回升至 Q4 的 1,020 万元。"
+      },
+      "provenance": {
+        "source": "季度销售示例（演示数据）",
+        "period": "2024 年",
+        "validRecords": 12,
+        "totalRecords": 12
+      },
+      "dimensionLabel": "季度 / 产品"
+    },
+    {
+      "id": "combo",
+      "type": "combo",
+      "title": "季度销售额与增速",
+      "subtitle": "2024 年 · 左轴为销售额，右轴为环比增长率",
+      "dataset": {
+        "dimensions": [
+          "quarter",
+          "sales",
+          "growth"
+        ],
+        "source": [
+          [
+            "Q1",
+            1530,
+            null
+          ],
+          [
+            "Q2",
+            1690,
+            10.46
+          ],
+          [
+            "Q3",
+            2010,
+            18.93
+          ],
+          [
+            "Q4",
+            2260,
+            12.44
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "quarter",
+        "series": [
+          {
+            "field": "sales",
+            "name": "销售额",
+            "unit": "万元"
+          },
+          {
+            "field": "growth",
+            "name": "环比增速",
+            "unit": "%"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "第四季度销售额为 2,260 万元，环比增长 12.4%。"
+      },
+      "provenance": {
+        "source": "季度销售示例（演示数据）",
+        "period": "2024 年",
+        "validRecords": 12,
+        "totalRecords": 12,
+        "note": "Q1 缺少上季基数，不计算增速。环比按本季与上季合计之差除以上季合计计算。"
+      },
+      "dimensionLabel": "季度"
+    }
+  ],
+  "checks": [
+    {
+      "label": "全年销售额",
+      "totals": [
+        [
+          {
+            "chart": "bar",
+            "field": "A"
+          },
+          {
+            "chart": "bar",
+            "field": "B"
+          },
+          {
+            "chart": "bar",
+            "field": "C"
+          }
+        ],
+        [
+          {
+            "chart": "donut",
+            "field": "sales"
+          }
+        ],
+        [
+          {
+            "chart": "combo",
+            "field": "sales"
+          }
+        ]
+      ]
+    }
+  ]
+}

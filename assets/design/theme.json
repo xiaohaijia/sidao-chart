@@ -1,0 +1,8 @@
+{
+  "color": ["#1F3545", "#7D9B84", "#CFA974", "#AF7160", "#6489A3", "#92829F"],
+  "backgroundColor": "transparent",
+  "animation": false,
+  "textStyle": {"color": "#1F3545"},
+  "categoryAxis": {"axisTick":{"show":false}},
+  "valueAxis": {"axisTick":{"show":false}}
+}

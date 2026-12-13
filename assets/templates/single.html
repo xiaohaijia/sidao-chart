@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>@@title@@</title>
+  @@styles@@
+</head>
+<body>
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <svg class="emboss-watermark" viewBox="0 0 440 440" aria-hidden="true">
+    <circle cx="385" cy="55" r="220" fill="none" stroke="rgba(207, 169, 116, 0.22)" stroke-width="1" />
+    <circle cx="385" cy="55" r="158" fill="none" stroke="rgba(207, 169, 116, 0.17)" stroke-width="0.9" />
+  </svg>
+
+  <main id="galleryPage" class="gallery-page">
+    <header class="gallery-header">
+      <div class="header-text-block">
+        <h1 id="elTitle" class="report-title"></h1>
+        <p id="elSubtitle" class="report-subtitle"></p>
+      </div>
+      <div id="legendBar" class="legend-bar" role="group" aria-label="图表系列图例"></div>
+    </header>
+
+    <section class="stage-column" aria-label="核心数据图表区域">
+      <div id="chartStage" role="img" class="chart-stage"></div>
+      <footer class="caption-bar">
+        <p class="caption-insight">
+          <span class="insight-dot" aria-hidden="true"></span>
+          <span id="elInsight" aria-live="polite"></span>
+        </p>
+        <div class="caption-source">
+          <button id="elMeta" class="caption-meta" type="button" aria-controls="sourceDetail"
+            aria-expanded="false" title="查看数据来源和统计口径"></button>
+          <div id="sourceDetail" hidden></div>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <div id="exportPopover" class="export-popover" inert role="group" aria-label="选择 A4 打印方向">
+    <button id="btnPrintLandscape" class="popover-item" type="button">
+      <span>A4 横版单页（推荐）</span>
+      <span class="popover-meta">297×210</span>
+    </button>
+    <button id="btnPrintPortrait" class="popover-item" type="button">
+      <span>A4 竖版单页</span>
+      <span class="popover-meta">210×297</span>
+    </button>
+  </div>
+
+  <nav id="floatingDock" class="floating-dock" aria-label="报表控制栏">
+    <button id="btnMinimal" aria-pressed="false" aria-keyshortcuts="M" class="dock-btn" type="button" title="切换极简纯图模式 (快捷键 M)">
+      <span id="btnMinimalLabel">极简模式</span>
+      <span class="kbd-hint">M</span>
+    </button>
+    <span class="dock-sep" aria-hidden="true"></span>
+    <button id="btnExportSvg" class="dock-btn" type="button" title="下载独立矢量 SVG 文件">导出 SVG</button>
+    <button id="btnExportA4" aria-controls="exportPopover" aria-expanded="false" class="dock-btn" type="button" title="打印或导出单页 A4 PDF">导出 A4 ▾</button>
+  </nav>
+
+  <div id="chartTooltip" class="chart-tooltip" role="tooltip"></div>
+
+  @@scripts@@
+</body>
+</html>

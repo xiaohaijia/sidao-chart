@@ -1,0 +1,48 @@
+/* The gallery scrolls as a document. Only the canvas needs a locked viewport. */
+html {height:auto; min-height:100%; overflow:auto;}
+body {background:radial-gradient(ellipse at 90% 0%,#cfa97418,transparent 50%),var(--bg-canvas);height:auto;min-height:100vh;overflow:visible;}
+main {margin:0 auto;width:min(1192px,90%);padding:clamp(30px,5vw,76px) 0 30px}
+header,nav,footer,.row,.action,.eyebrow,#palette,#tabs {display:flex;align-items:center;justify-content:space-between}
+header {align-items:flex-end;gap:20px;}
+p,h1,h2 {margin:0}
+.eyebrow {justify-content:flex-start;gap:12px;font:600 12px var(--font-mono);letter-spacing:.14em}
+.eyebrow i {width:9px;height:9px;background:var(--s3);border-radius:50%}
+.eyebrow span,small,footer,output {color:var(--ink-secondary)}
+h1 {font-size:clamp(36px,4vw,58px);letter-spacing:-.035em;margin:15px 0 8px}
+.lead {font-size:15px;line-height:1.6;color:var(--ink-secondary)}
+button,a {font:inherit;color:inherit;border:0;cursor:pointer;text-decoration:none;}
+button {background:transparent}
+#palette {gap:8px;}
+#palette button {width:29px;height:29px;border-radius:100%;transition:transform .2s}
+#palette button:hover,#palette button:focus-visible{transform:translateY(-3px)}
+output {display:block;font:12px var(--font-mono);text-align:right;margin-top:13px}
+nav {margin:32px 0 21px;border-top:1px solid #1f354521;padding-top:22px;gap:15px;flex-wrap:wrap}
+#tabs {gap:3px;flex-wrap:wrap}
+#tabs button,.action {padding:10px 17px;font-weight:500;font-size:14px;border-radius:40px;}
+#tabs button[aria-pressed=true] {background:var(--bg-card);box-shadow:var(--shadow-card)}
+#tabs button:hover {background:#faf9f67a}
+.action {gap:9px;background:var(--ink-primary);color:var(--bg-card);font-size:13px;}
+.action span{margin-left:6px}
+.action:hover {background:#344e60}
+#library {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+article {background:var(--bg-card);border-radius:var(--radius-card);box-shadow:var(--shadow-card);border:1px solid var(--border-card);padding:26px 29px 19px;min-width:0;transition:.2s}
+article:hover {border-color:var(--border-card-hover);box-shadow:var(--shadow-card-hover)}
+.row a {display:flex;justify-content:space-between;width:100%;align-items:center}
+.row a span {color:var(--ink-secondary);font-size:20px;transition:transform .2s}
+.row a:hover span {transform:translate(2px,-2px)}
+h2 {font-size:20px;letter-spacing:.015em}
+small {font:12px var(--font-mono);margin-left:12px;letter-spacing:.02em}
+.graph {height:216px;margin:12px 0 7px;position:relative;}
+.caption {font-size:13px;padding-top:14px;color:var(--ink-secondary);border-top:1px solid var(--hairline)}
+.canvas-tile {display:flex;position:relative;align-items:center;justify-content:center;height:216px;background:radial-gradient(#1f354525 1px,transparent 1px) center/15px 15px;margin:12px 0 7px}
+.canvas-tile svg {width:90%;height:90%;filter:drop-shadow(0 4px 5px #1f354511)}
+footer {margin:26px 0;font-size:12px}
+footer span {font:11px var(--font-mono);letter-spacing:.05em}
+@media(max-width:800px){
+ #library {grid-template-columns:1fr}
+ header{align-items:start;flex-direction:column}
+ aside{display:flex;gap:12px;align-items:center} output{margin:0}
+ #palette button {width:22px;height:22px}
+ article{padding:20px 18px}
+ #tabs button{padding:8px 10px;font-size:13px}
+}
