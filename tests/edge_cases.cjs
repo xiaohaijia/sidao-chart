@@ -88,6 +88,41 @@ module.exports=async function edgeCases(page,dir){
   assert((await read(0)).includes('0 万元'));
   assert((await read(2)).includes('—'));
   assert((await read(59)).includes('60 万元'));
+  await page.setViewportSize({width:390,height:820});
+  await openCase('percent-stacked-bar',[['甲',.1,.2,0],['乙',1,2,0],['丙',1,2,.00001]]);
+  await legends.first().click();
+  assert((await caption.innerText()).includes('2 项并列占比最高'));
+  async function readBand(axis,index,expected){
+    const pos=await stage.evaluate((el,{axis,index})=>{
+      const chart=echarts.getInstanceByDom(el);
+      const pixel=chart.convertToPixel({[axis+'AxisIndex']:0},index);
+      return axis==='y'?{x:165,y:pixel}:{x:pixel,y:64};
+    },{axis,index});
+    await stage.hover({position:pos});
+    await page.waitForFunction(text=>document.querySelector('#chartStage').innerText.includes(text),expected);
+  }
+  await openCase('horizontal-bar',[['东区',0],['西区',null],['南区',-5],['北区',8]]);
+  const labels=await stage.locator('svg text').allTextContents();
+  assert(labels.includes('东区 · 0') && labels.includes('西区 · —'));
+  await readBand('y',0,'0万元');
+  await readBand('y',1,'西区\n—');
+  await readBand('y',2,'-5万元');
+  await openCase('histogram',[[0,5,10],[5,10,0],[10,15,20]]);
+  assert((await stage.locator('svg text').allTextContents()).includes('[10, 15]'));
+  await readBand('x',1,'0笔');
+  await readBand('x',2,'[10, 15] 分钟');
+  await openCase('heatmap',[['一','东',0],['二','东',null],['一','西',0],['二','西',0]]);
+  const cells=await stage.locator('svg text').allTextContents();
+  assert.equal(cells.filter(s=>s==='0').length,3);
+  assert(cells.includes('全部实测值均为 0人次'));
+  await openCase('waterfall',[['期初',8e15],['增加',.01],['扣减',-8e15]]);
+  const amounts=await stage.locator('svg text').allTextContents();
+  assert(amounts.includes('0.01') && !amounts.some(v=>v.length>20));
+  await openCase('bullet',[['东区',60,75]],c=>{c.metric.unit='%';});
+  await stage.evaluate(el=>echarts.getInstanceByDom(el).dispatchAction({type:'showTip',seriesIndex:0,dataIndex:0}));
+  await page.waitForFunction(()=>document.getElementById('chartStage').innerText.includes('实际值 / 目标值 80%'));
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>!document.getElementById('chartStage').innerText.includes('实际值 / 目标值'));
   await page.emulateMedia({reducedMotion:'no-preference'});
   console.log('PASS decimal amounts, nulls, ties, text, keyboard and isolated line points');
 };

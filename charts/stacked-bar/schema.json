@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "type",
+    "encoding"
+  ],
+  "properties": {
+    "type": {
+      "const": "stacked-bar"
+    },
+    "encoding": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "pattern": "^(?!__proto__$|constructor$|prototype$)[a-zA-Z][a-zA-Z0-9_]*$"
+        },
+        "series": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "pattern": "^(?!__proto__$|constructor$|prototype$)[a-zA-Z][a-zA-Z0-9_]*$"
+              },
+              "name": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "unit": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "field",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 6
+        }
+      },
+      "required": [
+        "category",
+        "series"
+      ],
+      "additionalProperties": false
+    },
+    "dataset": {
+      "properties": {
+        "source": {
+          "minItems": 1
+        }
+      }
+    }
+  }
+}

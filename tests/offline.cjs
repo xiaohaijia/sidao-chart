@@ -26,7 +26,7 @@ const errors=[];
     const xml=fs.readFileSync(file,'utf8');
     assert(await page.evaluate(async xml=>{
       const doc=new DOMParser().parseFromString(xml,'image/svg+xml');
-      if(doc.querySelector('parsererror,script') || !doc.querySelector('svg[viewBox] path')) return false;
+      if(doc.querySelector('parsererror,script') || !doc.querySelector('svg[viewBox] :is(path,text,rect)')) return false;
       const img=new Image();
       const url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml'}));
       try{
@@ -36,6 +36,21 @@ const errors=[];
       }finally{URL.revokeObjectURL(url)}
     },xml),name+' exported SVG is not independently readable');
     return xml;
+  }
+  async function checkSinglePrint(name){
+    await page.evaluate(()=>{window.print=()=>window.didPrint=true});
+    for(const orientation of ['Landscape','Portrait']){
+      await click('#btnExportA4');
+      await click('#btnPrint'+orientation);
+      await page.waitForFunction(()=>window.didPrint);
+      await page.evaluate(()=>window.didPrint=false);
+      const pdf=await page.pdf({path:path.join(dir,'single-'+name+'-'+orientation+'.pdf'),preferCSSPageSize:true,printBackground:true});
+      const text=pdf.toString('latin1');
+      assert.equal((text.match(/\/Type\s*\/Page\b/g)||[]).length,1);
+      const dims=text.match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)/);
+      assert.equal(+dims[1]>+dims[2],orientation==='Landscape');
+      assert(pdf.length>12000);
+    }
   }
   const zoom=()=>page.locator('#btnZoomFit').textContent();
   const board=page.locator('.board-card').nth(1);
@@ -50,22 +65,37 @@ const errors=[];
   const samples=fs.readdirSync(path.join(__dirname,'../gallery')).filter(name=>name.endsWith('.html') && name!=='index.html');
   const links=await page.locator('#library article h2').evaluateAll(nodes=>nodes.map(n=>n.closest('a').getAttribute('href')));
   assert.deepEqual(links.sort(),samples.sort(),'Gallery links must match the generated examples');
+  const previews=page.locator('#library .graph svg');
+  assert.equal(await previews.count(),samples.length-1);
+  assert.equal(Number(await page.locator('#sampleCount').textContent()),await previews.count());
+  const tabs=page.locator('#tabs button');
+  const filtered=[];
+  for(let i=1;i<await tabs.count();i++){
+    await tabs.nth(i).click();
+    const group=await tabs.nth(i).textContent();
+    const visible=await page.locator('article:visible').evaluateAll(nodes=>
+      nodes.map(n=>[n.dataset.group,n.querySelector('a').getAttribute('href')]));
+    assert(visible.length && visible.every(([name])=>name===group));
+    filtered.push(...visible.map(([,link])=>link));
+  }
+  assert.deepEqual(filtered.sort(),samples.sort());
+  await tabs.first().click();
   // A full-page screenshot can include content that wheel users cannot reach.
   for(const width of [1280,390]){
     await page.setViewportSize({width,height:800});
     await page.locator('.graph').first().hover();
     const footer=page.locator('footer');
     assert((await footer.boundingBox()).y>800);
-    await page.mouse.wheel(0,4000);
+    await page.mouse.wheel(0,16000);
     await page.waitForFunction(()=>document.querySelector('footer').getBoundingClientRect().bottom<=innerHeight,
       undefined,{timeout:1500});
-    await page.mouse.wheel(0,-4000);
+    await page.mouse.wheel(0,-16000);
     await page.waitForFunction(()=>window.scrollY===0);
     console.log('Gallery wheel scroll to footer and back',width);
   }
   await page.setViewportSize({width:1280,height:860});
   await page.getByRole('button',{name:'趋势',exact:true}).click();
-  assert.equal(await page.locator('article:visible').count(),2);
+  assert(await page.locator('a[href="line.html"]').isVisible());
   await click('a[href="line.html"]');
   await page.waitForURL('**/line.html');
   for(const name of ['bar','line','combo','scatter','donut']){
@@ -147,19 +177,7 @@ const errors=[];
     assert(await page.locator('h1').isVisible());
     const xml=await checkSvg(page.locator('#btnExportSvg'),'single-'+name);
     assert(xml.includes('#F9F7F2'));
-    await page.evaluate(()=>{window.print=()=>window.didPrint=true});
-    for(const orientation of ['Landscape','Portrait']){
-      await click('#btnExportA4');
-      await click('#btnPrint'+orientation);
-      await page.waitForFunction(()=>window.didPrint);
-      await page.evaluate(()=>window.didPrint=false);
-      const pdf=await page.pdf({path:path.join(dir,'single-'+name+'-'+orientation+'.pdf'),preferCSSPageSize:true,printBackground:true});
-      const text=pdf.toString('latin1');
-      assert.equal((text.match(/\/Type\s*\/Page\b/g)||[]).length,1);
-      const dims=text.match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)/);
-      assert.equal(+dims[1]>+dims[2],orientation==='Landscape');
-      assert(pdf.length>12000);
-    }
+    await checkSinglePrint(name);
     for(const width of [390,1440]){
       await page.setViewportSize({width,height:800});
       await page.waitForTimeout(460);
@@ -294,6 +312,7 @@ const errors=[];
     assert(pdf.length>12000);
   }
   await require('./edge_cases.cjs')(page,dir);
+  await require('./library.cjs')(page,dir,open,checkSvg,checkSinglePrint);
   assert.deepEqual(errors,[]);
   console.log('PASS');
  }finally{console.log('errors',errors);await browser.close()}

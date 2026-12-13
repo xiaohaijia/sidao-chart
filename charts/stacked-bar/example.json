@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "各渠道销售贡献"
+  },
+  "charts": [
+    {
+      "id": "stacked-bar",
+      "type": "stacked-bar",
+      "title": "各渠道销售贡献",
+      "subtitle": "2025 年 · 按季度叠加三个渠道的实收金额",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "shop",
+          "web",
+          "partner"
+        ],
+        "source": [
+          [
+            "Q1",
+            320,
+            150,
+            130
+          ],
+          [
+            "Q2",
+            380,
+            180,
+            140
+          ],
+          [
+            "Q3",
+            420,
+            270,
+            110
+          ],
+          [
+            "Q4",
+            460,
+            360,
+            180
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "shop",
+            "name": "门店"
+          },
+          {
+            "field": "web",
+            "name": "官网"
+          },
+          {
+            "field": "partner",
+            "name": "渠道"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "第四季度合计 1,000 万元，比第一季度增加 400 万元。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 4,
+        "totalRecords": 4
+      },
+      "dimensionLabel": "季度 / 渠道"
+    }
+  ]
+}

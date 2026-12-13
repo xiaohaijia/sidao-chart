@@ -25,7 +25,7 @@ def serialize(value):
 def render(doc, gallery=False):
     validate(doc)
     mode = 'gallery' if gallery else doc['page']['type']
-    kinds = sorted({c['type'] for c in doc['charts']} - {'kpi'})
+    kinds = {c['type'] for c in doc['charts']} - {'kpi'}
     theme = load(ROOT / 'assets/design/theme.json')
     css = read(f'assets/design/{mode}.css')
     if mode != 'single':
@@ -34,7 +34,12 @@ def render(doc, gallery=False):
     styles = f'<style>:root{{{colors}}}\n{css}</style>'
     runtime = [f'const theme = {serialize(theme)};', read('assets/shared/renderer.js')]
     runtime.append(read('assets/shared/single-options.js' if mode == 'single' else 'assets/shared/cards.js'))
-    runtime.extend(read(f'charts/{kind}/option.js') for kind in kinds)
+    if {'bar', 'grouped-bar'} & kinds:
+        runtime.append(read('assets/shared/columns.js'))
+    if {'stacked-bar', 'percent-stacked-bar'} & kinds:
+        runtime.append(read('assets/shared/stacks.js'))
+    runtime.extend(read(f'charts/{kind}/option.js') for kind in sorted(kinds))
+    runtime.append('assignColors();')
     if mode != 'gallery':
         runtime.append(read('assets/shared/svg.js'))
     if mode == 'canvas':

@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "年度目标达成率"
+  },
+  "charts": [
+    {
+      "id": "gauge",
+      "type": "gauge",
+      "title": "年度目标达成率",
+      "subtitle": "2025 年 · 目标值为 100%，表盘上限为 120%",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "rate"
+        ],
+        "source": [
+          [
+            "零售业务",
+            87.5
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "min": 0,
+        "max": 120,
+        "series": [
+          {
+            "field": "rate",
+            "name": "达成率"
+          }
+        ]
+      },
+      "metric": {
+        "name": "达成率",
+        "unit": "%",
+        "aggregation": "实际值 / 目标值"
+      },
+      "insight": {
+        "summary": "零售业务目标达成率为 87.5%，距离目标还差 12.5 个百分点。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 1,
+        "totalRecords": 1
+      },
+      "dimensionLabel": "业务线"
+    }
+  ]
+}

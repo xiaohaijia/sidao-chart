@@ -17,8 +17,8 @@ button {background:transparent}
 #palette button:hover,#palette button:focus-visible{transform:translateY(-3px)}
 output {display:block;font:12px var(--font-mono);text-align:right;margin-top:13px}
 nav {margin:32px 0 21px;border-top:1px solid #1f354521;padding-top:22px;gap:15px;flex-wrap:wrap}
-#tabs {gap:3px;flex-wrap:wrap}
-#tabs button,.action {padding:10px 17px;font-weight:500;font-size:14px;border-radius:40px;}
+#tabs {gap:3px;flex-wrap:wrap;justify-content:flex-start}
+#tabs button,.action {padding:10px 14px;font-weight:500;font-size:14px;border-radius:40px;}
 #tabs button[aria-pressed=true] {background:var(--bg-card);box-shadow:var(--shadow-card)}
 #tabs button:hover {background:#faf9f67a}
 .action {gap:9px;background:var(--ink-primary);color:var(--bg-card);font-size:13px;}
@@ -30,8 +30,8 @@ article:hover {border-color:var(--border-card-hover);box-shadow:var(--shadow-car
 .row a {display:flex;justify-content:space-between;width:100%;align-items:center}
 .row a span {color:var(--ink-secondary);font-size:20px;transition:transform .2s}
 .row a:hover span {transform:translate(2px,-2px)}
-h2 {font-size:20px;letter-spacing:.015em}
-small {font:12px var(--font-mono);margin-left:12px;letter-spacing:.02em}
+h2 {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font-size:20px;letter-spacing:.015em}
+small {font:12px var(--font-mono);margin-left:0;letter-spacing:.02em}
 .graph {height:216px;margin:12px 0 7px;position:relative;}
 .caption {font-size:13px;padding-top:14px;color:var(--ink-secondary);border-top:1px solid var(--hairline)}
 .canvas-tile {display:flex;position:relative;align-items:center;justify-content:center;height:216px;background:radial-gradient(#1f354525 1px,transparent 1px) center/15px 15px;margin:12px 0 7px}

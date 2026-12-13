@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "各季度新老客户订单"
+  },
+  "charts": [
+    {
+      "id": "grouped-bar",
+      "type": "grouped-bar",
+      "title": "各季度新老客户订单",
+      "subtitle": "2025 年 · 同一季度内比较两类客户",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "new",
+          "repeat"
+        ],
+        "source": [
+          [
+            "Q1",
+            260,
+            380
+          ],
+          [
+            "Q2",
+            350,
+            420
+          ],
+          [
+            "Q3",
+            410,
+            490
+          ],
+          [
+            "Q4",
+            490,
+            580
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "new",
+            "name": "新客户"
+          },
+          {
+            "field": "repeat",
+            "name": "老客户"
+          }
+        ]
+      },
+      "metric": {
+        "name": "订单量",
+        "unit": "笔",
+        "aggregation": "计数"
+      },
+      "insight": {
+        "summary": "第四季度老客户贡献 580 笔订单，比新客户多 90 笔。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 4,
+        "totalRecords": 4
+      },
+      "dimensionLabel": "季度 / 客户类型"
+    }
+  ]
+}

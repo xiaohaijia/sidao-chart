@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "type",
+    "encoding"
+  ],
+  "properties": {
+    "type": {
+      "const": "gantt"
+    },
+    "encoding": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "pattern": "^(?!__proto__$|constructor$|prototype$)[a-zA-Z][a-zA-Z0-9_]*$"
+        },
+        "start": {
+          "type": "string",
+          "pattern": "^(?!__proto__$|constructor$|prototype$)[a-zA-Z][a-zA-Z0-9_]*$"
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^(?!__proto__$|constructor$|prototype$)[a-zA-Z][a-zA-Z0-9_]*$"
+        }
+      },
+      "required": [
+        "category",
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
+    "dataset": {
+      "properties": {
+        "source": {
+          "minItems": 1
+        }
+      }
+    }
+  }
+}

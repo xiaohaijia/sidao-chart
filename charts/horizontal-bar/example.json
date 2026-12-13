@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "区域门店销售排名"
+  },
+  "charts": [
+    {
+      "id": "horizontal-bar",
+      "type": "horizontal-bar",
+      "title": "区域门店销售排名",
+      "subtitle": "2025 年 · 各区域实收销售额由高到低",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "sales"
+        ],
+        "source": [
+          [
+            "华东地区",
+            986
+          ],
+          [
+            "华南地区",
+            842
+          ],
+          [
+            "华北地区",
+            768
+          ],
+          [
+            "西南地区",
+            635
+          ],
+          [
+            "华中地区",
+            520
+          ],
+          [
+            "东北地区",
+            412
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "sales",
+            "name": "实收销售额"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "华东地区以 986 万元居首，比华南地区高 144 万元。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 6,
+        "totalRecords": 6
+      },
+      "dimensionLabel": "区域"
+    }
+  ]
+}

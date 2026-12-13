@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "营业利润变动拆解"
+  },
+  "charts": [
+    {
+      "id": "waterfall",
+      "type": "waterfall",
+      "title": "营业利润变动拆解",
+      "subtitle": "2025 年 · 从上年利润出发，按增减项推算本年利润",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "amount"
+        ],
+        "source": [
+          [
+            "上年",
+            520
+          ],
+          [
+            "销量",
+            230
+          ],
+          [
+            "提价",
+            85
+          ],
+          [
+            "原料",
+            -140
+          ],
+          [
+            "人工",
+            -65
+          ],
+          [
+            "其他",
+            30
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "totalLabel": "本年",
+        "series": [
+          {
+            "field": "amount",
+            "name": "金额"
+          }
+        ]
+      },
+      "metric": {
+        "name": "营业利润",
+        "unit": "万元",
+        "aggregation": "期初加变动"
+      },
+      "insight": {
+        "summary": "本年利润为 660 万元，较上年增加 140 万元。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 6,
+        "totalRecords": 6
+      },
+      "dimensionLabel": "变动项目"
+    }
+  ]
+}

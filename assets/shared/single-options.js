@@ -3,7 +3,7 @@ function singleOptions(c,w,h,minimal,active) {
   const ctx=chartContext(c,w,h,'single',minimal?13:12);
   const {size,e,rows,legend}=ctx;
   const axisSize=minimal?12.5:11.5;
-  const measures=e.series || [e.y];
+  const measures=e.series || (e.y?[e.y]:[]);
   const rightAxis=measures[1]?.unit && measures[1].unit!==ctx.unit;
   const values=measures.map(s=>column(c,s.field));
   const grid={
@@ -29,7 +29,7 @@ function singleOptions(c,w,h,minimal,active) {
     grid[side]=Math.max(grid[side],Math.min(w*.24,Math.ceil(width)+14));
   });
   // Keep the lowest negative bar label clear of the category text.
-  const below=c.type==='bar' && values.some(list=>list.some(v=>v<0)) ? size+7 : 0;
+  const below=['bar','grouped-bar'].includes(c.type) && values.some(list=>list.some(v=>v<0)) ? size+7 : 0;
   grid.bottom+=below;
   const axisText={fontFamily:font,fontSize:axisSize,color:'#8E8B83',hideOverlap:true};
   const numberAxis={
@@ -51,7 +51,7 @@ function singleOptions(c,w,h,minimal,active) {
   };
   const peak=values.reduce((best,list)=>list.reduce((m,v)=>v===null?m:Math.max(m,v),best),-Infinity);
   const labelFor=s=>({
-    show:step/legend.length>size*3.2,position:'top',distance:6,
+    show:legend.length>0 && step/legend.length>size*3.2,position:'top',distance:6,
     fontSize:size,fontWeight:500,color:token('ink-val'),
     rich:{peak:{fontSize:size,fontWeight:600,color:ink}},
     formatter:({value})=>{
@@ -60,6 +60,7 @@ function singleOptions(c,w,h,minimal,active) {
     }
   });
   const option=packages.get(c.type)({...ctx,grid,numberAxis,categoryAxis,labelFor,minimal,step,tickText});
+  if(packages.get(c.type).item) return option;
   // Focus is visual only. Dataset, scale, missing values and denominators stay intact.
   option.tooltip={show:false,trigger:'none'};
   option.series.forEach((s,i)=>{

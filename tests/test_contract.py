@@ -33,6 +33,109 @@ def sample_workbook(path):
 
 
 class Contract(unittest.TestCase):
+    def test_extended_chart_constraints(self):
+        # Supply one invalid input per package, starting from a valid example.
+        invalid_rows = {
+            'horizontal-bar': [['华东', None]],
+            'stacked-bar': [['Q1', 12, -1, 6]],
+            'percent-stacked-bar': [['Q1', 0, 0, 0]],
+            'area': [['一月', 1], ['二月', None], ['三月', 3]],
+            'treemap': [['桌椅', '家居', 32], ['桌椅', '家居', 54]],
+            'heatmap': [['周一', '早', 1], ['周二', '晚', 2], ['周一', '早', 3]],
+            'histogram': [[0, 10, 2], [11, 21, 3]],
+            'boxplot': [['东店', 4, 8, 7, 17, 23]],
+            'funnel': [['进入', 40], ['购买', 41]],
+            'kpi-card': [['一月', 1], ['二月', None]],
+            'gauge': [['零售业务', 121]],
+            'bullet': [['东店', 40, 0]],
+            'gantt': [['调研', '2025-05-01', '2025-04-30']],
+            'wordcloud': [['体验', 0], ['价格', 2]],
+        }
+        for kind, rows in invalid_rows.items():
+            with self.subTest(kind=kind):
+                report = load(ROOT/'charts'/kind/'example.json')
+                report['charts'][0]['dataset']['source'] = rows
+                with self.assertRaises(ValueError):
+                    validate(report)
+        report = load(ROOT/'charts/grouped-bar/example.json')
+        chart = report['charts'][0]
+        chart['encoding']['series'].pop()
+        chart['dataset']['dimensions'].pop()
+        for row in chart['dataset']['source']:
+            row.pop()
+        with self.assertRaises(ValueError):
+            validate(report)
+        report = load(ROOT/'charts/waterfall/example.json')
+        chart = report['charts'][0]
+        chart['encoding']['totalLabel'] = chart['dataset']['source'][0][0]
+        with self.assertRaisesRegex(ValueError, '重复录入合计'):
+            validate(report)
+
+    def test_extended_chart_boundaries(self):
+        report = load(ROOT/'charts/gantt/example.json')
+        row = report['charts'][0]['dataset']['source'][0]
+        row[1:] = ['2024-02-29', '2024-02-29']
+        validate(report)
+        row[1] = '2025-02-29'
+        with self.assertRaisesRegex(ValueError, '真实'):
+            validate(report)
+        report = load(ROOT/'charts/heatmap/example.json')
+        rows = report['charts'][0]['dataset']['source']
+        rows[0][-1], rows[1][-1] = 0, None
+        validate(report)
+        for kind in ('stacked-bar', 'percent-stacked-bar'):
+            report = load(ROOT/'charts'/kind/'example.json')
+            report['charts'][0]['metric']['aggregation'] = '平均值'
+            with self.assertRaisesRegex(ValueError, '平均'):
+                validate(report)
+
+    def test_dimension_mapping_by_name(self):
+        for path in (ROOT/'charts').glob('*/example.json'):
+            with self.subTest(kind=path.parent.name):
+                report = load(path)
+                dataset = report['charts'][0]['dataset']
+                dataset['dimensions'].reverse()
+                for row in dataset['source']:
+                    row.reverse()
+                validate(report)
+
+    def test_canvas_fields_and_group_labels(self):
+        report = load(ROOT/'charts/heatmap/example.json')
+        chart = report['charts'][0]
+        chart['span'] = 2
+        with self.assertRaisesRegex(ValueError, 'span'):
+            validate(report)
+        del chart['span']
+        report['page']['date'] = '2025 年'
+        with self.assertRaisesRegex(ValueError, 'page.date'):
+            validate(report)
+        report['page']['type'] = 'canvas'
+        chart['span'] = 2
+        validate(report)
+        rows = chart['dataset']['source']
+        rows[0][1] += ' '
+        with self.assertRaisesRegex(ValueError, '首尾空白'):
+            validate(report)
+
+    def test_library_coverage(self):
+        # The same set of packages must be discoverable by users and by agents.
+        folders = {p.name for p in (ROOT/'charts').iterdir() if p.is_dir() and not p.name.startswith('.')}
+        for name in ('README.md', 'PRD.md', 'references/chart-selection.md'):
+            with self.subTest(name=name):
+                links = re.findall(r'charts/([^/\s]+)/SPEC\.md', (ROOT/name).read_text(encoding='utf-8'))
+                self.assertEqual(set(links), folders)
+        library = load(ROOT/'gallery/index.html')
+        self.assertCountEqual([c['type'] for c in library['charts']], folders)
+        for chart in library['charts']:
+            with self.subTest(kind=chart['type']):
+                package = ROOT/'charts'/chart['type']
+                self.assertEqual(chart, load(package/'example.json')['charts'][0])
+                spec = (package/'SPEC.md').read_text(encoding='utf-8')
+                for block in re.findall(r'```json\s+(.*?)\s*```', spec, re.S):
+                    fragment = json.loads(block)
+                    if 'encoding' in fragment:
+                        self.assertEqual(fragment['encoding'], chart['encoding'])
+
     def test_utf8_cli_output_with_ascii_environment(self):
         def run(script, *args):
             return subprocess.check_output(
@@ -77,7 +180,7 @@ class Contract(unittest.TestCase):
                 self.assertTrue('echarts-license' in result)
                 path.write_text(result,encoding='utf-8')
                 self.assertEqual(load(path),doc)
-                self.assertEqual(set(re.findall(r"packages\.set\('([a-z]+)'",result)),
+                self.assertEqual(set(re.findall(r"packages\.set\('([a-z-]+)'",result)),
                                  {c['type'] for c in doc['charts']}-{'kpi'})
 
     def test_single_template_and_additivity(self):
@@ -105,7 +208,7 @@ class Contract(unittest.TestCase):
                           ('scatter',lambda c:c['dataset']['source'][0].__setitem__(2,None)),
                           ('combo',lambda c:c['encoding']['series'].pop()),
                           ('line',lambda c:c['provenance'].update(validRecords=13)),
-                          ('bar',lambda c:c.update(type='funnel'))]:
+                          ('bar',lambda c:c.update(type='unknown'))]:
             doc=load(ROOT/f'charts/{kind}/example.json')
             case(doc['charts'][0])
             with self.assertRaises(ValueError):validate(doc)

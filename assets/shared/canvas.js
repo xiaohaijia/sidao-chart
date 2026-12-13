@@ -27,7 +27,7 @@ const canvasBoards = report.charts.map(c => {
     return {...c, span:2, defaultW:fullWidth, defaultH:190, minW:Math.max(420,c.metrics.length*206),
       minH:170, metrics:c.metrics.map(kpi)};
   }
-  const span = c.span || (['bar','combo'].includes(c.type) ? 2 : 1);
+  const span = c.span || (['bar','combo','grouped-bar','stacked-bar','percent-stacked-bar','gantt','heatmap','waterfall'].includes(c.type) ? 2 : 1);
   const legend = c.type === 'donut' || seriesFor(c).length < 2 ? [] : legendFor(c);
   return {...c, legend, span, defaultW:span === 2 ? fullWidth : halfWidth,
     defaultH:span === 2 ? 440 : 380, minW:420, minH:340};
@@ -36,7 +36,7 @@ const canvasBoards = report.charts.map(c => {
 function syncAllSeriesHighlight(){
   const active=interactiveCtx.activeSeries;
   for (const {board,el,chart} of state.dom.values()) {
-    if(!chart) continue;
+    if(!chart || packages.get(board.type).item) continue;
     const index=seriesFor(board).findIndex(s=>s.name===active);
     for(const li of el.querySelectorAll('.legend-item')){
       li.classList.toggle('is-dimmed',index>=0 && li.dataset.series!==active);
@@ -53,6 +53,7 @@ function bindChart(entry) {
   if(!stage) return;
   const chart=mount(stage,board,'canvas');
   entry.chart=chart;
+  if(packages.get(board.type).item) return;
   chart.on('mouseover',p=>{
     if(p.componentType==='series') interactiveCtx.setHoverSeries(board.type==='donut'?p.name:p.seriesName);
   });

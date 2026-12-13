@@ -17,10 +17,8 @@ function buildOptions(c,w,h,mode) {
   const grid={top:26,bottom:size*1.3,left:6,right:8,
     outerBoundsMode:'same',outerBoundsContain:'axisLabel'};
   const base={...ctx.base,legend:{show:false,data:ctx.legend.map(s=>s.name)},
-    tooltip:{trigger:'axis',confine:true,transitionDuration:0,backgroundColor:'rgba(252,251,248,.97)',
-      borderColor:'rgba(31,53,69,.12)',padding:[9,13],textStyle:{fontSize:Math.max(12,size),color:ink,fontFamily:font},
+    tooltip:{...paperTooltip(),trigger:'axis',
       axisPointer:{type:'line',lineStyle:{color:'#b7bab5',type:'dashed'}},
-      extraCssText:'border-radius:10px;box-shadow:0 6px 22px #1f354513;pointer-events:none;',
       formatter(params) {
         const group=Array.isArray(params)?params:[params];
         if(!group.length)return "";

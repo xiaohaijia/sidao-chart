@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "新客购买转化"
+  },
+  "charts": [
+    {
+      "id": "funnel",
+      "type": "funnel",
+      "title": "新客购买转化",
+      "subtitle": "2025 年 · 同一批访客依次进入各环节",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "users"
+        ],
+        "source": [
+          [
+            "访问",
+            12000
+          ],
+          [
+            "浏览商品",
+            8400
+          ],
+          [
+            "加入购物车",
+            4800
+          ],
+          [
+            "提交订单",
+            3100
+          ],
+          [
+            "完成支付",
+            2400
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "users",
+            "name": "人数"
+          }
+        ]
+      },
+      "metric": {
+        "name": "访客数",
+        "unit": "人",
+        "aggregation": "逐阶段去重"
+      },
+      "insight": {
+        "summary": "12,000 名访客中有 2,400 人完成支付，整体转化率为 20%。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 5,
+        "totalRecords": 5
+      },
+      "dimensionLabel": "阶段"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "新品发布计划"
+  },
+  "charts": [
+    {
+      "id": "gantt",
+      "type": "gantt",
+      "title": "新品发布计划",
+      "subtitle": "2025 年 5 月 · 日历日排期，包含开始和结束当天",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "startDate",
+          "endDate"
+        ],
+        "source": [
+          [
+            "需求调研",
+            "2025-05-01",
+            "2025-05-05"
+          ],
+          [
+            "交互设计",
+            "2025-05-04",
+            "2025-05-10"
+          ],
+          [
+            "样品制作",
+            "2025-05-09",
+            "2025-05-18"
+          ],
+          [
+            "用户测试",
+            "2025-05-16",
+            "2025-05-22"
+          ],
+          [
+            "发布准备",
+            "2025-05-20",
+            "2025-05-26"
+          ],
+          [
+            "正式发布",
+            "2025-05-27",
+            "2025-05-28"
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "start": "startDate",
+        "end": "endDate"
+      },
+      "metric": {
+        "name": "任务工期",
+        "unit": "天",
+        "aggregation": "首尾日期均计入"
+      },
+      "insight": {
+        "summary": "样品制作从 5 月 9 日持续到 18 日，共 10 天。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 6,
+        "totalRecords": 6
+      },
+      "dimensionLabel": "任务"
+    }
+  ]
+}

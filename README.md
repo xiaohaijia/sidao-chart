@@ -9,13 +9,30 @@
 | ![单图展示三款产品在四个季度的销售额对比](docs/images/single.png) | ![画布并排展示销售指标、季度对比、产品占比、趋势与增速](docs/images/canvas.png) |
 | 哪款产品在哪个季度卖得最好？ | 全年卖了多少？各产品占多少？增长集中在哪个季度？ |
 
-**先看效果，无需安装。** [下载仓库 ZIP](https://github.com/xiaohaijia/sidao-chart/archive/refs/heads/main.zip) 并解压，双击 `gallery/index.html` 浏览五种图表，或打开 `gallery/canvas.html` 体验看板。上面两张截图来自同一组销售演示数据。
+**先看效果，无需安装。** [下载仓库 ZIP](https://github.com/xiaohaijia/sidao-chart/archive/refs/heads/main.zip) 并解压，双击 `gallery/index.html` 浏览 21 种图表，或打开 `gallery/canvas.html` 体验看板。上面两张截图来自同一组销售演示数据。
 
 ## 它能帮你做什么
 
-- **从问题选图。** 比较高低用柱状图，看趋势用折线图，看构成用环形图，研究两个数值的关系用散点图，同时看规模和增速用柱线组合图。看板还可以加入关键指标卡。
+- **从问题选图。** 例如，按地区做销售排名用横向条形图，比较各季度渠道份额用百分比堆叠柱状图，安排项目周期用甘特图。每种图都有独立的数据要求，详见[选型表](references/chart-selection.md)。
 - **在出图前发现数据缺口。** 缺报会和零值分开处理。例如只给了今年的销售额，却要求计算同比，Agent 会指出还缺去年同期数据。只有明确要求演示时才使用模拟数据，并在报表中标注。
 - **把报表直接发给同事。** 图表、样式和展示数据都在一个 HTML 文件里。收件人用浏览器就能查看、交互、导出 SVG 或打印 A4，无需安装 Agent、Python 或部署服务器。
+
+## V1.2 图表库
+
+21 种图表均可独立生成，也可放到无限画布。下表链接指向包内规范和示例，在本地打开 `gallery/index.html` 可以按类别筛选和预览。
+
+| 分析目的 | 图表 |
+| --- | --- |
+| 比较与排名 | [柱状图](charts/bar/SPEC.md)、[横向条形图](charts/horizontal-bar/SPEC.md)、[分组柱状图](charts/grouped-bar/SPEC.md) |
+| 构成与层次 | [堆叠柱状图](charts/stacked-bar/SPEC.md)、[百分比堆叠柱状图](charts/percent-stacked-bar/SPEC.md)、[环形图](charts/donut/SPEC.md)、[矩形树图](charts/treemap/SPEC.md) |
+| 走势与变化 | [折线图](charts/line/SPEC.md)、[面积图](charts/area/SPEC.md)、[柱线组合图](charts/combo/SPEC.md)、[瀑布图](charts/waterfall/SPEC.md) |
+| 关系与分布 | [散点图](charts/scatter/SPEC.md)、[热力图](charts/heatmap/SPEC.md)、[直方图](charts/histogram/SPEC.md)、[箱线图](charts/boxplot/SPEC.md) |
+| 转化与目标 | [漏斗图](charts/funnel/SPEC.md)、[关键指标卡](charts/kpi-card/SPEC.md)、[仪表盘图](charts/gauge/SPEC.md)、[子弹图](charts/bullet/SPEC.md) |
+| 排期与文本 | [甘特图](charts/gantt/SPEC.md)、[词云](charts/wordcloud/SPEC.md) |
+
+- 关键指标卡可以单独展示最新值与走势。看板也能从其他图表汇总多个指标。
+- 甘特图按日历天展示，矩形树图支持一层或两层。词云需要可核实的词权重。
+- 直方图和箱线图可以从原始明细计算，只有均值或总数时无法还原分布。
 
 ## 选择你的 Agent
 

@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "渠道销售结构变化"
+  },
+  "charts": [
+    {
+      "id": "percent-stacked-bar",
+      "type": "percent-stacked-bar",
+      "title": "渠道销售结构变化",
+      "subtitle": "2025 年 · 各季度以当季销售总额为 100%",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "shop",
+          "web",
+          "partner"
+        ],
+        "source": [
+          [
+            "Q1",
+            320,
+            150,
+            130
+          ],
+          [
+            "Q2",
+            380,
+            180,
+            140
+          ],
+          [
+            "Q3",
+            420,
+            270,
+            110
+          ],
+          [
+            "Q4",
+            460,
+            360,
+            180
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "shop",
+            "name": "门店"
+          },
+          {
+            "field": "web",
+            "name": "官网"
+          },
+          {
+            "field": "partner",
+            "name": "渠道"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "官网占比从第一季度的 25% 升至第四季度的 36%，增加 11 个百分点。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 4,
+        "totalRecords": 4
+      },
+      "dimensionLabel": "季度 / 渠道"
+    }
+  ]
+}

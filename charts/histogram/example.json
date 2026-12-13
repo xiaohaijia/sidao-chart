@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "订单配送时长分布"
+  },
+  "charts": [
+    {
+      "id": "histogram",
+      "type": "histogram",
+      "title": "订单配送时长分布",
+      "subtitle": "2025 年 · 200 笔订单，每组 10 分钟，末组含右端点",
+      "dataset": {
+        "dimensions": [
+          "lo",
+          "hi",
+          "count"
+        ],
+        "source": [
+          [
+            0,
+            10,
+            5
+          ],
+          [
+            10,
+            20,
+            18
+          ],
+          [
+            20,
+            30,
+            41
+          ],
+          [
+            30,
+            40,
+            64
+          ],
+          [
+            40,
+            50,
+            39
+          ],
+          [
+            50,
+            60,
+            22
+          ],
+          [
+            60,
+            70,
+            8
+          ],
+          [
+            70,
+            80,
+            3
+          ]
+        ]
+      },
+      "encoding": {
+        "lower": "lo",
+        "upper": "hi",
+        "binUnit": "分钟",
+        "series": [
+          {
+            "field": "count",
+            "name": "订单数"
+          }
+        ]
+      },
+      "metric": {
+        "name": "订单数",
+        "unit": "笔",
+        "aggregation": "分箱计数"
+      },
+      "insight": {
+        "summary": "配送时长在 30 分钟至不足 40 分钟的订单最多，共 64 笔。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 200,
+        "totalRecords": 200
+      },
+      "dimensionLabel": "配送时长"
+    }
+  ]
+}

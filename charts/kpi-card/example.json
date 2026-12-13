@@ -1,0 +1,95 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "月度活跃用户"
+  },
+  "charts": [
+    {
+      "id": "kpi-card",
+      "type": "kpi-card",
+      "title": "月度活跃用户",
+      "subtitle": "2025 年 · 最新一期与历史月度走势",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "mau"
+        ],
+        "source": [
+          [
+            "1月",
+            12
+          ],
+          [
+            "2月",
+            15
+          ],
+          [
+            "3月",
+            14
+          ],
+          [
+            "4月",
+            19
+          ],
+          [
+            "5月",
+            21
+          ],
+          [
+            "6月",
+            20
+          ],
+          [
+            "7月",
+            26
+          ],
+          [
+            "8月",
+            28
+          ],
+          [
+            "9月",
+            26
+          ],
+          [
+            "10月",
+            31
+          ],
+          [
+            "11月",
+            34
+          ],
+          [
+            "12月",
+            38
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "mau",
+            "name": "活跃用户"
+          }
+        ]
+      },
+      "metric": {
+        "name": "活跃用户",
+        "unit": "万人",
+        "aggregation": "月内去重"
+      },
+      "insight": {
+        "summary": "12 月活跃用户为 38 万人，较 11 月增加 4 万人。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 12,
+        "totalRecords": 12
+      },
+      "dimensionLabel": "月份"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "type",
+    "encoding"
+  ],
+  "properties": {
+    "type": {
+      "const": "histogram"
+    },
+    "encoding": {
+      "type": "object",
+      "properties": {
+        "series": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "pattern": "^(?!__proto__$|constructor$|prototype$)[a-zA-Z][a-zA-Z0-9_]*$"
+              },
+              "name": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "unit": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "field",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "lower": {
+          "type": "string",
+          "pattern": "^(?!__proto__$|constructor$|prototype$)[a-zA-Z][a-zA-Z0-9_]*$"
+        },
+        "upper": {
+          "type": "string",
+          "pattern": "^(?!__proto__$|constructor$|prototype$)[a-zA-Z][a-zA-Z0-9_]*$"
+        },
+        "binUnit": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "series",
+        "lower",
+        "upper",
+        "binUnit"
+      ],
+      "additionalProperties": false
+    },
+    "dataset": {
+      "properties": {
+        "source": {
+          "minItems": 2
+        }
+      }
+    }
+  }
+}

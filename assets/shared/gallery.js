@@ -1,28 +1,47 @@
 const details={
  bar:['柱状图','Bar','比较','比较三个产品各季度的销售额'],
+ 'horizontal-bar':['横向条形图','Horizontal Bar','比较','按实收销售额查看区域排名'],
+ 'grouped-bar':['分组柱状图','Grouped Bar','比较','按季度比较新老客户的订单量'],
+ 'stacked-bar':['堆叠柱状图','Stacked Bar','构成','查看各渠道对季度销售额的贡献'],
+ 'percent-stacked-bar':['百分比堆叠柱状图','100% Stacked','构成','将每个季度归一到 100%，比较渠道结构'],
  line:['折线图','Line','趋势','观察三条产品线的季度走势'],
- donut:['环形图','Donut','构成','查看各产品在全年销售额中的占比'],
- scatter:['散点图','Scatter','关系','观察门店客流与订单量的关系'],
+ area:['面积图','Area','趋势','查看每月访问量的规模与起伏'],
  combo:['柱线组合图','Combo','趋势','对照季度销售额与环比增速'],
+ donut:['环形图','Donut','构成','查看各产品在全年销售额中的占比'],
+ treemap:['矩形树图','Treemap','构成','查看品类及商品两层销售构成'],
+ scatter:['散点图','Scatter','关系','观察门店客流与订单量的关系'],
+ heatmap:['热力图','Heatmap','关系','定位一周内各时段的到店高峰'],
+ histogram:['直方图','Histogram','分布','查看配送时长在连续区间内的频数'],
+ boxplot:['箱线图','Boxplot','分布','比较各门店服务时长的中位数与离散程度'],
+ waterfall:['瀑布图','Waterfall','变化','从上年利润逐项推算本年利润'],
+ funnel:['漏斗图','Funnel','变化','比较访问、下单到支付各阶段的留存'],
+ 'kpi-card':['关键指标卡','KPI','目标','突出最新一期活跃用户数与历史走势'],
+ gauge:['仪表盘图','Gauge','目标','在给定量程内查看目标达成率'],
+ bullet:['子弹图','Bullet','目标','对照各区域销售实绩与目标标线'],
+ gantt:['甘特图','Gantt','排期','核对任务起止日期与并行时段'],
+ wordcloud:['词云','Word Cloud','文本','按出现频次查看反馈关键词'],
  canvas:['无限画布','Canvas','看板','锁定排版后拖动浏览，支持缩放和导出 A4']
 };
 const swatches=['深墨蓝','鼠尾草绿','暖砂金','陶土棕','雾蓝','灰紫'];
 palette.forEach((color,i)=>{
   const button=document.createElement('button');
   button.title=swatches[i]+'　'+color;
+  button.setAttribute('aria-label',button.title);
+  if(i===0)document.querySelector('output').value=button.title;
   button.style.background=color;
   button.onfocus=button.onclick=button.onmouseenter=()=>document.querySelector('output').value=button.title;
   document.querySelector('#palette').append(button);
 });
 const library=document.querySelector('#library');
+const samples=new Map(report.charts.map(c=>[c.type,c]));
+document.getElementById('sampleCount').textContent=samples.size;
 for(const [key,[title,en,group,caption]] of Object.entries(details)){
   const a=document.createElement('article');
   a.dataset.group=group;
   a.innerHTML='<div class="row"><a href="'+key+'.html"><h2>'+title+'<small>'+en+'</small></h2><span>↗</span></a></div><div class="graph"></div><p class="caption">'+caption+'</p>';
   library.append(a);
   const graph=a.querySelector('.graph');
-  const c=report.charts.find(c=>c.type===key);
-  if(c) mount(graph,c,'gallery');
+  if(key!=='canvas') mount(graph,samples.get(key),'gallery');
   else {
     const link=document.createElement('a');
     link.className='canvas-tile';

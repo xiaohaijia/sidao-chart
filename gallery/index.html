@@ -73,8 +73,8 @@ button {background:transparent}
 #palette button:hover,#palette button:focus-visible{transform:translateY(-3px)}
 output {display:block;font:12px var(--font-mono);text-align:right;margin-top:13px}
 nav {margin:32px 0 21px;border-top:1px solid #1f354521;padding-top:22px;gap:15px;flex-wrap:wrap}
-#tabs {gap:3px;flex-wrap:wrap}
-#tabs button,.action {padding:10px 17px;font-weight:500;font-size:14px;border-radius:40px;}
+#tabs {gap:3px;flex-wrap:wrap;justify-content:flex-start}
+#tabs button,.action {padding:10px 14px;font-weight:500;font-size:14px;border-radius:40px;}
 #tabs button[aria-pressed=true] {background:var(--bg-card);box-shadow:var(--shadow-card)}
 #tabs button:hover {background:#faf9f67a}
 .action {gap:9px;background:var(--ink-primary);color:var(--bg-card);font-size:13px;}
@@ -86,8 +86,8 @@ article:hover {border-color:var(--border-card-hover);box-shadow:var(--shadow-car
 .row a {display:flex;justify-content:space-between;width:100%;align-items:center}
 .row a span {color:var(--ink-secondary);font-size:20px;transition:transform .2s}
 .row a:hover span {transform:translate(2px,-2px)}
-h2 {font-size:20px;letter-spacing:.015em}
-small {font:12px var(--font-mono);margin-left:12px;letter-spacing:.02em}
+h2 {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font-size:20px;letter-spacing:.015em}
+small {font:12px var(--font-mono);margin-left:0;letter-spacing:.02em}
 .graph {height:216px;margin:12px 0 7px;position:relative;}
 .caption {font-size:13px;padding-top:14px;color:var(--ink-secondary);border-top:1px solid var(--hairline)}
 .canvas-tile {display:flex;position:relative;align-items:center;justify-content:center;height:216px;background:radial-gradient(#1f354525 1px,transparent 1px) center/15px 15px;margin:12px 0 7px}
@@ -108,18 +108,18 @@ footer span {font:11px var(--font-mono);letter-spacing:.05em}
 <main>
   <header>
     <div class="heading">
-      <p class="eyebrow"><i></i> SIDAO CHART <span>/</span> 01</p>
+      <p class="eyebrow"><i></i> SIDAO CHART <span>/</span> 图表库</p>
       <h1>图表样例库</h1>
-      <p class="lead">选择图表查看全屏示例，或在画布上对照多张图表。</p>
+      <p class="lead">共 <span id="sampleCount"></span> 种图表。点击标题查看全屏示例，或在画布上对照多张图表。</p>
     </div>
-    <aside><div id="palette"></div><output>深墨蓝　#1F3545</output></aside>
+    <aside><div id="palette"></div><output></output></aside>
   </header>
   <nav>
     <div id="tabs" role="group" aria-label="筛选图表"></div>
     <a class="action" href="canvas.html"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor"><rect x="2" y="2" width="14" height="14" rx="2"/><path d="M2 8h14M9 8v8"/></svg>打开无限画布 <span>↗</span></a>
   </nav>
   <section id="library" aria-label="图表示例"></section>
-  <footer>示例数据仅供演示 <span>SIDAO CHART　/　1.0</span></footer>
+  <footer>示例数据仅供演示 <span>SIDAO CHART　/　1.2</span></footer>
 </main>
 <script id="sidao-data" type="application/json">{
   "schemaVersion": "1.0",
@@ -128,6 +128,92 @@ footer span {font:11px var(--font-mono);letter-spacing:.05em}
     "title": "思岛图表 · 图表样例库"
   },
   "charts": [
+    {
+      "id": "area",
+      "type": "area",
+      "title": "全年月度访问量",
+      "subtitle": "2025 年 · 各月实际访问次数",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "visits"
+        ],
+        "source": [
+          [
+            "1月",
+            32
+          ],
+          [
+            "2月",
+            39
+          ],
+          [
+            "3月",
+            36
+          ],
+          [
+            "4月",
+            51
+          ],
+          [
+            "5月",
+            59
+          ],
+          [
+            "6月",
+            53
+          ],
+          [
+            "7月",
+            68
+          ],
+          [
+            "8月",
+            74
+          ],
+          [
+            "9月",
+            63
+          ],
+          [
+            "10月",
+            79
+          ],
+          [
+            "11月",
+            94
+          ],
+          [
+            "12月",
+            88
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "visits",
+            "name": "访问量"
+          }
+        ]
+      },
+      "metric": {
+        "name": "访问量",
+        "unit": "万次",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "11 月访问量最高，为 94 万次，比 12 月多 6 万次。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 12,
+        "totalRecords": 12
+      },
+      "dimensionLabel": "月份"
+    },
     {
       "id": "bar",
       "type": "bar",
@@ -203,6 +289,160 @@ footer span {font:11px var(--font-mono);letter-spacing:.05em}
         "totalRecords": 12
       },
       "dimensionLabel": "季度 / 产品"
+    },
+    {
+      "id": "boxplot",
+      "type": "boxplot",
+      "title": "门店服务时长分布",
+      "subtitle": "2025 年 · 箱体为中间 50%，须端为实测最小值与最大值",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "low",
+          "q1",
+          "median",
+          "q3",
+          "high"
+        ],
+        "source": [
+          [
+            "东店",
+            4,
+            8,
+            12,
+            17,
+            23
+          ],
+          [
+            "南店",
+            6,
+            12,
+            16,
+            22,
+            28
+          ],
+          [
+            "西店",
+            3,
+            6,
+            9,
+            15,
+            19
+          ],
+          [
+            "北店",
+            5,
+            10,
+            14,
+            16,
+            22
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "low",
+            "name": "下须"
+          },
+          {
+            "field": "q1",
+            "name": "下四分位"
+          },
+          {
+            "field": "median",
+            "name": "中位数"
+          },
+          {
+            "field": "q3",
+            "name": "上四分位"
+          },
+          {
+            "field": "high",
+            "name": "上须"
+          }
+        ]
+      },
+      "metric": {
+        "name": "服务时长",
+        "unit": "分钟",
+        "aggregation": "五数概括"
+      },
+      "insight": {
+        "summary": "南店服务时长中位数为 16 分钟，比西店高 7 分钟。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "note": "示例输入为 4 组模拟的五数概括。分位数口径为含端点的线性插值，须端为最小值与最大值。记录数按门店汇总行计。",
+        "validRecords": 4,
+        "totalRecords": 4
+      },
+      "dimensionLabel": "门店"
+    },
+    {
+      "id": "bullet",
+      "type": "bullet",
+      "title": "区域销售目标完成情况",
+      "subtitle": "2025 年 · 实心条为实际销售额，金色标线为目标",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "actual",
+          "target"
+        ],
+        "source": [
+          [
+            "华东",
+            960,
+            900
+          ],
+          [
+            "华南",
+            740,
+            800
+          ],
+          [
+            "华北",
+            650,
+            700
+          ],
+          [
+            "西南",
+            580,
+            550
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "actual",
+            "name": "实际"
+          },
+          {
+            "field": "target",
+            "name": "目标"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "华东和西南超过销售目标，其中华东超出 60 万元。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 4,
+        "totalRecords": 4
+      },
+      "dimensionLabel": "区域"
     },
     {
       "id": "combo",
@@ -321,6 +561,680 @@ footer span {font:11px var(--font-mono);letter-spacing:.05em}
       "dimensionLabel": "产品"
     },
     {
+      "id": "funnel",
+      "type": "funnel",
+      "title": "新客购买转化",
+      "subtitle": "2025 年 · 同一批访客依次进入各环节",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "users"
+        ],
+        "source": [
+          [
+            "访问",
+            12000
+          ],
+          [
+            "浏览商品",
+            8400
+          ],
+          [
+            "加入购物车",
+            4800
+          ],
+          [
+            "提交订单",
+            3100
+          ],
+          [
+            "完成支付",
+            2400
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "users",
+            "name": "人数"
+          }
+        ]
+      },
+      "metric": {
+        "name": "访客数",
+        "unit": "人",
+        "aggregation": "逐阶段去重"
+      },
+      "insight": {
+        "summary": "12,000 名访客中有 2,400 人完成支付，整体转化率为 20%。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 5,
+        "totalRecords": 5
+      },
+      "dimensionLabel": "阶段"
+    },
+    {
+      "id": "gantt",
+      "type": "gantt",
+      "title": "新品发布计划",
+      "subtitle": "2025 年 5 月 · 日历日排期，包含开始和结束当天",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "startDate",
+          "endDate"
+        ],
+        "source": [
+          [
+            "需求调研",
+            "2025-05-01",
+            "2025-05-05"
+          ],
+          [
+            "交互设计",
+            "2025-05-04",
+            "2025-05-10"
+          ],
+          [
+            "样品制作",
+            "2025-05-09",
+            "2025-05-18"
+          ],
+          [
+            "用户测试",
+            "2025-05-16",
+            "2025-05-22"
+          ],
+          [
+            "发布准备",
+            "2025-05-20",
+            "2025-05-26"
+          ],
+          [
+            "正式发布",
+            "2025-05-27",
+            "2025-05-28"
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "start": "startDate",
+        "end": "endDate"
+      },
+      "metric": {
+        "name": "任务工期",
+        "unit": "天",
+        "aggregation": "首尾日期均计入"
+      },
+      "insight": {
+        "summary": "样品制作从 5 月 9 日持续到 18 日，共 10 天。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 6,
+        "totalRecords": 6
+      },
+      "dimensionLabel": "任务"
+    },
+    {
+      "id": "gauge",
+      "type": "gauge",
+      "title": "年度目标达成率",
+      "subtitle": "2025 年 · 目标值为 100%，表盘上限为 120%",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "rate"
+        ],
+        "source": [
+          [
+            "零售业务",
+            87.5
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "min": 0,
+        "max": 120,
+        "series": [
+          {
+            "field": "rate",
+            "name": "达成率"
+          }
+        ]
+      },
+      "metric": {
+        "name": "达成率",
+        "unit": "%",
+        "aggregation": "实际值 / 目标值"
+      },
+      "insight": {
+        "summary": "零售业务目标达成率为 87.5%，距离目标还差 12.5 个百分点。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 1,
+        "totalRecords": 1
+      },
+      "dimensionLabel": "业务线"
+    },
+    {
+      "id": "grouped-bar",
+      "type": "grouped-bar",
+      "title": "各季度新老客户订单",
+      "subtitle": "2025 年 · 同一季度内比较两类客户",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "new",
+          "repeat"
+        ],
+        "source": [
+          [
+            "Q1",
+            260,
+            380
+          ],
+          [
+            "Q2",
+            350,
+            420
+          ],
+          [
+            "Q3",
+            410,
+            490
+          ],
+          [
+            "Q4",
+            490,
+            580
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "new",
+            "name": "新客户"
+          },
+          {
+            "field": "repeat",
+            "name": "老客户"
+          }
+        ]
+      },
+      "metric": {
+        "name": "订单量",
+        "unit": "笔",
+        "aggregation": "计数"
+      },
+      "insight": {
+        "summary": "第四季度老客户贡献 580 笔订单，比新客户多 90 笔。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 4,
+        "totalRecords": 4
+      },
+      "dimensionLabel": "季度 / 客户类型"
+    },
+    {
+      "id": "heatmap",
+      "type": "heatmap",
+      "title": "一周到店客流",
+      "subtitle": "2025 年首个完整周 · 按星期和时段统计客流",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "slot",
+          "visits"
+        ],
+        "source": [
+          [
+            "周一",
+            "08–10 时",
+            24
+          ],
+          [
+            "周二",
+            "08–10 时",
+            35
+          ],
+          [
+            "周三",
+            "08–10 时",
+            31
+          ],
+          [
+            "周四",
+            "08–10 时",
+            33
+          ],
+          [
+            "周五",
+            "08–10 时",
+            39
+          ],
+          [
+            "周六",
+            "08–10 时",
+            54
+          ],
+          [
+            "周日",
+            "08–10 时",
+            51
+          ],
+          [
+            "周一",
+            "10–12 时",
+            58
+          ],
+          [
+            "周二",
+            "10–12 时",
+            43
+          ],
+          [
+            "周三",
+            "10–12 时",
+            50
+          ],
+          [
+            "周四",
+            "10–12 时",
+            56
+          ],
+          [
+            "周五",
+            "10–12 时",
+            62
+          ],
+          [
+            "周六",
+            "10–12 时",
+            90
+          ],
+          [
+            "周日",
+            "10–12 时",
+            96
+          ],
+          [
+            "周一",
+            "12–14 时",
+            70
+          ],
+          [
+            "周二",
+            "12–14 时",
+            63
+          ],
+          [
+            "周三",
+            "12–14 时",
+            65
+          ],
+          [
+            "周四",
+            "12–14 时",
+            71
+          ],
+          [
+            "周五",
+            "12–14 时",
+            89
+          ],
+          [
+            "周六",
+            "12–14 时",
+            121
+          ],
+          [
+            "周日",
+            "12–14 时",
+            112
+          ],
+          [
+            "周一",
+            "14–16 时",
+            47
+          ],
+          [
+            "周二",
+            "14–16 时",
+            52
+          ],
+          [
+            "周三",
+            "14–16 时",
+            46
+          ],
+          [
+            "周四",
+            "14–16 时",
+            56
+          ],
+          [
+            "周五",
+            "14–16 时",
+            65
+          ],
+          [
+            "周六",
+            "14–16 时",
+            115
+          ],
+          [
+            "周日",
+            "14–16 时",
+            105
+          ],
+          [
+            "周一",
+            "16–18 时",
+            60
+          ],
+          [
+            "周二",
+            "16–18 时",
+            71
+          ],
+          [
+            "周三",
+            "16–18 时",
+            68
+          ],
+          [
+            "周四",
+            "16–18 时",
+            79
+          ],
+          [
+            "周五",
+            "16–18 时",
+            92
+          ],
+          [
+            "周六",
+            "16–18 时",
+            130
+          ],
+          [
+            "周日",
+            "16–18 时",
+            119
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "group": "slot",
+        "series": [
+          {
+            "field": "visits",
+            "name": "到店客流"
+          }
+        ]
+      },
+      "metric": {
+        "name": "到店客流",
+        "unit": "人次",
+        "aggregation": "计数"
+      },
+      "insight": {
+        "summary": "周六 16–18 时客流最高，为 130 人次。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 35,
+        "totalRecords": 35
+      },
+      "dimensionLabel": "星期 / 时段"
+    },
+    {
+      "id": "histogram",
+      "type": "histogram",
+      "title": "订单配送时长分布",
+      "subtitle": "2025 年 · 200 笔订单，每组 10 分钟，末组含右端点",
+      "dataset": {
+        "dimensions": [
+          "lo",
+          "hi",
+          "count"
+        ],
+        "source": [
+          [
+            0,
+            10,
+            5
+          ],
+          [
+            10,
+            20,
+            18
+          ],
+          [
+            20,
+            30,
+            41
+          ],
+          [
+            30,
+            40,
+            64
+          ],
+          [
+            40,
+            50,
+            39
+          ],
+          [
+            50,
+            60,
+            22
+          ],
+          [
+            60,
+            70,
+            8
+          ],
+          [
+            70,
+            80,
+            3
+          ]
+        ]
+      },
+      "encoding": {
+        "lower": "lo",
+        "upper": "hi",
+        "binUnit": "分钟",
+        "series": [
+          {
+            "field": "count",
+            "name": "订单数"
+          }
+        ]
+      },
+      "metric": {
+        "name": "订单数",
+        "unit": "笔",
+        "aggregation": "分箱计数"
+      },
+      "insight": {
+        "summary": "配送时长在 30 分钟至不足 40 分钟的订单最多，共 64 笔。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 200,
+        "totalRecords": 200
+      },
+      "dimensionLabel": "配送时长"
+    },
+    {
+      "id": "horizontal-bar",
+      "type": "horizontal-bar",
+      "title": "区域门店销售排名",
+      "subtitle": "2025 年 · 各区域实收销售额由高到低",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "sales"
+        ],
+        "source": [
+          [
+            "华东地区",
+            986
+          ],
+          [
+            "华南地区",
+            842
+          ],
+          [
+            "华北地区",
+            768
+          ],
+          [
+            "西南地区",
+            635
+          ],
+          [
+            "华中地区",
+            520
+          ],
+          [
+            "东北地区",
+            412
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "sales",
+            "name": "实收销售额"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "华东地区以 986 万元居首，比华南地区高 144 万元。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 6,
+        "totalRecords": 6
+      },
+      "dimensionLabel": "区域"
+    },
+    {
+      "id": "kpi-card",
+      "type": "kpi-card",
+      "title": "月度活跃用户",
+      "subtitle": "2025 年 · 最新一期与历史月度走势",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "mau"
+        ],
+        "source": [
+          [
+            "1月",
+            12
+          ],
+          [
+            "2月",
+            15
+          ],
+          [
+            "3月",
+            14
+          ],
+          [
+            "4月",
+            19
+          ],
+          [
+            "5月",
+            21
+          ],
+          [
+            "6月",
+            20
+          ],
+          [
+            "7月",
+            26
+          ],
+          [
+            "8月",
+            28
+          ],
+          [
+            "9月",
+            26
+          ],
+          [
+            "10月",
+            31
+          ],
+          [
+            "11月",
+            34
+          ],
+          [
+            "12月",
+            38
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "mau",
+            "name": "活跃用户"
+          }
+        ]
+      },
+      "metric": {
+        "name": "活跃用户",
+        "unit": "万人",
+        "aggregation": "月内去重"
+      },
+      "insight": {
+        "summary": "12 月活跃用户为 38 万人，较 11 月增加 4 万人。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 12,
+        "totalRecords": 12
+      },
+      "dimensionLabel": "月份"
+    },
+    {
       "id": "line",
       "type": "line",
       "title": "2024 年产品销售趋势",
@@ -395,6 +1309,78 @@ footer span {font:11px var(--font-mono);letter-spacing:.05em}
         "totalRecords": 12
       },
       "dimensionLabel": "季度 / 产品"
+    },
+    {
+      "id": "percent-stacked-bar",
+      "type": "percent-stacked-bar",
+      "title": "渠道销售结构变化",
+      "subtitle": "2025 年 · 各季度以当季销售总额为 100%",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "shop",
+          "web",
+          "partner"
+        ],
+        "source": [
+          [
+            "Q1",
+            320,
+            150,
+            130
+          ],
+          [
+            "Q2",
+            380,
+            180,
+            140
+          ],
+          [
+            "Q3",
+            420,
+            270,
+            110
+          ],
+          [
+            "Q4",
+            460,
+            360,
+            180
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "shop",
+            "name": "门店"
+          },
+          {
+            "field": "web",
+            "name": "官网"
+          },
+          {
+            "field": "partner",
+            "name": "渠道"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "官网占比从第一季度的 25% 升至第四季度的 36%，增加 11 个百分点。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 4,
+        "totalRecords": 4
+      },
+      "dimensionLabel": "季度 / 渠道"
     },
     {
       "id": "scatter",
@@ -497,6 +1483,340 @@ footer span {font:11px var(--font-mono);letter-spacing:.05em}
         "validRecords": 12,
         "totalRecords": 12
       }
+    },
+    {
+      "id": "stacked-bar",
+      "type": "stacked-bar",
+      "title": "各渠道销售贡献",
+      "subtitle": "2025 年 · 按季度叠加三个渠道的实收金额",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "shop",
+          "web",
+          "partner"
+        ],
+        "source": [
+          [
+            "Q1",
+            320,
+            150,
+            130
+          ],
+          [
+            "Q2",
+            380,
+            180,
+            140
+          ],
+          [
+            "Q3",
+            420,
+            270,
+            110
+          ],
+          [
+            "Q4",
+            460,
+            360,
+            180
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "shop",
+            "name": "门店"
+          },
+          {
+            "field": "web",
+            "name": "官网"
+          },
+          {
+            "field": "partner",
+            "name": "渠道"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "第四季度合计 1,000 万元，比第一季度增加 400 万元。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 4,
+        "totalRecords": 4
+      },
+      "dimensionLabel": "季度 / 渠道"
+    },
+    {
+      "id": "treemap",
+      "type": "treemap",
+      "title": "年度品类销售版图",
+      "subtitle": "2025 年 · 按一级品类分组，矩形面积代表销售额",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "department",
+          "sales"
+        ],
+        "source": [
+          [
+            "桌椅",
+            "家居",
+            320
+          ],
+          [
+            "灯具",
+            "家居",
+            180
+          ],
+          [
+            "收纳",
+            "家居",
+            120
+          ],
+          [
+            "杯具",
+            "厨房",
+            170
+          ],
+          [
+            "餐具",
+            "厨房",
+            140
+          ],
+          [
+            "锅具",
+            "厨房",
+            80
+          ],
+          [
+            "床品",
+            "织物",
+            150
+          ],
+          [
+            "毛巾",
+            "织物",
+            60
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "group": "department",
+        "series": [
+          {
+            "field": "sales",
+            "name": "销售额"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销售额",
+        "unit": "万元",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "家居类合计 620 万元，其中桌椅贡献 320 万元。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 8,
+        "totalRecords": 8
+      },
+      "dimensionLabel": "品类 / 商品"
+    },
+    {
+      "id": "waterfall",
+      "type": "waterfall",
+      "title": "营业利润变动拆解",
+      "subtitle": "2025 年 · 从上年利润出发，按增减项推算本年利润",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "amount"
+        ],
+        "source": [
+          [
+            "上年",
+            520
+          ],
+          [
+            "销量",
+            230
+          ],
+          [
+            "提价",
+            85
+          ],
+          [
+            "原料",
+            -140
+          ],
+          [
+            "人工",
+            -65
+          ],
+          [
+            "其他",
+            30
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "totalLabel": "本年",
+        "series": [
+          {
+            "field": "amount",
+            "name": "金额"
+          }
+        ]
+      },
+      "metric": {
+        "name": "营业利润",
+        "unit": "万元",
+        "aggregation": "期初加变动"
+      },
+      "insight": {
+        "summary": "本年利润为 660 万元，较上年增加 140 万元。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 6,
+        "totalRecords": 6
+      },
+      "dimensionLabel": "变动项目"
+    },
+    {
+      "id": "wordcloud",
+      "type": "wordcloud",
+      "title": "用户反馈关键词",
+      "subtitle": "2025 年 · 字号反映出现频次，颜色仅用于区分",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "weight"
+        ],
+        "source": [
+          [
+            "体验",
+            186
+          ],
+          [
+            "设计",
+            145
+          ],
+          [
+            "效率",
+            126
+          ],
+          [
+            "交互",
+            115
+          ],
+          [
+            "服务",
+            104
+          ],
+          [
+            "速度",
+            88
+          ],
+          [
+            "搜索",
+            81
+          ],
+          [
+            "简洁",
+            70
+          ],
+          [
+            "协作",
+            64
+          ],
+          [
+            "导出",
+            60
+          ],
+          [
+            "细节",
+            53
+          ],
+          [
+            "排版",
+            48
+          ],
+          [
+            "分享",
+            45
+          ],
+          [
+            "内容",
+            43
+          ],
+          [
+            "反馈",
+            39
+          ],
+          [
+            "导航",
+            37
+          ],
+          [
+            "更新",
+            32
+          ],
+          [
+            "数据",
+            30
+          ],
+          [
+            "字体",
+            28
+          ],
+          [
+            "页面",
+            23
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "weight",
+            "name": "提及频次"
+          }
+        ]
+      },
+      "metric": {
+        "name": "提及频次",
+        "unit": "次",
+        "aggregation": "按词计数"
+      },
+      "insight": {
+        "summary": "“体验”出现 186 次，是这组反馈中提及最多的关键词。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "note": "输入为 20 个已汇总的模拟关键词。按提及次数计，同一条反馈内重复提及也计入。记录数按词条计。",
+        "validRecords": 20,
+        "totalRecords": 20
+      },
+      "dimensionLabel": "关键词"
     }
   ]
 }</script>
@@ -823,20 +2143,24 @@ function numberText(v, precise) {
 const fmt = value=>numberText(value,false);
 const reading = value=>numberText(value,true);
 
-// Add decimal coefficients before formatting. Keep the result as a decimal string
-// so that a large positive and negative amount cannot erase a smaller item.
-function decimalSum(values) {
+function decimalParts(value) {
+  const [mantissa,exponent='0']=String(value).split('e');
+  const [whole,fraction='']=mantissa.split('.');
+  return [BigInt(whole+fraction),fraction.length-Number(exponent)];
+}
+
+// Keep the sum as a decimal string so large opposite amounts cannot erase a small item.
+function decimalSum(values,onSubtotal) {
   let total=0n, places=0;
   for(const n of values){
     if(n==null) throw new Error('缺失值不能用于合计');
-    const [mantissa,exponent='0']=String(n).split('e');
-    const [whole,fraction='']=mantissa.split('.');
-    const scale=fraction.length-Number(exponent);
+    const [coefficient,scale]=decimalParts(n);
     if(scale>places){
       total*=10n**BigInt(scale-places);
       places=scale;
     }
-    total+=BigInt(whole+fraction)*10n**BigInt(places-scale);
+    total+=coefficient*10n**BigInt(places-scale);
+    if(onSubtotal) onSubtotal(total+'e-'+places);
   }
   return total+'e-'+places;
 }
@@ -876,25 +2200,28 @@ function lineMarkers(c,field,width,diameter){
   };
 }
 function seriesFor(c) {
+  if(packages.get(c.type).item) return [];
   const e=c.encoding;
   if (c.type==='donut') return column(c,e.category).map(name=>({name}));
   return e.series || [e.y];
 }
 // Reserve contrasting colors for names that occur together anywhere on this page.
-const groups=report.charts.filter(c=>c.encoding).map(c=>({type:c.type,series:seriesFor(c)}));
-const neighbors=new Map();
-for(const {series} of groups){
-  for(const {name} of series){
-    if(!neighbors.has(name))neighbors.set(name,new Set());
-    for(const other of series)if(name!==other.name)neighbors.get(name).add(other.name);
+function assignColors(){
+  const groups=report.charts.filter(c=>c.encoding).map(c=>({type:c.type,series:seriesFor(c)}));
+  const neighbors=new Map();
+  for(const {series} of groups){
+    for(const {name} of series){
+      if(!neighbors.has(name))neighbors.set(name,new Set());
+      for(const other of series)if(name!==other.name)neighbors.get(name).add(other.name);
+    }
   }
-}
-for(const {series,type} of groups.sort((a,b)=>b.series.length-a.series.length)){
-  for(const [i,{name}] of series.entries()){
-    if(names.has(name))continue;
-    const preferred=palette[type==='combo'&&i===1?2:i];
-    const used=new Set([...neighbors.get(name)].map(n=>names.get(n)));
-    names.set(name,[preferred,...palette].find(color=>!used.has(color))||preferred);
+  for(const {series,type} of groups.sort((a,b)=>b.series.length-a.series.length)){
+    for(const [i,{name}] of series.entries()){
+      if(names.has(name))continue;
+      const preferred=palette[type==='combo'&&i===1?2:i];
+      const used=new Set([...neighbors.get(name)].map(n=>names.get(n)));
+      names.set(name,[preferred,...palette].find(color=>!used.has(color))||preferred);
+    }
   }
 }
 function legendFor(c) {
@@ -909,6 +2236,35 @@ function chartContext(c,w,h,mode,size) {
     single:mode==='single',mini:mode==='gallery',narrow:w<480,
     base:{animation:false,color:colors,dataset:{...c.dataset,sourceHeader:false}}
   };
+}
+
+// Charts whose marks are observations, not comparable series, own their geometry.
+// Each package supplies plain tooltip lines. Escape source labels in one place.
+function itemChart(make) {
+  function build(ctx) {
+    const {c,e,unit}=ctx;
+    const field=key=>column(c,e[key]);
+    const labels=e.category?field('category'):[];
+    const vectors=(e.series||[]).map(s=>column(c,s.field));
+    const amount=v=>reading(v)+(v==null?'':unit);
+    const {detail,readAxis,...option}=make({...ctx,field,labels,vectors,amount,values:vectors[0]});
+    return {
+      animation:false,color:palette,...option,
+      tooltip:{...paperTooltip(),trigger:readAxis?'axis':'item',triggerOn:'mousemove|click',
+        ...(readAxis?{axisPointer:{axis:readAxis,type:'shadow'}}:{}),
+        formatter:params=>{
+          const p=Array.isArray(params)?params[0]:params;
+          return p?detail(p.dataIndex,p).map(esc).join('<br>'):'';
+        }}
+    };
+  }
+  build.item=true;
+  return build;
+}
+function paperTooltip() {
+  return {confine:true,transitionDuration:0,backgroundColor:'rgba(252,251,248,.97)',
+    borderColor:'rgba(31,53,69,.12)',padding:[9,13],textStyle:{fontSize:12,color:ink,fontFamily:font},
+    extraCssText:'border-radius:10px;box-shadow:0 6px 22px #1f354513;pointer-events:none;'};
 }
 
 // Compact chart areas used by the canvas and the sample library.
@@ -930,10 +2286,8 @@ function buildOptions(c,w,h,mode) {
   const grid={top:26,bottom:size*1.3,left:6,right:8,
     outerBoundsMode:'same',outerBoundsContain:'axisLabel'};
   const base={...ctx.base,legend:{show:false,data:ctx.legend.map(s=>s.name)},
-    tooltip:{trigger:'axis',confine:true,transitionDuration:0,backgroundColor:'rgba(252,251,248,.97)',
-      borderColor:'rgba(31,53,69,.12)',padding:[9,13],textStyle:{fontSize:Math.max(12,size),color:ink,fontFamily:font},
+    tooltip:{...paperTooltip(),trigger:'axis',
       axisPointer:{type:'line',lineStyle:{color:'#b7bab5',type:'dashed'}},
-      extraCssText:'border-radius:10px;box-shadow:0 6px 22px #1f354513;pointer-events:none;',
       formatter(params) {
         const group=Array.isArray(params)?params:[params];
         if(!group.length)return "";
@@ -962,7 +2316,7 @@ function mount(el,c,mode) {
   return chart;
 }
 
-packages.set('bar', ({base,c,e,grid,numberAxis,categoryAxis,unit,size,labelFor,colors,w,rows,single,step,minimal}) => {
+function columns({base,c,e,grid,numberAxis,categoryAxis,unit,size,labelFor,colors,w,rows,single,step,minimal}) {
   const negative=e.series.some(s=>column(c,s.field).some(v=>v<0));
   const count=e.series.length;
   let radius=Math.max(2,Math.min(size*.48,w/rows.length/count*.12));
@@ -982,7 +2336,70 @@ packages.set('bar', ({base,c,e,grid,numberAxis,categoryAxis,unit,size,labelFor,c
       label:{...labelFor(s),position:'outside'},labelLayout:{hideOverlap:true},
       emphasis:{focus:'series'}
     }))};
+}
+
+function stacks({base,c,e,grid,categoryAxis,numberAxis,colors,unit,rows,single},percent){
+  const categories=column(c,e.category);
+  const data=e.series.map(s=>column(c,s.field));
+  const totals=rows.map((_,i)=>decimalSum(data.map(v=>v[i])));
+  const axis={...numberAxis,name:percent?'%':unit};
+  if(percent) Object.assign(axis,{min:0,max:100,interval:25});
+  return {
+    ...base,grid,xAxis:{...categoryAxis,data:categories},yAxis:axis,
+    tooltip:{...base.tooltip,formatter:params=>{
+      const i=params[0].dataIndex;
+      return [esc(categories[i])+' · 合计 '+reading(totals[i])+esc(unit),
+        ...params.map(p=>{
+          const n=data[p.seriesIndex][i];
+          return p.marker+esc(p.seriesName)+'　'+reading(n)+esc(unit)+(totals[i]>0?' · '+esc(shareText(n,totals[i])):'');
+        })].join('<br>');
+    }},
+    series:e.series.map((s,i)=>({
+      type:'bar',name:s.name,stack:'total',barMaxWidth:single?72:42,barCategoryGap:'36%',
+      data:data[i].map((v,j)=>percent?v/totals[j]*100:v),
+      itemStyle:{color:colors[i],borderRadius:i===data.length-1?[4,4,0,0]:0},
+      emphasis:{focus:'series'}
+    }))
+  };
+}
+
+packages.set('area',({base,c,e,grid,categoryAxis,numberAxis,colors,unit,size,w})=>{
+  const s=e.series[0];
+  return {...base,grid,xAxis:{...categoryAxis,boundaryGap:true},yAxis:{...numberAxis,name:unit},
+    series:[{type:'line',name:s.name,encode:{x:e.category,y:s.field},smooth:false,connectNulls:false,
+      ...lineMarkers(c,s.field,w,size*.65),lineStyle:{width:size*.21,color:colors[0]},
+      itemStyle:{color:colors[0],borderColor:paper,borderWidth:1.5},
+      areaStyle:{origin:0,color:colors[0],opacity:.16}}]};
 });
+
+packages.set('bar', columns);
+
+packages.set('boxplot',itemChart(({labels,vectors,e,amount,unit,grid,categoryAxis,numberAxis})=>({
+  grid,xAxis:{...categoryAxis,data:labels},yAxis:{...numberAxis,name:unit,scale:true},
+  series:[{type:'boxplot',data:labels.map((_,i)=>vectors.map(v=>v[i])),boxWidth:[8,60],
+    itemStyle:{color:palette[1]+'60',borderColor:palette[0],borderWidth:1.7}}],
+  detail:i=>[labels[i],...vectors.map((v,j)=>e.series[j].name+'　'+amount(v[i]))]
+})));
+
+packages.set('bullet',itemChart(({labels,vectors,amount,numberAxis,categoryAxis,unit,w,h,size,mini,e})=>{
+  const [actual,target]=vectors;
+  const height=Math.min(24,(h-45)/labels.length*.38);
+  return {grid:{left:Math.min(110,w*.22),right:mini?34:58,top:12,bottom:33,outerBoundsMode:'none'},
+    xAxis:{...numberAxis,min:0,name:unit,nameGap:12,splitNumber:w<500?3:5,nameTextStyle:{color:muted,fontSize:size}},
+    yAxis:{...categoryAxis,inverse:true,data:labels,axisLabel:{...categoryAxis.axisLabel,width:Math.min(92,w*.22-12)}},
+    series:[{type:'custom',data:actual.map((v,i)=>[v,i,target[i]]),encode:{x:[0,2],y:1},
+      renderItem(params,api){
+        const [x,y]=api.coord([api.value(0),api.value(1)]);
+        const goal=api.coord([api.value(2),api.value(1)])[0],start=params.coordSys.x;
+        return {type:'group',children:[
+          {type:'rect',shape:{x:start,y:y-height*.8,width:params.coordSys.width,height:height*1.6,r:3},style:{fill:'#EAE8E1'}},
+          {type:'rect',shape:{x:start,y:y-height/2,width:x-start,height,r:2},style:{fill:palette[0]}},
+          {type:'line',shape:{x1:goal,x2:goal,y1:y-height,y2:y+height},style:{stroke:palette[2],lineWidth:4}}
+        ]};
+      }}],
+    detail:i=>[labels[i],e.series[0].name+' '+amount(actual[i]),e.series[1].name+' '+amount(target[i]),
+      '实际值 / 目标值 '+fmt(actual[i]/target[i]*100)+'%']};
+}));
 
 packages.set('combo',({base,c,w,e,grid,numberAxis,categoryAxis,size,colors,labelFor,narrow,single,tickText})=>{
   const [a,b]=e.series;
@@ -1051,6 +2468,115 @@ packages.set('donut',({base,c,e,unit,w,h,single,mini,size,colors,legend})=>{
   }}};
 });
 
+packages.set('funnel',itemChart(({labels,values,amount,size,w,mini})=>({
+  series:[{type:'funnel',sort:'none',min:0,max:values[0],minSize:'0%',maxSize:'98%',
+    left:'2%',right:w<460?'43%':'35%',top:8,bottom:8,gap:3,
+    label:{position:'right',color:ink,fontSize:size,width:w*.34,overflow:'truncate',
+      formatter:p=>p.name+(mini?'':'   '+fmt(p.value))},labelLine:{length:10,lineStyle:{color:muted}},
+    data:labels.map((name,i)=>({name,value:values[i],itemStyle:{color:palette[i%palette.length],borderWidth:0}}))}],
+  detail:i=>[labels[i],amount(values[i]),'占首阶段 '+shareText(values[i],values[0]),
+    ...(i?['上一步转化率 '+shareText(values[i],values[i-1])]:[])]
+})));
+
+packages.set('gantt',itemChart(({labels,field,w,size,categoryAxis,numberAxis})=>{
+  // Whole UTC days keep inclusive durations independent of daylight-saving rules.
+  const starts=field('start'), ends=field('end'), day=86400000;
+  const data=labels.map((_,i)=>[Date.parse(starts[i])/day,Date.parse(ends[i])/day+1,i]);
+  const min=data.reduce((a,v)=>Math.min(a,v[0]),Infinity),max=data.reduce((a,v)=>Math.max(a,v[1]),-Infinity);
+  const showYear=new Date(min*day).getUTCFullYear()!==new Date(max*day).getUTCFullYear();
+  const left=Math.min(125,w*.26);
+  return {grid:{left,right:22,top:8,bottom:34,outerBoundsMode:'none'},
+    xAxis:{type:'value',min,max,minInterval:1,splitNumber:w<450?3:7,
+      splitLine:numberAxis.splitLine,axisLabel:{hideOverlap:true,color:muted,fontSize:size,
+        formatter:n=>new Date(n*day).toISOString().slice(showYear?0:5,10)}},
+    yAxis:{...categoryAxis,data:labels,inverse:true,axisLabel:{...categoryAxis.axisLabel,width:left-12}},
+    series:[{type:'custom',data,encode:{x:[0,1],y:2},
+      renderItem(params,api){
+        const [x,y]=api.coord([api.value(0),api.value(2)]);
+        const width=api.coord([api.value(1),api.value(2)])[0]-x,height=Math.min(32,api.size([0,1])[1]*.53);
+        return {type:'rect',shape:{x,y:y-height/2,width,height,r:Math.min(5,width/2)},style:{fill:palette[params.dataIndex%3]}};
+      }}],
+    detail:i=>[labels[i],starts[i]+' 至 '+ends[i],(data[i][1]-data[i][0])+' 天']};
+}));
+
+packages.set('gauge',itemChart(({labels,values,amount,e,unit,size,w,h})=>({
+  series:[{type:'gauge',center:['50%','59%'],radius:'88%',startAngle:210,endAngle:-30,
+    min:e.min,max:e.max,splitNumber:6,axisLine:{lineStyle:{width:13,color:[[1,'#E6E4DC']]}},
+    progress:{show:true,width:13,roundCap:true,itemStyle:{color:palette[1]}},
+    axisTick:{show:false},splitLine:{distance:4,length:6,lineStyle:{width:1,color:muted}},
+    axisLabel:{distance:15,fontSize:size,color:muted,formatter:fmt},pointer:{width:4,length:'54%',itemStyle:{color:palette[0]}},
+    anchor:{show:true,size:9,itemStyle:{color:palette[0]}},
+    title:{offsetCenter:[0,'76%'],fontSize:size,color:muted},
+    detail:{offsetCenter:[0,'47%'],fontSize:Math.min(38,w*.076,h*.097),color:ink,formatter:v=>fmt(v)+unit},
+    data:[{value:values[0],name:labels[0]}]}],
+  detail:()=>[labels[0],amount(values[0]),'量程 '+reading(e.min)+' – '+amount(e.max)]
+})));
+
+packages.set('grouped-bar', columns);
+
+packages.set('heatmap',itemChart(({labels,field,values,amount,categoryAxis,w,h,unit,mini,size})=>{
+  const groups=field('group'),xs=[...new Set(labels)],ys=[...new Set(groups)];
+  const indexByName=names=>new Map(names.map((name,i)=>[name,i]));
+  const xIndex=indexByName(xs),yIndex=indexByName(ys);
+  const valid=values.filter(v=>v!=null);
+  const min=valid.reduce((a,b)=>Math.min(a,b)),max=valid.reduce((a,b)=>Math.max(a,b));
+  const axis=data=>({...categoryAxis,data,axisLine:{show:false},splitArea:{show:false},
+    axisLabel:{color:muted,fontSize:size,hideOverlap:true,overflow:'truncate',width:66}});
+  const constant=min===max;
+  return {grid:{left:72,right:6,top:8,bottom:75,outerBoundsMode:'none'},
+    xAxis:axis(xs),yAxis:{...axis(ys),inverse:true},
+    graphic:constant?[{type:'text',left:'center',bottom:8,silent:true,
+      style:{text:'全部实测值均为 '+amount(min),fill:muted,font:size+'px '+font}}]:[],
+    visualMap:{show:!constant,min,max,dimension:2,orient:'horizontal',bottom:0,left:'center',itemHeight:Math.min(w*.35,140),
+      itemWidth:9,calculable:false,text:[fmt(max)+unit,fmt(min)],textStyle:{color:muted,fontSize:11},
+      inRange:{color:['#E7EDE5',palette[1],palette[0]]}},
+    series:[{type:'heatmap',data:values.map((v,i)=>[xIndex.get(labels[i]),yIndex.get(groups[i]),v]),
+      itemStyle:{borderColor:paper,borderWidth:3,borderRadius:5},
+      label:{show:!mini&&(w-78)/xs.length>35&&(h-83)/ys.length>18,fontSize:size,formatter:p=>fmt(p.value[2])}}],
+    detail:i=>[labels[i]+' · '+groups[i],amount(values[i])]};
+}));
+
+packages.set('histogram',itemChart(({field,values,e,unit,amount,categoryAxis,numberAxis,grid,w})=>{
+  const lo=field('lower'),hi=field('upper');
+  const bins=lo.map((v,i)=>'['+reading(v)+', '+reading(hi[i])+(i===lo.length-1?']':')'));
+  return {readAxis:'x',grid:{...grid,bottom:52,outerBoundsMode:'none',left:Math.max(39,grid.left),right:18},
+    xAxis:{...categoryAxis,data:bins,name:e.binUnit,nameLocation:'middle',nameGap:33,
+      axisLabel:{...categoryAxis.axisLabel,width:Math.max(65,w/bins.length-6),fontSize:11,showMaxLabel:true}},
+    yAxis:{...numberAxis,name:unit,minInterval:1},
+    series:[{type:'bar',data:values,barCategoryGap:0,barGap:0,itemStyle:{color:palette[0],borderColor:paper,borderWidth:1}}],
+    detail:i=>[bins[i]+' '+e.binUnit,amount(values[i])]};
+}));
+
+packages.set('horizontal-bar',itemChart(({labels,values,numberAxis,categoryAxis,unit,amount,w,h,size,mini})=>{
+  const axisLabels=labels.map((s,i)=>values[i]?s:s+' · '+fmt(values[i]));
+  const left=Math.min(w*.35,axisLabels.reduce((n,s)=>Math.max(n,Math.min(12,s.length)),0)*(size+1)+24);
+  const signed=values.some(v=>v<0);
+  return {readAxis:'y',grid:{left,right:mini?34:56,top:10,bottom:36,outerBoundsMode:'none'},
+    xAxis:{...numberAxis,name:unit,nameGap:12,splitNumber:w<500?3:5,nameTextStyle:{color:muted,fontSize:size}},
+    yAxis:{...categoryAxis,inverse:true,data:labels,axisLabel:{...categoryAxis.axisLabel,width:left-12,
+      formatter:(_,i)=>axisLabels[i]}},
+    series:[{type:'bar',barMaxWidth:32,barCategoryGap:'42%',data:values,
+      itemStyle:{color:palette[0],borderRadius:signed?0:[0,4,4,0]},
+      label:{show:!mini&&h/values.length>22&&!signed,position:'right',distance:8,
+        color:ink,fontSize:size,formatter:p=>p.value?fmt(p.value):''},labelLayout:{hideOverlap:true}}],
+    detail:i=>[labels[i],amount(values[i])]};
+}));
+
+packages.set('kpi-card',itemChart(({c,labels,values,unit,amount,w,h,size})=>{
+  const last=values.length-1, value=fmt(values[last])+unit;
+  const text=(str,y,px,fill,weight=400)=>({type:'text',silent:true,left:'center',top:y,
+    style:{text:str,fill,font:weight+' '+px+'px '+font}});
+  return {graphic:[text(labels[last]+' · '+c.metric.name,h*.09,size+2,muted),
+      text(value,h*.23,Math.min(w*.72/(value.length*.75),h*.2),ink,600)],
+    grid:{left:'10%',right:'10%',top:'57%',bottom:'14%'},
+    xAxis:{type:'category',boundaryGap:false,data:labels,axisTick:{show:false},axisLine:{show:false},
+      axisLabel:{color:muted,fontSize:size,interval:i=>i===0||i===last}},
+    yAxis:{type:'value',scale:true,show:false},
+    series:[{type:'line',data:values,symbol:'circle',symbolSize:7,showAllSymbol:true,
+      itemStyle:{color:palette[0]},lineStyle:{width:2.5,color:palette[0]},areaStyle:{color:palette[1],opacity:.19}}],
+    detail:i=>[labels[i],amount(values[i])]};
+}));
+
 packages.set('line',({base,c,e,grid,numberAxis,categoryAxis,unit,size,labelFor,colors,w,single})=>({
   ...base,grid,xAxis:{...categoryAxis,boundaryGap:single||e.series.length===1},yAxis:{...numberAxis,name:unit},
   series:e.series.map((s,i)=>({
@@ -1061,6 +2587,25 @@ packages.set('line',({base,c,e,grid,numberAxis,categoryAxis,unit,size,labelFor,c
       labelLayout:{hideOverlap:true},emphasis:{focus:'series'}
   }))
 }));
+
+packages.set('percent-stacked-bar',ctx=>stacks(ctx,true));
+
+// Rank shares before rounding. For example 0.1/0.3 and 1/3 are exactly tied.
+function peakShare(series,index){
+  let peak, count=0;
+  series[index].forEach((value,j)=>{
+    const total=decimalSum(series.map(row=>row[j]));
+    const [denominator,places]=decimalParts(total);
+    const [coefficient,scale]=decimalParts(value);
+    const numerator=coefficient*10n**BigInt(places-scale);
+    const order=peak?numerator*peak.denominator-peak.numerator*denominator:1n;
+    if(order>0n){
+      peak={j,numerator,denominator,total};
+      count=1;
+    }else if(order===0n) count++;
+  });
+  return {j:peak.j,total:peak.total,count};
+}
 
 packages.set('scatter',({base,c,e,grid,numberAxis,colors,size,rows,single})=>{
   const text=(r,f)=>r[c.dataset.dimensions.indexOf(f)];
@@ -1081,31 +2626,143 @@ packages.set('scatter',({base,c,e,grid,numberAxis,colors,size,rows,single})=>{
   };
 });
 
+packages.set('stacked-bar',ctx=>stacks(ctx,false));
+
+packages.set('treemap',itemChart(({e,labels,field,values,amount,size,mini})=>{
+  const groups=new Map(), parents=e.group?field('group'):null;
+  const leaves=labels.map((name,i)=>({name,value:values[i],parentName:parents?.[i]}));
+  if(parents) leaves.forEach((leaf,i)=>{
+    const key=parents[i];
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(leaf);
+  });
+  // Mix each hue with the same paper color so small labels can stay in dark ink.
+  const tint=(leaf,index,shade)=>({...leaf,itemStyle:{
+    color:echarts.color.lerp(shade,[palette[index%palette.length],paper])
+  }});
+  const data=parents?[...groups].map(([name,children],i)=>({
+    name,children:children.map((leaf,j)=>tint(leaf,i,.53+.24*(j%4)/3))
+  })):leaves.map((leaf,i)=>tint(leaf,i,.55));
+  const total=decimalSum(values);
+  return {series:[{type:'treemap',animation:false,data,roam:false,nodeClick:false,breadcrumb:{show:false},
+    left:2,right:2,top:2,bottom:2,visibleMin:0,sort:'desc',
+    itemStyle:{gapWidth:3,borderWidth:1,borderColor:paper},
+    upperLabel:{show:false},
+    label:{show:true,color:ink,fontSize:size,overflow:'truncate',formatter:p=>p.name+(mini?'':'\n'+fmt(p.value))},
+    levels:[{color:palette,itemStyle:{gapWidth:5}},
+      {upperLabel:{show:!!parents,height:mini?19:26,color:ink,fontSize:size,backgroundColor:paper,
+        formatter:p=>p.name+'  '+fmt(p.value)},itemStyle:{gapWidth:2}}]}],
+    detail:(_,p)=>[[p.data.parentName,p.name].filter(Boolean).join(' / '),amount(p.value),'占整体 '+shareText(p.value,total)]};
+}));
+
+packages.set('waterfall',itemChart(({labels,values,e,grid,categoryAxis,numberAxis,amount,unit,mini,size})=>{
+  const subtotals=[],names=[...labels,e.totalLabel];
+  const total=decimalSum(values,sum=>subtotals.push(sum));
+  const data=subtotals.map((sum,i)=>[i,Number(subtotals[i-1]??0),Number(sum)]);
+  data.push([values.length,0,Number(total)]);
+  return {grid,xAxis:{...categoryAxis,data:names},yAxis:{...numberAxis,name:unit},
+    series:[{type:'custom',data,encode:{x:0,y:[1,2]},
+      renderItem(params,api){
+        const i=params.dataIndex, edge=i===0||i===values.length;
+        const [x,a]=api.coord([i,api.value(1)]),b=api.coord([i,api.value(2)])[1];
+        const step=api.size([1,0])[0],width=Math.min(68,step*.53);
+        const color=edge?palette[0]:values[i]<0?palette[3]:palette[1];
+        const children=[{type:'rect',shape:{x:x-width/2,y:Math.min(a,b),width,height:Math.max(1,Math.abs(a-b)),r:2},style:{fill:color}}];
+        if(i<values.length)children.push({type:'line',shape:{x1:x+width/2,x2:x+step-width/2,y1:b,y2:b},
+          style:{stroke:muted,lineDash:[3,3],lineWidth:1}});
+        const text=(!edge&&values[i]>0?'+':'')+fmt(values[i]??total);
+        if(!mini&&step>Math.max(58,text.length*size*.65+8))children.push({type:'text',style:{
+          x,y:Math.min(a,b)-10,align:'center',verticalAlign:'middle',font:size+'px '+font,fill:ink,text}});
+        return {type:'group',children};
+      }}],
+    detail:i=>[names[i],amount(values[i]??total),...(i&&i<values.length?['累计 '+amount(subtotals[i])]:[])]};
+}));
+
+// Layout in measured text boxes, then draw as ECharts SVG text. No raster plugin.
+packages.set('wordcloud',itemChart(({labels,values,w,h,amount})=>{
+  const measure=document.createElement('canvas').getContext('2d');
+  const order=values.map((v,i)=>i).sort((a,b)=>values[b]-values[a]);
+  const boxes=[], peak=values[order[0]];
+  for(let scale=Math.min(w*.16,h*.19);boxes.length<labels.length && scale>=5;scale*=.88){
+    boxes.length=0;
+    for(const i of order){
+      const size=scale*(.22+.78*Math.sqrt(values[i]/peak));
+      measure.font='600 '+size+'px '+font;
+      const dx=measure.measureText(labels[i]).width*.53+size*.09,dy=size*.6;
+      let found=false;
+      for(let k=0;k<2200;k++){
+        const theta=k*2.39996323, r=Math.sqrt(k/2200)*.69;
+        const x=w*(.5+r*Math.cos(theta)),y=h*(.5+r*Math.sin(theta));
+        if(x<dx||y<dy||x+dx>w||y+dy>h)continue;
+        if(boxes.some(b=>Math.abs(x-b.x)<dx+b.dx&&Math.abs(y-b.y)<dy+b.dy))continue;
+        boxes.push({i,x,y,dx,dy,size});found=true;break;
+      }
+      if(!found)break;
+    }
+  }
+  // A compact grid is preferable to dropping long terms or looping without a fit.
+  if(boxes.length!==labels.length){
+    const cols=Math.ceil(Math.sqrt(order.length*w/(h*3))),rows=Math.ceil(order.length/cols);
+    boxes.length=0;
+    order.forEach((i,j)=>{
+      measure.font='600 16px '+font;
+      const size=Math.min(h/rows*.8,w/cols*.9*16/Math.max(1,measure.measureText(labels[i]).width));
+      boxes.push({i,x:(j%cols+.5)*w/cols,y:(Math.floor(j/cols)+.5)*h/rows,size:size*(.55+.45*Math.sqrt(values[i]/peak))});
+    });
+  }
+  return {series:[{type:'custom',coordinateSystem:'none',data:boxes.map(b=>values[b.i]),
+    renderItem(params){
+      const {x,y,i,size}=boxes[params.dataIndex];
+      return {type:'text',style:{x,y,text:labels[i],align:'center',verticalAlign:'middle',
+        font:'600 '+size+'px '+font,fill:palette[params.dataIndex%palette.length]}};
+    }}],detail:j=>[labels[boxes[j].i],amount(values[boxes[j].i])]};
+}));
+
+assignColors();
 const details={
  bar:['柱状图','Bar','比较','比较三个产品各季度的销售额'],
+ 'horizontal-bar':['横向条形图','Horizontal Bar','比较','按实收销售额查看区域排名'],
+ 'grouped-bar':['分组柱状图','Grouped Bar','比较','按季度比较新老客户的订单量'],
+ 'stacked-bar':['堆叠柱状图','Stacked Bar','构成','查看各渠道对季度销售额的贡献'],
+ 'percent-stacked-bar':['百分比堆叠柱状图','100% Stacked','构成','将每个季度归一到 100%，比较渠道结构'],
  line:['折线图','Line','趋势','观察三条产品线的季度走势'],
- donut:['环形图','Donut','构成','查看各产品在全年销售额中的占比'],
- scatter:['散点图','Scatter','关系','观察门店客流与订单量的关系'],
+ area:['面积图','Area','趋势','查看每月访问量的规模与起伏'],
  combo:['柱线组合图','Combo','趋势','对照季度销售额与环比增速'],
+ donut:['环形图','Donut','构成','查看各产品在全年销售额中的占比'],
+ treemap:['矩形树图','Treemap','构成','查看品类及商品两层销售构成'],
+ scatter:['散点图','Scatter','关系','观察门店客流与订单量的关系'],
+ heatmap:['热力图','Heatmap','关系','定位一周内各时段的到店高峰'],
+ histogram:['直方图','Histogram','分布','查看配送时长在连续区间内的频数'],
+ boxplot:['箱线图','Boxplot','分布','比较各门店服务时长的中位数与离散程度'],
+ waterfall:['瀑布图','Waterfall','变化','从上年利润逐项推算本年利润'],
+ funnel:['漏斗图','Funnel','变化','比较访问、下单到支付各阶段的留存'],
+ 'kpi-card':['关键指标卡','KPI','目标','突出最新一期活跃用户数与历史走势'],
+ gauge:['仪表盘图','Gauge','目标','在给定量程内查看目标达成率'],
+ bullet:['子弹图','Bullet','目标','对照各区域销售实绩与目标标线'],
+ gantt:['甘特图','Gantt','排期','核对任务起止日期与并行时段'],
+ wordcloud:['词云','Word Cloud','文本','按出现频次查看反馈关键词'],
  canvas:['无限画布','Canvas','看板','锁定排版后拖动浏览，支持缩放和导出 A4']
 };
 const swatches=['深墨蓝','鼠尾草绿','暖砂金','陶土棕','雾蓝','灰紫'];
 palette.forEach((color,i)=>{
   const button=document.createElement('button');
   button.title=swatches[i]+'　'+color;
+  button.setAttribute('aria-label',button.title);
+  if(i===0)document.querySelector('output').value=button.title;
   button.style.background=color;
   button.onfocus=button.onclick=button.onmouseenter=()=>document.querySelector('output').value=button.title;
   document.querySelector('#palette').append(button);
 });
 const library=document.querySelector('#library');
+const samples=new Map(report.charts.map(c=>[c.type,c]));
+document.getElementById('sampleCount').textContent=samples.size;
 for(const [key,[title,en,group,caption]] of Object.entries(details)){
   const a=document.createElement('article');
   a.dataset.group=group;
   a.innerHTML='<div class="row"><a href="'+key+'.html"><h2>'+title+'<small>'+en+'</small></h2><span>↗</span></a></div><div class="graph"></div><p class="caption">'+caption+'</p>';
   library.append(a);
   const graph=a.querySelector('.graph');
-  const c=report.charts.find(c=>c.type===key);
-  if(c) mount(graph,c,'gallery');
+  if(key!=='canvas') mount(graph,samples.get(key),'gallery');
   else {
     const link=document.createElement('a');
     link.className='canvas-tile';

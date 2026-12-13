@@ -1,0 +1,95 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "全年月度访问量"
+  },
+  "charts": [
+    {
+      "id": "area",
+      "type": "area",
+      "title": "全年月度访问量",
+      "subtitle": "2025 年 · 各月实际访问次数",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "visits"
+        ],
+        "source": [
+          [
+            "1月",
+            32
+          ],
+          [
+            "2月",
+            39
+          ],
+          [
+            "3月",
+            36
+          ],
+          [
+            "4月",
+            51
+          ],
+          [
+            "5月",
+            59
+          ],
+          [
+            "6月",
+            53
+          ],
+          [
+            "7月",
+            68
+          ],
+          [
+            "8月",
+            74
+          ],
+          [
+            "9月",
+            63
+          ],
+          [
+            "10月",
+            79
+          ],
+          [
+            "11月",
+            94
+          ],
+          [
+            "12月",
+            88
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "visits",
+            "name": "访问量"
+          }
+        ]
+      },
+      "metric": {
+        "name": "访问量",
+        "unit": "万次",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "11 月访问量最高，为 94 万次，比 12 月多 6 万次。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 12,
+        "totalRecords": 12
+      },
+      "dimensionLabel": "月份"
+    }
+  ]
+}

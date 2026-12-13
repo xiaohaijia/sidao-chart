@@ -20,20 +20,24 @@ function numberText(v, precise) {
 const fmt = value=>numberText(value,false);
 const reading = value=>numberText(value,true);
 
-// Add decimal coefficients before formatting. Keep the result as a decimal string
-// so that a large positive and negative amount cannot erase a smaller item.
-function decimalSum(values) {
+function decimalParts(value) {
+  const [mantissa,exponent='0']=String(value).split('e');
+  const [whole,fraction='']=mantissa.split('.');
+  return [BigInt(whole+fraction),fraction.length-Number(exponent)];
+}
+
+// Keep the sum as a decimal string so large opposite amounts cannot erase a small item.
+function decimalSum(values,onSubtotal) {
   let total=0n, places=0;
   for(const n of values){
     if(n==null) throw new Error('缺失值不能用于合计');
-    const [mantissa,exponent='0']=String(n).split('e');
-    const [whole,fraction='']=mantissa.split('.');
-    const scale=fraction.length-Number(exponent);
+    const [coefficient,scale]=decimalParts(n);
     if(scale>places){
       total*=10n**BigInt(scale-places);
       places=scale;
     }
-    total+=BigInt(whole+fraction)*10n**BigInt(places-scale);
+    total+=coefficient*10n**BigInt(places-scale);
+    if(onSubtotal) onSubtotal(total+'e-'+places);
   }
   return total+'e-'+places;
 }
@@ -73,25 +77,28 @@ function lineMarkers(c,field,width,diameter){
   };
 }
 function seriesFor(c) {
+  if(packages.get(c.type).item) return [];
   const e=c.encoding;
   if (c.type==='donut') return column(c,e.category).map(name=>({name}));
   return e.series || [e.y];
 }
 // Reserve contrasting colors for names that occur together anywhere on this page.
-const groups=report.charts.filter(c=>c.encoding).map(c=>({type:c.type,series:seriesFor(c)}));
-const neighbors=new Map();
-for(const {series} of groups){
-  for(const {name} of series){
-    if(!neighbors.has(name))neighbors.set(name,new Set());
-    for(const other of series)if(name!==other.name)neighbors.get(name).add(other.name);
+function assignColors(){
+  const groups=report.charts.filter(c=>c.encoding).map(c=>({type:c.type,series:seriesFor(c)}));
+  const neighbors=new Map();
+  for(const {series} of groups){
+    for(const {name} of series){
+      if(!neighbors.has(name))neighbors.set(name,new Set());
+      for(const other of series)if(name!==other.name)neighbors.get(name).add(other.name);
+    }
   }
-}
-for(const {series,type} of groups.sort((a,b)=>b.series.length-a.series.length)){
-  for(const [i,{name}] of series.entries()){
-    if(names.has(name))continue;
-    const preferred=palette[type==='combo'&&i===1?2:i];
-    const used=new Set([...neighbors.get(name)].map(n=>names.get(n)));
-    names.set(name,[preferred,...palette].find(color=>!used.has(color))||preferred);
+  for(const {series,type} of groups.sort((a,b)=>b.series.length-a.series.length)){
+    for(const [i,{name}] of series.entries()){
+      if(names.has(name))continue;
+      const preferred=palette[type==='combo'&&i===1?2:i];
+      const used=new Set([...neighbors.get(name)].map(n=>names.get(n)));
+      names.set(name,[preferred,...palette].find(color=>!used.has(color))||preferred);
+    }
   }
 }
 function legendFor(c) {
@@ -106,4 +113,33 @@ function chartContext(c,w,h,mode,size) {
     single:mode==='single',mini:mode==='gallery',narrow:w<480,
     base:{animation:false,color:colors,dataset:{...c.dataset,sourceHeader:false}}
   };
+}
+
+// Charts whose marks are observations, not comparable series, own their geometry.
+// Each package supplies plain tooltip lines. Escape source labels in one place.
+function itemChart(make) {
+  function build(ctx) {
+    const {c,e,unit}=ctx;
+    const field=key=>column(c,e[key]);
+    const labels=e.category?field('category'):[];
+    const vectors=(e.series||[]).map(s=>column(c,s.field));
+    const amount=v=>reading(v)+(v==null?'':unit);
+    const {detail,readAxis,...option}=make({...ctx,field,labels,vectors,amount,values:vectors[0]});
+    return {
+      animation:false,color:palette,...option,
+      tooltip:{...paperTooltip(),trigger:readAxis?'axis':'item',triggerOn:'mousemove|click',
+        ...(readAxis?{axisPointer:{axis:readAxis,type:'shadow'}}:{}),
+        formatter:params=>{
+          const p=Array.isArray(params)?params[0]:params;
+          return p?detail(p.dataIndex,p).map(esc).join('<br>'):'';
+        }}
+    };
+  }
+  build.item=true;
+  return build;
+}
+function paperTooltip() {
+  return {confine:true,transitionDuration:0,backgroundColor:'rgba(252,251,248,.97)',
+    borderColor:'rgba(31,53,69,.12)',padding:[9,13],textStyle:{fontSize:12,color:ink,fontFamily:font},
+    extraCssText:'border-radius:10px;box-shadow:0 6px 22px #1f354513;pointer-events:none;'};
 }

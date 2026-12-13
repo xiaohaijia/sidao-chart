@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "门店服务时长分布"
+  },
+  "charts": [
+    {
+      "id": "boxplot",
+      "type": "boxplot",
+      "title": "门店服务时长分布",
+      "subtitle": "2025 年 · 箱体为中间 50%，须端为实测最小值与最大值",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "low",
+          "q1",
+          "median",
+          "q3",
+          "high"
+        ],
+        "source": [
+          [
+            "东店",
+            4,
+            8,
+            12,
+            17,
+            23
+          ],
+          [
+            "南店",
+            6,
+            12,
+            16,
+            22,
+            28
+          ],
+          [
+            "西店",
+            3,
+            6,
+            9,
+            15,
+            19
+          ],
+          [
+            "北店",
+            5,
+            10,
+            14,
+            16,
+            22
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "low",
+            "name": "下须"
+          },
+          {
+            "field": "q1",
+            "name": "下四分位"
+          },
+          {
+            "field": "median",
+            "name": "中位数"
+          },
+          {
+            "field": "q3",
+            "name": "上四分位"
+          },
+          {
+            "field": "high",
+            "name": "上须"
+          }
+        ]
+      },
+      "metric": {
+        "name": "服务时长",
+        "unit": "分钟",
+        "aggregation": "五数概括"
+      },
+      "insight": {
+        "summary": "南店服务时长中位数为 16 分钟，比西店高 7 分钟。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "note": "示例输入为 4 组模拟的五数概括。分位数口径为含端点的线性插值，须端为最小值与最大值。记录数按门店汇总行计。",
+        "validRecords": 4,
+        "totalRecords": 4
+      },
+      "dimensionLabel": "门店"
+    }
+  ]
+}
