@@ -8,7 +8,15 @@ python3 -B scripts/build_html.py /path/report.json /path/report.html
 python3 -B scripts/build_html.py /path/report.html /path/restored.json --extract
 ```
 
-生成使用 Python 3.9+ 和 jsonschema 4.18+，Excel 预览另用 openpyxl，依赖见 scripts/requirements.txt，缺少时可用带该依赖的 Python 或 `uv run --with jsonschema python -B scripts/build_html.py ...`。提取命令仅在更新、复用或检查时需要。内嵌数据位于 script#sidao-data，UTF-8，旧版思岛 HTML 可直接作为构建输入，也可先提取 JSON。仅解析内嵌数据，不执行旧脚本。缺少数据块时请用户提供原始数据。HTML 已内嵌 ECharts 6.1.0、许可、主题和图表包，无须服务器。不要手改成品、引入 CDN 或把用户数据当代码。
+生成使用 Python 3.9+ 和 jsonschema 4.18+，Excel 预览另用 openpyxl，依赖见 scripts/requirements.txt，缺少时可用带该依赖的 Python 或 `uv run --with jsonschema python -B scripts/build_html.py ...`。HTML 已内嵌 ECharts 6.1.0、许可、主题和图表包，无须服务器。不要手改成品、引入 CDN 或把用户数据当代码。
+
+## 更新本版生成的报表
+
+使用 `--extract` 从 `script#sidao-data` 提取 UTF-8 JSON，按[当前数据协议](data-contract.md)校验。提取时不执行页面脚本。缺少数据块、校验失败或必要明细缺失时，说明原因并请用户补充原始数据。
+
+修改提取出的数据后，重新核算受影响的指标和结论，核对来源、统计期和有效记录数，再构建到新的 HTML 路径。若只需用相同数据重新渲染，可直接用本版生成的 HTML 作为构建输入。
+
+## 交付检查
 
 - 在浏览器断网打开 HTML，确认没有外部资源请求和脚本错误。对照数据抽查至少一组数值、缺失值、单位、文字、图例和 Tooltip。
 - 检查桌面与窄屏，标签不能压线、重叠、截断关键信息。必要时缩短业务标题、调整统计粒度（须有依据）或选择更合适的图表。不能随意改主题。

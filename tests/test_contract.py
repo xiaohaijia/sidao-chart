@@ -152,25 +152,52 @@ class Contract(unittest.TestCase):
             invalid(src,'--delimiter','ab')
             invalid(src,'--encoding','unknown-csv-codec')
 
-    def test_existing_report_cli(self):
+    def test_update_report_cli(self):
         with tempfile.TemporaryDirectory() as folder:
-            old=Path(folder)/'old.html'
-            doc=load(ROOT/'charts/line/example.json')
-            doc['charts'][0]['metric'].pop('additiveAcross')
-            old.write_text('<script>throw Error()</script><script id="sidao-data" type="application/json">'
-                           +json.dumps(doc)+'</script>',encoding='utf-8')
-            copy=Path(folder)/'new.html'
-            command=[sys.executable,'-B',ROOT/'scripts/build_html.py']
-            subprocess.run([*command,old,copy],check=True,capture_output=True)
-            self.assertEqual(load(copy),doc)
-            restored=Path(folder)/'restored.json'
-            subprocess.run([*command,copy,restored,'--extract'],check=True,capture_output=True)
-            self.assertEqual(load(restored),doc)
-            alias=Path(folder)/'alias.html'
-            os.link(old,alias)
-            original=old.read_bytes()
-            self.assertNotEqual(subprocess.run([*command,old,alias],capture_output=True).returncode,0)
-            self.assertEqual(old.read_bytes(),original)
+            root = Path(folder)
+            source = root / 'sales.html'
+            data = root / 'sales.json'
+            revised = root / 'revised.html'
+            command = [sys.executable, '-B', ROOT/'scripts/build_html.py']
+            example = ROOT/'charts/bar/example.json'
+            subprocess.run([*command, example, source], check=True, capture_output=True)
+            original = source.read_bytes()
+            subprocess.run([*command, source, data, '--extract'], check=True, capture_output=True)
+            doc = load(data)
+            self.assertEqual(doc, load(example))
+            copy = root / 'copy.html'
+            subprocess.run([*command, source, copy], check=True, capture_output=True)
+            self.assertEqual(load(copy), doc)
+
+            # The agent updates both the data and its narrative before rebuilding.
+            chart = doc['charts'][0]
+            rows = chart['dataset']['source']
+            self.assertEqual(rows[-1][:2], ['Q4', 1020])
+            rows[-1][1] = 1050
+            total = sum(sum(row[1:]) for row in rows)
+            self.assertEqual(total, 7520)
+            chart['insight']['summary'] = f'Q4 产品 A 为 1,050 万元，全年合计 {total:,} 万元。'
+            data.write_text(json.dumps(doc), encoding='utf-8')
+            subprocess.run([*command, data, revised], check=True, capture_output=True)
+            self.assertEqual(load(revised), doc)
+            alias = root / 'alias.html'
+            os.link(source, alias)
+            self.assertNotEqual(subprocess.run([*command, source, alias], capture_output=True).returncode, 0)
+            self.assertEqual(source.read_bytes(), original)
+
+            invalid = root / 'invalid.html'
+            output = root / 'invalid.json'
+            invalid_data = json.dumps(dict(doc, schemaVersion='invalid'))
+            for content, error in [
+                ('<html></html>', 'sidao-data'),
+                (f'<script id="sidao-data" type="application/json">{invalid_data}</script>',
+                 'schemaVersion'),
+            ]:
+                invalid.write_text(content, encoding='utf-8')
+                result = subprocess.run([*command, invalid, output, '--extract'], text=True, capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(error, result.stderr)
+                self.assertFalse(output.exists())
 
     def test_docs(self):
         # The two design masters use different Markdown link forms. Skip installed
