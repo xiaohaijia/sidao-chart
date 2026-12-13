@@ -36,7 +36,6 @@ function buildOptions(c,w,h,mode) {
 function mount(el,c,mode) {
   el.setAttribute('aria-label',c.title+'。'+c.insight.summary);
   const chart=echarts.init(el,'sidao',{renderer:'svg'});
-  instances.set(c.id,chart);
   let last='';
   function render() {
     const w=el.clientWidth,h=el.clientHeight;

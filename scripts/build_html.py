@@ -3,7 +3,12 @@ import argparse
 import html
 import json
 import re
+import sys
 from pathlib import Path
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    sys.stderr.reconfigure(encoding='utf-8', errors='backslashreplace')
 
 from validate import ROOT, load, validate
 
@@ -56,7 +61,7 @@ def main():
             parser.error("请保留原始文件，使用不同的输出路径")
         doc = load(args.input)
         result = serialize(validate(doc)) if args.extract else render(doc)
-        args.output.write_text(result, encoding='utf-8')
+        args.output.write_bytes(result.encode('utf-8'))
         print(args.output.resolve())
     except (ValueError, OSError, OverflowError) as exc:
         parser.error(str(exc))

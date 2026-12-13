@@ -30,7 +30,7 @@ function preparePrintView(){
   if(state.exportMode==='flow'){
     let y=0,page=newPage();
     const rect=b=>state.layout.get(b.id);
-    const boards=[...CANVAS_SPEC.boards].sort((a,b)=> Math.abs(rect(a).y-rect(b).y)>40
+    const boards=[...canvasBoards].sort((a,b)=> Math.abs(rect(a).y-rect(b).y)>40
       ? rect(a).y-rect(b).y : rect(a).x-rect(b).x);
     for(const b of boards){
       const {w,h}=rect(b), scale=Math.min(width/w,height/h);
@@ -44,7 +44,7 @@ function preparePrintView(){
     // Repeat partially visible cards on the next sheet so no content is lost.
     for(let offset=0;offset<box.height*scale;offset+=height){
       const page=newPage();
-      for(const b of CANVAS_SPEC.boards){
+      for(const b of canvasBoards){
         const r=state.layout.get(b.id);
         const y=(r.y-box.minY)*scale-offset;
         if(y<height && y+r.h*scale>0)page.append(printCard(b,(r.x-box.minX)*scale,y,scale));

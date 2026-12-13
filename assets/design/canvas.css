@@ -1,5 +1,5 @@
 /* ==========================================================================
-   2. Infinite Canvas Viewport & Architectural Drafting Background
+   Infinite Canvas Viewport & Architectural Drafting Background
    ========================================================================== */
 .canvas-viewport {
   position: fixed;
@@ -111,9 +111,10 @@
 }
 
 /* ==========================================================================
-   3. Editorial Boards (Spacious Cards)
+   Editorial Boards (Spacious Cards)
    ========================================================================== */
 .board-card {
+  container-type: inline-size;
   position: absolute;
   background: var(--bg-card);
   border: 1px solid var(--border-card);
@@ -155,6 +156,7 @@
 }
 
 .board-title {
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: 17px;
   font-weight: 600;
@@ -164,6 +166,7 @@
 }
 
 .board-subtitle {
+  overflow-wrap: anywhere;
   margin: 4px 0 0 0;
   font-size: 12.5px;
   color: var(--ink-muted);
@@ -171,6 +174,7 @@
 }
 
 .board-header-right {
+  max-width: 57%;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -181,11 +185,15 @@
 .board-legend {
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: flex-end;
+  gap: 4px;
   flex-wrap: wrap;
 }
 
 .legend-item {
+  border: none;
+  background: none;
+  font-family: inherit;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -205,14 +213,6 @@
 
 .legend-item.is-dimmed {
   opacity: 0.28;
-}
-
-.legend-item.is-static {
-  cursor: default;
-}
-
-.legend-item.is-static:hover {
-  background: transparent;
 }
 
 .legend-dot {
@@ -307,12 +307,19 @@
   flex-shrink: 0;
 }
 
-.board-insight strong {
-  color: var(--ink-primary);
-  font-weight: 600;
+.board-insight {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
 }
 
+.source-name { overflow: hidden; text-overflow: ellipsis; }
+.board-source a { color: inherit; flex: none; }
+
 .board-source {
+  display: flex;
+  max-width: 36%;
+  min-width: 0;
+  gap: 3px;
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-muted);
@@ -344,7 +351,7 @@
 }
 
 /* ==========================================================================
-   4. Board 1: Open Airy Executive KPI Overview (No Gray Boxes)
+   KPI overview
    ========================================================================== */
 .kpi-board {
   padding: 30px 38px 28px 38px;
@@ -353,12 +360,12 @@
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
   align-items: stretch;
   width: 100%;
 }
 
 .kpi-item {
+  overflow-wrap: anywhere;
   padding: 4px 28px;
   display: flex;
   flex-direction: column;
@@ -399,7 +406,7 @@
 }
 
 .kpi-value {
-  font-size: 34px;
+  font-size: clamp(20px, 3.45cqw, 34px);
   font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--ink-primary);
@@ -420,13 +427,8 @@
   gap: 5px;
 }
 
-.kpi-meta.is-positive {
-  color: #4D7456;
-  font-weight: 500;
-}
-
 /* ==========================================================================
-   6. Top-Left Minimalist Floating Title Pill (No Branding)
+   Top-Left Minimalist Floating Title Pill (No Branding)
    ========================================================================== */
 .hud-title-pill {
   position: fixed;
@@ -481,7 +483,7 @@
 }
 
 /* ==========================================================================
-   7. Bottom-Center macOS Frosted Glass Dock & Popovers
+   Bottom-Center macOS Frosted Glass Dock & Popovers
    ========================================================================== */
 .floating-dock {
   position: fixed;
@@ -744,7 +746,7 @@
 }
 
 /* ==========================================================================
-   8. Top-Right Compact Spatial Minimap
+   Top-Right Compact Spatial Minimap
    ========================================================================== */
 .minimap-widget {
   position: fixed;
@@ -882,7 +884,7 @@
 }
 
 /* ==========================================================================
-   10. Print / A4 PDF Export Layer
+   Print / A4 PDF Export Layer
    ========================================================================== */
 .print-sheet-root {
   display: none;
@@ -907,8 +909,7 @@
   .hud-title-pill,
   .floating-dock,
   .dock-popover,
-  .minimap-widget,
-  .chart-tooltip {
+  .minimap-widget {
     display: none !important;
   }
 
@@ -929,12 +930,6 @@
     break-after: auto;
   }
 
-  .print-flow-card {
-    margin-bottom: 16px;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
   .board-card {
     box-shadow: none !important;
     border: 1px solid #DFDBD2 !important;
@@ -945,16 +940,6 @@
     display: none !important;
   }
 }
-.legend-item {border:none; background:none; font-family:inherit;}
-.board-source {display:flex; max-width:36%; min-width:0; gap:3px;}
-.source-name {overflow:hidden;text-overflow:ellipsis;}
-.board-source a {color:inherit;flex:none;}
-.board-header-right {max-width:57%;}
-.board-legend {gap:4px;justify-content:flex-end;}
-.board-title,.board-subtitle,.board-insight,.kpi-item {overflow-wrap:anywhere;}
-.board-insight {line-height:1.55;}
-.board-card {container-type:inline-size}
-.kpi-value {font-size:clamp(20px,3.45cqw,34px)}
 #navList {max-height:48vh;overflow:auto}
 @container (max-width:550px) {
   .board-header {gap:8px}
@@ -977,11 +962,6 @@
  .floating-dock .dock-btn {padding:0 4px}
  .floating-dock .dock-btn-icon {padding:0}
 }
-@media print {
- .board-stage > div:not(:first-child){display:none!important}
- .print-flow-card {margin:0;break-inside:avoid;overflow:hidden;}
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }

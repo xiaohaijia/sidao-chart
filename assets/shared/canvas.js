@@ -1,17 +1,8 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-function createSvgEl(tag, attrs, textContent) {
+function createSvgEl(tag, attrs) {
   const el = document.createElementNS(SVG_NS, tag);
-  if (attrs) {
-    Object.keys(attrs).forEach((k) => {
-      if (attrs[k] !== undefined && attrs[k] !== null) {
-        el.setAttribute(k, String(attrs[k]));
-      }
-    });
-  }
-  if (textContent !== undefined) {
-    el.textContent = String(textContent);
-  }
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
   return el;
 }
 
@@ -28,22 +19,23 @@ function kpi(metric) {
   return {...metric,unit,value:fmt(value)};
 }
 
-const CANVAS_SPEC = {
-  meta:{...report.page,date:report.page.date||'',exhibitionLabel:'EXHIBITION CANVAS'},
-  boards:report.charts.map(c=>{
-    if(c.type==='kpi') return {...c,span:2,defaultW:1080,defaultH:190,minW:Math.max(420,c.metrics.length*206),minH:170,
-      data:{metrics:c.metrics.map(kpi)}};
-    const span=c.span||(['bar','combo'].includes(c.type)?2:1);
-    const legend=c.type==='donut'||seriesFor(c).length<2?[]:legendFor(c);
-    return {...c,legend,span,defaultW:span===2?1080:524,defaultH:span===2?440:380,
-      minW:420,minH:340};
-  })
-};
+const boardGap = 32;
+const fullWidth = 1080;
+const halfWidth = (fullWidth - boardGap) / 2;
+const canvasBoards = report.charts.map(c => {
+  if (c.type === 'kpi') {
+    return {...c, span:2, defaultW:fullWidth, defaultH:190, minW:Math.max(420,c.metrics.length*206),
+      minH:170, metrics:c.metrics.map(kpi)};
+  }
+  const span = c.span || (['bar','combo'].includes(c.type) ? 2 : 1);
+  const legend = c.type === 'donut' || seriesFor(c).length < 2 ? [] : legendFor(c);
+  return {...c, legend, span, defaultW:span === 2 ? fullWidth : halfWidth,
+    defaultH:span === 2 ? 440 : 380, minW:420, minH:340};
+});
 
 function syncAllSeriesHighlight(){
   const active=interactiveCtx.activeSeries;
-  for (const {board,el} of state.dom.values()) {
-    const chart=instances.get(board.id);
+  for (const {board,el,chart} of state.dom.values()) {
     if(!chart) continue;
     const index=seriesFor(board).findIndex(s=>s.name===active);
     for(const li of el.querySelectorAll('.legend-item')){
@@ -56,9 +48,11 @@ function syncAllSeriesHighlight(){
   }
 }
 
-function bindChart({board,stage}) {
+function bindChart(entry) {
+  const {board,stage}=entry;
   if(!stage) return;
   const chart=mount(stage,board,'canvas');
+  entry.chart=chart;
   chart.on('mouseover',p=>{
     if(p.componentType==='series') interactiveCtx.setHoverSeries(board.type==='donut'?p.name:p.seriesName);
   });
@@ -66,9 +60,6 @@ function bindChart({board,stage}) {
 }
 
 const AutoLayoutEngine = {
-  gap: 32,
-  fullW: 1080,
-  halfW: 524, // 524 + 32 + 524 = 1080 exact
   snapThreshold: 8,
 
   editorialGrid(boards) {
@@ -80,19 +71,19 @@ const AutoLayoutEngine = {
     boards.forEach((b) => {
       if (b.span === 2) {
         if (halfCol > 0) {
-          cursorY += rowMaxH + this.gap;
+          cursorY += rowMaxH + boardGap;
           halfCol = 0;
           rowMaxH = 0;
         }
         map.set(b.id, { x: 0, y: cursorY, w: b.defaultW, h: b.defaultH });
-        cursorY += b.defaultH + this.gap;
+        cursorY += b.defaultH + boardGap;
       } else {
-        const x = halfCol === 0 ? 0 : this.halfW + this.gap;
+        const x = halfCol === 0 ? 0 : halfWidth + boardGap;
         map.set(b.id, { x, y: cursorY, w: b.defaultW, h: b.defaultH });
         rowMaxH = Math.max(rowMaxH, b.defaultH);
         halfCol += 1;
         if (halfCol === 2) {
-          cursorY += rowMaxH + this.gap;
+          cursorY += rowMaxH + boardGap;
           halfCol = 0;
           rowMaxH = 0;
         }
@@ -106,7 +97,7 @@ const AutoLayoutEngine = {
     let cursorX = 0;
     boards.forEach((b) => {
       map.set(b.id, { x: cursorX, y: 0, w: b.defaultW, h: b.defaultH });
-      cursorX += b.defaultW + this.gap;
+      cursorX += b.defaultW + boardGap;
     });
     return map;
   },
@@ -181,9 +172,7 @@ const AutoLayoutEngine = {
   }
 };
 
-/* ========================================================================
-   LAYER 4: InfiniteCanvasEngine (Viewport, Interaction, Minimap, Export)
-   ======================================================================== */
+// Viewport and camera
 const viewport = document.getElementById('canvasViewport');
 const gridLayer = document.getElementById('gridLayer');
 const world = document.getElementById('canvasWorld');
@@ -212,7 +201,7 @@ const state = {
   exportOrient: 'portrait',
   hoverSeries: null,
   pinnedSeries: null,
-  layout: new Map(),
+  layout: AutoLayoutEngine.editorialGrid(canvasBoards),
   dom: new Map(),
   minimapTransform: { minX: 0, minY: 0, scale: 1, offX: 0, offY: 0 }
 };
@@ -249,7 +238,7 @@ function applyCamera(animate) {
 
   const zoomPct = `${Math.round(state.cam.scale * 100)}%`;
   btnZoomFit.textContent = zoomPct;
-  if (minimapZoom) minimapZoom.textContent = zoomPct;
+  minimapZoom.textContent = zoomPct;
   renderMinimap();
 }
 
@@ -345,7 +334,7 @@ function renderWorldStage() {
       <path d="M 0 ${c} V 0 H ${c} M ${fw - c} 0 H ${fw} V ${c} M 0 ${fh - c} V ${fh} H ${c} M ${fw - c} ${fh} H ${fw} V ${fh - c}"
         fill="none" stroke="rgba(31, 53, 69, 0.24)" stroke-width="1.25" stroke-linecap="square" />
     </svg>
-    <span class="comp-frame-tag" style="left:${fx}px;top:${fy - 22}px;">${CANVAS_SPEC.meta.exhibitionLabel}</span>
+    <span class="comp-frame-tag" style="left:${fx}px;top:${fy - 22}px;">EXHIBITION CANVAS</span>
     <span class="comp-frame-tag tabular-nums" style="left:${fx + fw}px;top:${fy + fh + 10}px;transform:translateX(-100%);">${Math.round(bbox.width)} × ${Math.round(bbox.height)} PX</span>
   `;
 }
@@ -480,8 +469,8 @@ function createBoardElement(board, rect) {
     el.appendChild(focusBtn);
     const grid = document.createElement('div');
     grid.className = 'kpi-grid';
-    grid.style.gridTemplateColumns = 'repeat(' + board.data.metrics.length + ', 1fr)';
-    board.data.metrics.forEach((m) => {
+    grid.style.gridTemplateColumns = 'repeat(' + board.metrics.length + ', 1fr)';
+    board.metrics.forEach((m) => {
       const item = document.createElement('div');
       item.className = 'kpi-item';
       item.innerHTML = `
@@ -490,7 +479,7 @@ function createBoardElement(board, rect) {
           <span class="kpi-value">${esc(m.value)}</span>
           <span class="kpi-unit">${esc(m.unit)}</span>
         </div>
-        <div class="kpi-meta ${m.positive ? 'is-positive' : ''}">${esc(m.meta)}</div>
+        <div class="kpi-meta">${esc(m.meta)}</div>
       `;
       grid.appendChild(item);
     });
@@ -503,33 +492,31 @@ function createBoardElement(board, rect) {
     titleGroup.className = 'board-title-group';
     titleGroup.innerHTML = `
       <h2 class="board-title">${esc(board.title)}</h2>
-      <p class="board-subtitle">${esc(board.subtitle || '')}</p>
+      <p class="board-subtitle">${esc(board.subtitle)}</p>
     `;
     header.appendChild(titleGroup);
 
     const right = document.createElement('div');
     right.className = 'board-header-right';
 
-    if (board.legend && board.legend.length) {
+    if (board.legend.length) {
       const leg = document.createElement('div');
       leg.className = 'board-legend';
       board.legend.forEach((item) => {
         const li = document.createElement('button');
         li.setAttribute('aria-pressed','false');
-        li.className = item.static ? 'legend-item is-static' : 'legend-item';
-        if (!item.static) li.dataset.series = item.key;
+        li.className = 'legend-item';
+        li.dataset.series = item.name;
         const marker = item.shape === 'line'
           ? `<span class="legend-line" style="background:${item.color};"></span>`
           : `<span class="legend-dot" style="background:${item.color};"></span>`;
         li.innerHTML = `${marker}<span>${esc(item.name)}</span>`;
-        if (!item.static) {
-          li.addEventListener('mouseenter', () => interactiveCtx.setHoverSeries(item.key));
-          li.addEventListener('mouseleave', () => interactiveCtx.setHoverSeries(null));
-          li.addEventListener('click', (e) => {
-            e.stopPropagation();
-            interactiveCtx.togglePinSeries(item.key);
-          });
-        }
+        li.addEventListener('mouseenter', () => interactiveCtx.setHoverSeries(item.name));
+        li.addEventListener('mouseleave', () => interactiveCtx.setHoverSeries(null));
+        li.addEventListener('click', e => {
+          e.stopPropagation();
+          interactiveCtx.togglePinSeries(item.name);
+        });
         leg.appendChild(li);
       });
       right.appendChild(leg);
@@ -556,18 +543,16 @@ function createBoardElement(board, rect) {
     stageEl.className = 'board-stage';
     el.appendChild(stageEl);
 
-    if (board.insight.summary) {
-      const footer = document.createElement('div');
-      footer.className = 'board-footer';
-      footer.innerHTML = `
-        <span class="board-insight">${esc(board.insight.summary)}</span>
-        <span class="board-source"><span class="source-name">${esc(board.provenance.source)}</span></span>
-      `;
-      const src=footer.querySelector('.board-source');
-      src.title=[board.provenance.source,board.provenance.period,board.provenance.note].filter(Boolean).join(' · ');
-      sourceLinks(src,board.provenance);
-      el.appendChild(footer);
-    }
+    const footer = document.createElement('div');
+    footer.className = 'board-footer';
+    footer.innerHTML = `
+      <span class="board-insight">${esc(board.insight.summary)}</span>
+      <span class="board-source"><span class="source-name">${esc(board.provenance.source)}</span></span>
+    `;
+    const src=footer.querySelector('.board-source');
+    src.title=[board.provenance.source,board.provenance.period,board.provenance.note].filter(Boolean).join(' · ');
+    sourceLinks(src,board.provenance);
+    el.appendChild(footer);
   }
 
   // Resize handle
@@ -581,7 +566,7 @@ function createBoardElement(board, rect) {
   el.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || e.button !== 0) return;
     if (state.layoutLocked || state.spacePressed) return;
-    if (e.target.closest('button, a, .legend-item, .donut-list-row, .resize-handle')) return;
+    if (e.target.closest('button, a, .resize-handle')) return;
     e.stopPropagation();
     closeAllPopovers();
     el.style.zIndex = String(++state.zIndex);
@@ -649,18 +634,16 @@ function createBoardElement(board, rect) {
 }
 
 function mountCanvas() {
-  document.getElementById('btnDockNav').textContent=CANVAS_SPEC.boards.length+' 画板 ▾';
-  document.getElementById('hudTitleText').textContent = CANVAS_SPEC.meta.title;
-  document.getElementById('hudTitleDate').textContent = CANVAS_SPEC.meta.date;
+  document.getElementById('btnDockNav').textContent=canvasBoards.length+' 画板 ▾';
+  document.getElementById('hudTitleText').textContent = report.page.title;
+  document.getElementById('hudTitleDate').textContent = report.page.date || '';
 
-  const initialMap = AutoLayoutEngine.editorialGrid(CANVAS_SPEC.boards);
   cardsLayer.innerHTML = '';
   const navList = document.getElementById('navList');
   navList.innerHTML = '';
 
-  CANVAS_SPEC.boards.forEach((board, idx) => {
-    const rect = initialMap.get(board.id);
-    state.layout.set(board.id, { ...rect });
+  canvasBoards.forEach((board, idx) => {
+    const rect = state.layout.get(board.id);
     const { el, stageEl, focusBtn } = createBoardElement(board, rect);
     cardsLayer.appendChild(el);
     state.dom.set(board.id, { board, el, stage: stageEl, focusBtn });
@@ -679,12 +662,11 @@ function mountCanvas() {
 
 function applyPreset(mode) {
   if (state.layoutLocked) return;
-  const map = mode === 'gallery'
-    ? AutoLayoutEngine.horizontalGallery(CANVAS_SPEC.boards)
-    : AutoLayoutEngine.editorialGrid(CANVAS_SPEC.boards);
+  state.layout = mode === 'gallery'
+    ? AutoLayoutEngine.horizontalGallery(canvasBoards)
+    : AutoLayoutEngine.editorialGrid(canvasBoards);
 
-  map.forEach((r, id) => {
-    state.layout.set(id, { ...r });
+  state.layout.forEach((r, id) => {
     const d = state.dom.get(id);
     if (d) {
       d.el.style.left = `${r.x}px`;
@@ -704,7 +686,7 @@ function applyPreset(mode) {
    ======================================================================== */
 viewport.addEventListener('pointerdown', (e) => {
   if (!e.isPrimary || e.button !== 0) return;
-  if (e.target.closest('button, a, .legend-item, .donut-list-row, .resize-handle')) return;
+  if (e.target.closest('button, a, .resize-handle')) return;
   if (e.target.closest('.board-card') && !state.layoutLocked && !state.spacePressed) return;
   closeAllPopovers();
   viewport.classList.add('is-panning');

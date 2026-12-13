@@ -12,11 +12,6 @@
   --grid-line: rgba(28, 35, 41, 0.065);
   --baseline: rgba(28, 35, 41, 0.16);
 
-  /* Unified 3-Color Morandi Data Palette */
-  --c-a: var(--s1); /* Deep Ink Blue */
-  --c-b: var(--s2); /* Sage Green */
-  --c-c: var(--s3); /* Warm Sand Gold */
-
   --dock-bg: rgba(255, 253, 249, 0.78);
   --dock-border: rgba(28, 35, 41, 0.08);
   --dock-shadow: 0 8px 26px -10px rgba(28, 35, 41, 0.12);
@@ -268,7 +263,7 @@ body.is-minimal .caption-bar {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: var(--c-c);
+  background-color: var(--s3);
   flex-shrink: 0;
 }
 
@@ -312,7 +307,7 @@ body.is-minimal .caption-bar {
   box-shadow: var(--dock-shadow);
   border: 1px solid var(--dock-border);
 }
-#sourceDetail a { color: var(--c-a); }
+#sourceDetail a { color: var(--s1); }
 .header-text-block, .caption-bar, .legend-btn, .chart-tooltip { overflow-wrap: anywhere; max-width: 100%; }
 .chart-stage { font-variant-numeric: tabular-nums; }
 .chart-stage > div:first-child { position: absolute !important; inset: 0; }
@@ -389,7 +384,7 @@ body.is-minimal .floating-dock.is-idle {
 }
 
 .dock-btn.is-active {
-  background-color: var(--c-a);
+  background-color: var(--s1);
   color: #F9F7F2;
 }
 

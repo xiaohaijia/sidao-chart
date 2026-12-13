@@ -47,7 +47,9 @@ const errors=[];
     await page.mouse.up();
   };
   await open('index');
-  assert.equal(await page.locator('article').count(),6);
+  const samples=fs.readdirSync(path.join(__dirname,'../gallery')).filter(name=>name.endsWith('.html') && name!=='index.html');
+  const links=await page.locator('#library article h2').evaluateAll(nodes=>nodes.map(n=>n.closest('a').getAttribute('href')));
+  assert.deepEqual(links.sort(),samples.sort(),'Gallery links must match the generated examples');
   // A full-page screenshot can include content that wheel users cannot reach.
   for(const width of [1280,390]){
     await page.setViewportSize({width,height:800});

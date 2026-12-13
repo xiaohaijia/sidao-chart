@@ -9,7 +9,6 @@ echarts.registerTheme('sidao', theme);
 const packages = new Map();
 const palette = theme.color;
 const names = new Map();
-const instances = new Map();
 const compactNumbers = new Intl.NumberFormat('zh-CN',{maximumFractionDigits:6});
 const detailNumbers = new Intl.NumberFormat('zh-CN',{maximumFractionDigits:20});
 function numberText(v, precise) {
@@ -96,7 +95,7 @@ for(const {series,type} of groups.sort((a,b)=>b.series.length-a.series.length)){
   }
 }
 function legendFor(c) {
-  return seriesFor(c).map((s,i)=>({...s,key:s.name,color:names.get(s.name),
+  return seriesFor(c).map((s,i)=>({...s,color:names.get(s.name),
     shape:c.type==='combo'&&i===1?'line':'dot'}));
 }
 

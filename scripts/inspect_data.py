@@ -13,12 +13,11 @@ from json_input import parse_json
 def excel(path, limit, sheet):
     try:
         from openpyxl import load_workbook
-    except ImportError:
-        runtime = Path.home() / '.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3'
-        if runtime.is_file() and not runtime.samefile(sys.executable):
-            import os
-            os.execv(str(runtime), [str(runtime), '-B', *sys.argv])
-        raise ValueError("读取 Excel 需要 openpyxl，请使用可用的表格环境")
+    except ImportError as exc:
+        raise ValueError(
+            "当前 Python 无法导入 openpyxl，无法读取 Excel。请使用已安装依赖的 Python，"
+            "或在 Skill 根目录用同一解释器执行 python -m pip install -r scripts/requirements.txt"
+        ) from exc
     book = load_workbook(path, read_only=True, data_only=False, keep_links=False)
     cached = None
     try:
@@ -85,6 +84,8 @@ def preview(args):
 
 
 if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    sys.stderr.reconfigure(encoding='utf-8', errors='backslashreplace')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('file', type=Path)
     parser.add_argument('--rows', type=int, default=12, help='每表预览行数，0 表示全部')

@@ -1,6 +1,6 @@
 # 输出与验收
 
-在 Skill 根目录执行以下命令，将占位路径换成绝对路径。使用当前任务的工作区或临时目录存放中间 JSON。默认只交付一个 HTML，不覆盖原始资料。
+以下命令以技能根目录为基准。在其他目录执行时，用实际加载的技能目录拼出脚本路径。将输入输出占位路径换成绝对路径，路径含空格时加引号。使用当前任务的工作区或临时目录存放中间 JSON。默认只交付一个 HTML，不覆盖原始资料。
 
 ```sh
 python3 -B scripts/validate.py /path/report.json
@@ -8,7 +8,7 @@ python3 -B scripts/build_html.py /path/report.json /path/report.html
 python3 -B scripts/build_html.py /path/report.html /path/restored.json --extract
 ```
 
-生成使用 Python 3.9+ 和 jsonschema 4.18+，Excel 预览另用 openpyxl，依赖见 scripts/requirements.txt，缺少时可用带该依赖的 Python 或 `uv run --with jsonschema python -B scripts/build_html.py ...`。HTML 已内嵌 ECharts 6.1.0、许可、主题和图表包，无须服务器。不要手改成品、引入 CDN 或把用户数据当代码。
+生成使用 Python 3.9+ 和 jsonschema 4.18+，Excel 预览另用 openpyxl。缺少依赖时，在所选虚拟环境中执行 `python -m pip install -r scripts/requirements.txt`，用同一解释器执行以上命令。HTML 已内嵌 ECharts 6.1.0、许可、主题和图表包，无须服务器。不要手改成品、引入 CDN 或把用户数据当代码。
 
 ## 更新本版生成的报表
 
@@ -22,4 +22,4 @@ python3 -B scripts/build_html.py /path/report.html /path/restored.json --extract
 - 检查桌面与窄屏，标签不能压线、重叠、截断关键信息。必要时缩短业务标题、调整统计粒度（须有依据）或选择更合适的图表。不能随意改主题。
 - 看板先调整画板位置和尺寸，再锁定排版。拖动图表或指标卡时应只平移画布，解锁后恢复编辑。另检查缩放、聚焦、跨图高亮、SVG 下载和打印预览。
 - 单图检查图例预览和锁定、结论恢复、来源展开、极简模式、SVG 下载，以及 A4 横竖版各一页。用独立查看器或 XML 解析器核实 SVG 能打开，并检查原始文件和输出路径。
-- 验证失败先修正；受环境限制的项目要如实说明。交付用户可点击的 HTML 路径，注明可复核的结论、来源和限制。
+- 验证失败先修正。无法使用浏览器时，仍需完成结构校验、生成文件回读和数值抽查，并说明未验证的交互与导出项目。交付界面支持的文件链接或实际保存路径，注明可复核的结论、来源和限制。

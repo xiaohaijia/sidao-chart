@@ -23,7 +23,8 @@ module.exports=async function edgeCases(page,dir){
     edit(c);
     const src=path.join(dir,'case.json'), out=path.join(dir,'case.html');
     fs.writeFileSync(src,JSON.stringify(data));
-    execFileSync(process.env.PYTHON||'python3',['-B',path.join(root,'scripts/build_html.py'),src,out]);
+    const python=process.env.PYTHON||(process.platform==='win32'?'python':'python3');
+    execFileSync(python,['-B',path.join(root,'scripts/build_html.py'),src,out]);
     await page.goto(pathToFileURL(out).href);
     await stage.locator('svg').waitFor();
   }

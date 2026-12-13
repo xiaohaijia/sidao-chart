@@ -8,10 +8,17 @@ from urllib.parse import urlsplit
 
 from json_input import parse_json
 
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    sys.stderr.reconfigure(encoding='utf-8', errors='backslashreplace')
+
 try:
     from jsonschema import Draft202012Validator
 except ImportError:
-    raise SystemExit("需要 Python jsonschema>=4.18，可使用 uv run --with jsonschema ...")
+    raise SystemExit(
+        "当前 Python 无法导入 jsonschema>=4.18，无法校验报表。请使用已安装依赖的 Python，"
+        "或在 Skill 根目录用同一解释器执行 python -m pip install -r scripts/requirements.txt"
+    )
 
 ROOT = Path(__file__).resolve().parents[1]
 

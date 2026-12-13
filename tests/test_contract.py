@@ -1,7 +1,7 @@
 import json
-from importlib.util import find_spec
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,19 +19,55 @@ def preview(path, *options):
 
 
 def sample_workbook(path):
-    python = sys.executable
-    if find_spec('openpyxl') is None:
-        python = Path.home()/'.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3'
-    subprocess.run([python, '-c', """import openpyxl,sys
-w=openpyxl.Workbook()
-w.active.append(['月份','数值'])
-w.active.append(['一月',0])
-w.active.append(['二月','=B2+3'])
-w.active.append(['三月'])
-w.save(sys.argv[1])""", path], check=True)
+    try:
+        from openpyxl import Workbook
+    except ModuleNotFoundError as exc:
+        if exc.name != 'openpyxl':
+            raise
+        raise unittest.SkipTest('Excel 测试需要 openpyxl，请安装 scripts/requirements.txt') from exc
+    book = Workbook()
+    for row in [['月份', '数值'], ['一月', 0], ['二月', '=B2+3'], ['三月']]:
+        book.active.append(row)
+    book.save(path)
+    book.close()
 
 
 class Contract(unittest.TestCase):
+    def test_utf8_cli_output_with_ascii_environment(self):
+        def run(script, *args):
+            return subprocess.check_output(
+                [sys.executable, '-B', ROOT/'scripts'/script, *args],
+                env={**os.environ, 'PYTHONIOENCODING': 'ascii'},
+            ).decode('utf-8')
+
+        with tempfile.TemporaryDirectory() as folder:
+            data = Path(folder)/'门店 数据.csv'
+            data.write_text('门店,人数\n甲,0\n', encoding='utf-8')
+            self.assertEqual(json.loads(run('inspect_data.py', data))['rows'],
+                             [['门店', '人数'], ['甲', '0']])
+            source = ROOT/'charts/bar/example.json'
+            output = Path(folder)/'季度 对比.html'
+            self.assertIn('通过', run('validate.py', source))
+            self.assertEqual(run('build_html.py', source, output).strip(), str(output.resolve()))
+            self.assertEqual(output.read_bytes(), render(load(source)).encode('utf-8'))
+            self.assertIn('核对', run('build_gallery.py', '--check'))
+
+    def test_build_outside_skill_without_client_metadata(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            skill = work / '技能 目录' / 'sidao-chart'
+            for name in ('assets', 'charts', 'references', 'scripts'):
+                shutil.copytree(ROOT/name, skill/name)
+            shutil.copyfile(ROOT/'SKILL.md', skill/'SKILL.md')
+            for name, source in [('bar', 'charts/bar/example.json'), ('canvas', 'gallery/canvas.json')]:
+                with self.subTest(page=name):
+                    output = work / f'{name}.html'
+                    subprocess.run(
+                        [sys.executable, '-B', skill/'scripts/build_html.py', ROOT/source, output],
+                        cwd=work, check=True, capture_output=True,
+                    )
+                    self.assertEqual(output.read_text(encoding='utf-8'), render(load(ROOT/source)))
+
     def test_examples_round_trip_and_selection(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)/'report.html'
@@ -53,8 +89,7 @@ class Contract(unittest.TestCase):
             self.assertIn(f'id="{tag}"',single)
             self.assertNotIn(f'id="{tag}"',canvas)
         self.assertNotIn('additiveAcross": [',single)
-        self.assertNotIn('id="plot"',single)
-        self.assertNotIn('REPORT_SPEC',single)
+        self.assertEqual(single.count('id="sidao-data"'), 1)
         for kind,axes in [('bar',['unknown']),('line',['series','series']),('combo',['series'])]:
             doc=load(ROOT/f'charts/{kind}/example.json')
             doc['charts'][0]['metric']['additiveAcross']=axes
@@ -85,6 +120,21 @@ class Contract(unittest.TestCase):
         raw='</script><em>文本 & "引号"</em>'
         doc['charts'][0]['title']=raw
         self.assertNotIn(raw,render(doc))
+
+    def test_gallery_check_reports_extra_pages_without_deleting_them(self):
+        with tempfile.TemporaryDirectory() as folder:
+            skill = Path(folder)/'sidao-chart'
+            for name in ('scripts', 'assets', 'charts', 'references', 'gallery'):
+                shutil.copytree(ROOT/name, skill/name)
+            extra = skill/'gallery'/'unused.html'
+            extra.write_bytes(b'preserve')
+            result = subprocess.run(
+                [sys.executable, '-B', skill/'scripts/build_gallery.py', '--check'],
+                capture_output=True, encoding='utf-8',
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(extra.name, result.stderr)
+            self.assertEqual(extra.read_bytes(), b'preserve')
 
     def test_every_package(self):
         from jsonschema import Draft202012Validator
@@ -137,7 +187,7 @@ class Contract(unittest.TestCase):
             src=Path(folder)/'source.json'
             def invalid(path,*args):
                 proc=subprocess.run([sys.executable,'-B',ROOT/'scripts/inspect_data.py',path,*args],
-                                    text=True,capture_output=True)
+                                    encoding='utf-8',capture_output=True)
                 self.assertNotEqual(proc.returncode,0)
                 self.assertNotIn('Traceback',proc.stderr)
             for raw in ['[0,NaN]','[1,Infinity]','[1e-900]','[1.000000000000000001]','{"x":1,"x":2}']:
@@ -194,7 +244,7 @@ class Contract(unittest.TestCase):
                  'schemaVersion'),
             ]:
                 invalid.write_text(content, encoding='utf-8')
-                result = subprocess.run([*command, invalid, output, '--extract'], text=True, capture_output=True)
+                result = subprocess.run([*command, invalid, output, '--extract'], encoding='utf-8', capture_output=True)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(error, result.stderr)
                 self.assertFalse(output.exists())
@@ -219,6 +269,27 @@ class Contract(unittest.TestCase):
                     with self.subTest(document=str(p.relative_to(ROOT)), link=link):
                         self.assertTrue((p.parent / unquote(target.path)).exists(), link)
 
+    def test_missing_dependencies(self):
+        # -S simulates a Python without site packages, regardless of the host Agent.
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            csv = base / 'sales.csv'
+            csv.write_text('month,amount\n01,0', encoding='utf-8')
+            python = [sys.executable, '-B', '-S']
+            inspect = ROOT/'scripts/inspect_data.py'
+            self.assertEqual(json.loads(subprocess.check_output([*python, inspect, csv]))['rows'][1], ['01', '0'])
+            for script, source, dependency in [
+                (inspect, base / 'sales.xlsx', 'openpyxl'),
+                (ROOT/'scripts/validate.py', ROOT/'charts/bar/example.json', 'jsonschema'),
+            ]:
+                proc = subprocess.run([*python, script, source], encoding='utf-8', capture_output=True,
+                                      env={**os.environ, 'PYTHONIOENCODING': 'ascii'})
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertIn('无法导入', proc.stderr)
+                self.assertIn(dependency, proc.stderr)
+                self.assertIn('scripts/requirements.txt', proc.stderr)
+                self.assertNotIn('Traceback', proc.stderr)
+
     def test_readers(self):
         with tempfile.TemporaryDirectory() as folder:
             csv=Path(folder)/'sales.csv'
@@ -232,6 +303,9 @@ class Contract(unittest.TestCase):
             js=Path(folder)/'data.json'
             js.write_text('[{"金额":0},{"金额":null}]',encoding='utf-8')
             self.assertIsNone(preview(js)['rows'][1]['金额'])
+
+    def test_excel_reader(self):
+        with tempfile.TemporaryDirectory() as folder:
             xlsx=Path(folder)/'demo.xlsx'
             sample_workbook(xlsx)
             sheet=preview(xlsx)[0]

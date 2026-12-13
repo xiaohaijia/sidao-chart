@@ -1,5 +1,10 @@
 """Publish offline examples from the same renderer as regular reports."""
 import argparse
+import sys
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    sys.stderr.reconfigure(encoding='utf-8', errors='backslashreplace')
 
 from build_html import ROOT, load, render
 
@@ -29,7 +34,10 @@ def main():
     args = parser.parse_args()
     try:
         pages = examples()
-        changed = [p for p, page in pages.items() if not p.exists() or p.read_bytes() != page.encode('utf-8')]
+        extra = sorted(set((ROOT / 'gallery').glob('*.html')) - pages.keys())
+        if args.check and extra:
+            parser.error('发现不属于当前样例库的 HTML，请核对后移出或清理：' + '、'.join(p.name for p in extra))
+        changed = [p for p, page in pages.items() if not p.exists() or p.read_text(encoding='utf-8') != page]
         if args.check and changed:
             parser.error('需要重新构建 ' + '、'.join(p.name for p in changed))
         for path in changed:
