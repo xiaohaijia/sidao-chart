@@ -9,7 +9,7 @@
 | ![单图展示三款产品在四个季度的销售额对比](docs/images/single.png) | ![画布并排展示销售指标、季度对比、产品占比、趋势与增速](docs/images/canvas.png) |
 | 哪款产品在哪个季度卖得最好？ | 全年卖了多少？各产品占多少？增长集中在哪个季度？ |
 
-**先看效果，无需安装。** [下载仓库 ZIP](https://github.com/xiaohaijia/sidao-chart/archive/refs/heads/main.zip) 并解压，双击 `gallery/index.html` 浏览五种图表，或打开 `gallery/canvas.html` 体验看板。上面两张截图来自同一组销售演示数据。仓库为私有时，下载或克隆需要 GitHub 访问权限。
+**先看效果，无需安装。** [下载仓库 ZIP](https://github.com/xiaohaijia/sidao-chart/archive/refs/heads/main.zip) 并解压，双击 `gallery/index.html` 浏览五种图表，或打开 `gallery/canvas.html` 体验看板。上面两张截图来自同一组销售演示数据。
 
 ## 它能帮你做什么
 
@@ -58,7 +58,7 @@
 
 1. 从上表选择一个父目录。在其下放入名为 `sidao-chart` 的完整技能文件夹。使用 ZIP 时将解压后的顶层文件夹重命名即可。要随项目一起提交给团队时，建议用 ZIP 解压，避免嵌套 Git 仓库。不要复制其他机器的 `.venv`。
 2. 确认目录结构为 `…/skills/sidao-chart/SKILL.md`，同级应有 `charts/`、`assets/`、`references/` 和 `scripts/`。仅复制 `SKILL.md` 无法出图。
-3. 按下面的方法配置依赖并生成示例。用浏览器打开 `sidao-demo.html`，应看到季度销售柱状图。回到 Agent 会话，按上表检查技能是否可用。
+3. 按下面的方法配置依赖并生成示例。用浏览器打开 `sidao-demo.html`，应看到季度销售柱状图。同名文件已存在时，请换一个输出文件名。回到 Agent 会话，按上表检查技能是否可用。
 
 <details>
 <summary>macOS / Linux 终端命令</summary>

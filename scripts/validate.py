@@ -1,5 +1,4 @@
 """Check a Sidao document before rendering. No data inference or network I/O."""
-import re
 import sys
 from fractions import Fraction
 from functools import lru_cache
@@ -21,15 +20,23 @@ except ImportError:
     )
 
 ROOT = Path(__file__).resolve().parents[1]
+DATA_TAG = '<script id="sidao-data" type="application/json">'
 
 
-def load(path):
+def load(path, *, require_embedded=False):
     raw = Path(path).read_text(encoding='utf-8-sig')
-    if raw.lstrip().startswith('<'):
-        block = re.search(r'<script id="sidao-data" type="application/json">(.*?)</script>', raw, re.S)
-        if not block:
-            raise ValueError("没有找到内嵌的 sidao-data")
-        raw = block[1]
+    if require_embedded or raw.lstrip().startswith('<'):
+        # Only read the data block emitted by our own template. Never execute the HTML.
+        start = raw.find(DATA_TAG)
+        if start < 0:
+            raise ValueError("没有找到内嵌的 sidao-data，请提供思岛图表生成的 HTML")
+        start += len(DATA_TAG)
+        if raw.find(DATA_TAG, start) >= 0:
+            raise ValueError("发现多个 sidao-data 数据块，无法确定要更新的报表")
+        end = raw.find('</script>', start)
+        if end < 0:
+            raise ValueError("内嵌的 sidao-data 数据块不完整")
+        raw = raw[start:end]
     return parse_json(raw)
 
 
@@ -121,6 +128,8 @@ def validate(doc):
     require(len(set(x['id'] for x in charts)) == len(charts), "画板 id 重复")
     if doc['page']['type'] == 'single':
         require(len(charts) == 1 and charts[0]['type'] != 'kpi', "单图页面只接受一张图表")
+        require(doc['page']['title'] == charts[0]['title'],
+                "单图的 page.title 和 charts[0].title 必须一致，请核对报表标题")
     cols = {}
     for c in charts:
         if c['type'] != 'kpi':

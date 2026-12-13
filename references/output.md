@@ -8,11 +8,13 @@ python3 -B scripts/build_html.py /path/report.json /path/report.html
 python3 -B scripts/build_html.py /path/report.html /path/restored.json --extract
 ```
 
-生成使用 Python 3.9+ 和 jsonschema 4.18+，Excel 预览另用 openpyxl。缺少依赖时，在所选虚拟环境中执行 `python -m pip install -r scripts/requirements.txt`，用同一解释器执行以上命令。HTML 已内嵌 ECharts 6.1.0、许可、主题和图表包，无须服务器。不要手改成品、引入 CDN 或把用户数据当代码。
+构建与提取默认保留已有文件。遇到重名时另选文件名，用户明确要求替换已有输出时可加 `--overwrite`，输入文件始终保留。
+
+生成需要 Python 3.9+，构建和 Excel 读取的依赖版本见[依赖清单](../scripts/requirements.txt)。缺少依赖时，在所选虚拟环境中执行 `python -m pip install -r scripts/requirements.txt`，用同一解释器执行以上命令。HTML 已内嵌 ECharts、许可、主题和图表包，无须服务器。不要手改成品、引入 CDN 或把用户数据当代码。
 
 ## 更新本版生成的报表
 
-使用 `--extract` 从 `script#sidao-data` 提取 UTF-8 JSON，按[当前数据协议](data-contract.md)校验。提取时不执行页面脚本。缺少数据块、校验失败或必要明细缺失时，说明原因并请用户补充原始数据。
+使用 `--extract` 从思岛 HTML 中唯一的 `script#sidao-data` 提取 UTF-8 JSON，按[当前数据协议](data-contract.md)校验。提取时不执行页面脚本。数据块缺失、重复、不完整或校验失败时，说明原因并请用户提供完整的原始报表或数据。
 
 修改提取出的数据后，重新核算受影响的指标和结论，核对来源、统计期和有效记录数，再构建到新的 HTML 路径。若只需用相同数据重新渲染，可直接用本版生成的 HTML 作为构建输入。
 

@@ -2,7 +2,7 @@
 
 先读 [公共 JSON Schema](report.schema.json) 与已选图表的 schema.json。二者同时生效。各包 example.json 是可直接构建的单图， [看板示例](../gallery/canvas.json) 展示多图与核对关系，示例数值不能用于真实任务。
 
-- 文档含 schemaVersion 字符串 1.0、page、charts，另可带 checks。page.type 取 single 或 canvas，page.title 为页面标题，可选 date 供看板标题条显示。single 的 title 与图名保持一致。
+- 文档含 schemaVersion 字符串 1.0、page、charts，另可带 checks。page.type 取 single 或 canvas，page.title 为页面标题，可选 date 供看板标题条显示。单图的 `page.title` 和 `charts[0].title` 必须一致，避免浏览器标签与图内标题冲突。
 - 图表 id 在文档内唯一，用小写字母开头，后接小写字母、数字、下划线或连字符。type 对应图表包目录。title、subtitle、insight.summary 用纯文本。dimensionLabel 用于单图的业务维度说明。span 仅看板使用。
 - dataset.dimensions 给出唯一英文列键，dataset.source 为等宽行数组，不含表头。不得添加未使用的列。分类键取非空字符串。指标用有限数字，绝对值不超过 9,007,199,254,740,991。小数按原值读入，不能可靠表示时先核实精度或换算单位。缺失为 null，实测零填 0，百分比用显示值。encoding 只引用列键，名称供图例和跨图着色，详见选中包。
 - metric 包含主指标 name、unit、aggregation（实际汇总方法）。无单位时写“无量纲”。provenance 包含 source（来源及表/范围）、period、validRecords、totalRecords，按输入观测条数而非透视后的行数计算。剔除记录必须填 note，注明原因和输入与显示单位的换算。联网数据带 urls 字符串数组、检索日期和口径。链接使用完整的公开 HTTP 或 HTTPS 地址，去除账号、密码及临时访问参数。

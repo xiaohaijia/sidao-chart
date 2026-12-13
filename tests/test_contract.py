@@ -118,8 +118,28 @@ class Contract(unittest.TestCase):
     def test_plain_text(self):
         doc=load(ROOT/'charts/bar/example.json')
         raw='</script><em>文本 & "引号"</em>'
-        doc['charts'][0]['title']=raw
+        doc['page']['title']=doc['charts'][0]['title']=raw
         self.assertNotIn(raw,render(doc))
+
+    def test_single_page_title_matches_chart(self):
+        doc = load(ROOT/'charts/bar/example.json')
+        doc['page']['title'] = '另一个统计期'
+        with self.assertRaisesRegex(ValueError, 'page.title'):
+            render(doc)
+
+    def test_existing_output_is_protected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder)/'已保存的报表.html'
+            output.write_bytes(b'previous')
+            example = ROOT/'charts/bar/example.json'
+            command = [sys.executable, '-B', ROOT/'scripts/build_html.py', example, output]
+            result = subprocess.run(command, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b'--overwrite', result.stderr)
+            self.assertEqual(output.read_bytes(), b'previous')
+            subprocess.run([*command, '--overwrite'], check=True, capture_output=True)
+            self.assertEqual(load(output), load(example))
+            self.assertEqual(list(Path(folder).iterdir()), [output])
 
     def test_gallery_check_reports_extra_pages_without_deleting_them(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -232,7 +252,7 @@ class Contract(unittest.TestCase):
             self.assertEqual(load(revised), doc)
             alias = root / 'alias.html'
             os.link(source, alias)
-            self.assertNotEqual(subprocess.run([*command, source, alias], capture_output=True).returncode, 0)
+            self.assertNotEqual(subprocess.run([*command, source, alias, '--overwrite'], capture_output=True).returncode, 0)
             self.assertEqual(source.read_bytes(), original)
 
             invalid = root / 'invalid.html'
@@ -240,6 +260,9 @@ class Contract(unittest.TestCase):
             invalid_data = json.dumps(dict(doc, schemaVersion='invalid'))
             for content, error in [
                 ('<html></html>', 'sidao-data'),
+                (json.dumps(doc), 'sidao-data'),
+                (original.decode('utf-8') + revised.read_text(encoding='utf-8'), '多个'),
+                ('<script id="sidao-data" type="application/json">{}', '不完整'),
                 (f'<script id="sidao-data" type="application/json">{invalid_data}</script>',
                  'schemaVersion'),
             ]:

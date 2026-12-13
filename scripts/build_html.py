@@ -5,12 +5,13 @@ import json
 import re
 import sys
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     sys.stderr.reconfigure(encoding='utf-8', errors='backslashreplace')
 
-from validate import ROOT, load, validate
+from validate import DATA_TAG, ROOT, load, validate
 
 
 def read(rel):
@@ -41,7 +42,7 @@ def render(doc, gallery=False):
     runtime.append(read(f'assets/shared/{mode}.js'))
     license_text = read('assets/vendor/NOTICE') + '\n' + read('assets/vendor/LICENSE')
     scripts = [
-        '<script id="sidao-data" type="application/json">' + serialize(doc) + '</script>',
+        DATA_TAG + serialize(doc) + '</script>',
         '<template id="echarts-license">' + html.escape(license_text) + '</template>',
         '<script>' + read('assets/vendor/echarts.min.js') + '</script>',
         "<script>(()=>{\n'use strict';\n" + '\n'.join(runtime) + '\n})();</script>'
@@ -50,18 +51,40 @@ def render(doc, gallery=False):
     return re.sub(r'@@(title|styles|scripts)@@', lambda m: slots[m[1]], read(f'assets/templates/{mode}.html'))
 
 
+def write_output(path, content, overwrite):
+    data = content.encode('utf-8')
+    if not overwrite:
+        try:
+            with path.open('xb') as output:
+                output.write(data)
+        except FileExistsError as exc:
+            raise ValueError(f"输出文件已存在：{path}。请另选文件名，确认替换时可用 --overwrite") from exc
+        return
+
+    # Preserve the previous result if writing the replacement fails.
+    output = NamedTemporaryFile(dir=path.parent, delete=False)
+    temporary = Path(output.name)
+    try:
+        with output:
+            output.write(data)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('input', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--extract', action='store_true', help='从已有作品中提取 JSON')
+    parser.add_argument('--overwrite', action='store_true', help='替换已有输出文件，不能覆盖输入文件')
     args = parser.parse_args()
     try:
         if args.output.exists() and args.input.samefile(args.output):
             parser.error("请保留原始文件，使用不同的输出路径")
-        doc = load(args.input)
+        doc = load(args.input, require_embedded=args.extract)
         result = serialize(validate(doc)) if args.extract else render(doc)
-        args.output.write_bytes(result.encode('utf-8'))
+        write_output(args.output, result, args.overwrite)
         print(args.output.resolve())
     except (ValueError, OSError, OverflowError) as exc:
         parser.error(str(exc))
