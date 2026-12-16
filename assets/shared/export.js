@@ -1,8 +1,11 @@
 // Keep the SVG's original aspect ratio. Remove tooltips before cloning for print.
 function printCard(board,left,top,scale) {
-  const card=state.dom.get(board.id).el.cloneNode(true);
+  const {el,canvasSvg}=state.dom.get(board.id);
+  const card=el.cloneNode(true);
+  card.classList.remove('reading-card');
+  card.inert=false;
   const stage=card.querySelector('.board-stage');
-  if(stage) stage.replaceChildren(stage.querySelector('svg'));
+  if(stage) stage.replaceChildren(canvasSvg?.cloneNode(true) || stage.querySelector('svg'));
   Object.assign(card.style,{left:left+'px',top:top+'px',position:'absolute',
     transformOrigin:'0 0',transform:'scale('+scale+')'});
   return card;
@@ -30,13 +33,30 @@ function preparePrintView(){
   if(state.exportMode==='flow'){
     let y=0,page=newPage();
     const rect=b=>state.layout.get(b.id);
-    const boards=[...canvasBoards].sort((a,b)=> Math.abs(rect(a).y-rect(b).y)>40
-      ? rect(a).y-rect(b).y : rect(a).x-rect(b).x);
-    for(const b of boards){
-      const {w,h}=rect(b), scale=Math.min(width/w,height/h);
-      if(y && y+h*scale>height){page=newPage();y=0;}
-      page.append(printCard(b,0,y,scale));
-      y+=h*scale+16;
+    // Group top-aligned neighbours before paginating. Never split a row.
+    const boards=[...canvasBoards].sort((a,b)=>rect(a).y-rect(b).y || rect(a).x-rect(b).x);
+    const rows=[];
+    for(const board of boards){
+      const prev=rows[rows.length-1];
+      if(prev && Math.abs(rect(prev[0]).y-rect(board).y)<=40) prev.push(board);
+      else rows.push([board]);
+    }
+    for(const row of rows){
+      row.sort((a,b)=>rect(a).x-rect(b).x);
+      for(let i=0;i<row.length;i++){
+        const a=row[i],b=row[i+1],r=rect(a);
+        const pair=b && r.w+rect(b).w+boardGap<=fullWidth;
+        const rowW=pair?r.w+boardGap+rect(b).w:r.w;
+        const rowH=pair?Math.max(r.h,rect(b).h):r.h;
+        const scale=Math.min(width/rowW,height/rowH);
+        if(y && y+rowH*scale>height){page=newPage();y=0;}
+        page.append(printCard(a,0,y,scale));
+        if(pair){
+          page.append(printCard(b,(r.w+boardGap)*scale,y,scale));
+          i++;
+        }
+        y+=rowH*scale+16;
+      }
     }
   }else{
     const box=AutoLayoutEngine.getBoundingBox(state.layout);

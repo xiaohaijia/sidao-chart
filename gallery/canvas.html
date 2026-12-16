@@ -1021,6 +1021,45 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+/* In narrow focus only the selected card scrolls. The world stays intact. */
+@media screen {
+  .canvas-viewport.is-reading {touch-action:auto;cursor:default}
+  .is-reading .canvas-world {transform:none !important;transition:none;visibility:hidden}
+  .is-reading .reading-card {
+    visibility:visible;
+    left:12px !important;top:74px !important;
+    width:calc(100vw - 24px) !important;
+    height:calc(100dvh - 158px) !important;
+    padding:18px;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;
+    user-select:text;
+  }
+  .reading-card .board-header,.reading-card .board-footer {
+    position:sticky;left:0;display:block;cursor:auto;
+  }
+  .reading-card .board-header {margin-bottom:14px}
+  .reading-card .board-title {padding-right:76px}
+  .reading-card .board-subtitle {margin-top:9px;color:var(--ink-secondary)}
+  .reading-card .board-header-right {max-width:none}
+  .reading-card .board-actions {position:absolute;top:-5px;right:-4px}
+  .reading-card .board-action-btn {opacity:1;width:34px;height:34px}
+  .reading-card .board-legend {justify-content:flex-start;margin-top:6px}
+  .reading-card .board-stage {
+    min-height:max(235px,var(--reading-height,0px));
+    min-width:var(--reading-width,0px);
+  }
+  .reading-card .board-footer {font-size:14px;line-height:1.6}
+  .reading-card .board-source {max-width:none;margin-top:10px;font-size:11px}
+  .reading-card .resize-handle,.is-reading ~ .minimap-widget,
+  body:has(.is-reading) :is(#btnZoomIn,#btnZoomOut,.minimap-widget) {display:none}
+  .reading-card .kpi-grid {grid-template-columns:1fr !important;gap:14px}
+  .reading-card.kpi-board {justify-content:safe center;padding:45px 20px 20px}
+  .reading-card .kpi-item {padding:8px 0}
+  .reading-card .kpi-item + .kpi-item::before {inset:0 0 auto;width:100%;height:1px}
+  .reading-card .kpi-value {font-size:26px}
+}
+
+.export-hint {color:var(--ink-secondary);font-size:12px;line-height:1.6;margin:10px 0}
 </style>
 </head>
 <body>
@@ -1106,6 +1145,7 @@
       <button type="button" class="seg-btn is-selected" data-export-mode="exact">还原当前自定义排版</button>
       <button type="button" class="seg-btn" data-export-mode="flow">按当前空间顺序流式</button>
     </div>
+    <p class="export-hint">保留排版可能拆分画板。流式打印保持单图完整，并尽量保留同排双图。</p>
     <div class="export-label">纸张方向</div>
     <div class="seg-control seg-2" role="group" aria-label="纸张方向">
       <button type="button" class="seg-btn is-selected" data-export-orient="portrait">竖版 A4</button>
@@ -1429,6 +1469,9 @@
       "metric": {
         "name": "销售额",
         "unit": "万元",
+        "additiveFields": [
+          "sales"
+        ],
         "aggregation": "合计"
       },
       "insight": {
@@ -1442,6 +1485,16 @@
         "note": "Q1 缺少上季基数，不计算增速。环比按本季与上季合计之差除以上季合计计算。"
       },
       "dimensionLabel": "季度"
+    }
+  ],
+  "controls": [
+    {
+      "chart": "combo",
+      "field": "sales",
+      "op": "sum",
+      "expected": 7490,
+      "unit": "万元",
+      "source": "演示数据 · 年度销售汇总"
     }
   ],
   "checks": [
@@ -2107,9 +2160,12 @@ function downloadSvg(stage,title,background){
 
 // Keep the SVG's original aspect ratio. Remove tooltips before cloning for print.
 function printCard(board,left,top,scale) {
-  const card=state.dom.get(board.id).el.cloneNode(true);
+  const {el,canvasSvg}=state.dom.get(board.id);
+  const card=el.cloneNode(true);
+  card.classList.remove('reading-card');
+  card.inert=false;
   const stage=card.querySelector('.board-stage');
-  if(stage) stage.replaceChildren(stage.querySelector('svg'));
+  if(stage) stage.replaceChildren(canvasSvg?.cloneNode(true) || stage.querySelector('svg'));
   Object.assign(card.style,{left:left+'px',top:top+'px',position:'absolute',
     transformOrigin:'0 0',transform:'scale('+scale+')'});
   return card;
@@ -2137,13 +2193,30 @@ function preparePrintView(){
   if(state.exportMode==='flow'){
     let y=0,page=newPage();
     const rect=b=>state.layout.get(b.id);
-    const boards=[...canvasBoards].sort((a,b)=> Math.abs(rect(a).y-rect(b).y)>40
-      ? rect(a).y-rect(b).y : rect(a).x-rect(b).x);
-    for(const b of boards){
-      const {w,h}=rect(b), scale=Math.min(width/w,height/h);
-      if(y && y+h*scale>height){page=newPage();y=0;}
-      page.append(printCard(b,0,y,scale));
-      y+=h*scale+16;
+    // Group top-aligned neighbours before paginating. Never split a row.
+    const boards=[...canvasBoards].sort((a,b)=>rect(a).y-rect(b).y || rect(a).x-rect(b).x);
+    const rows=[];
+    for(const board of boards){
+      const prev=rows[rows.length-1];
+      if(prev && Math.abs(rect(prev[0]).y-rect(board).y)<=40) prev.push(board);
+      else rows.push([board]);
+    }
+    for(const row of rows){
+      row.sort((a,b)=>rect(a).x-rect(b).x);
+      for(let i=0;i<row.length;i++){
+        const a=row[i],b=row[i+1],r=rect(a);
+        const pair=b && r.w+rect(b).w+boardGap<=fullWidth;
+        const rowW=pair?r.w+boardGap+rect(b).w:r.w;
+        const rowH=pair?Math.max(r.h,rect(b).h):r.h;
+        const scale=Math.min(width/rowW,height/rowH);
+        if(y && y+rowH*scale>height){page=newPage();y=0;}
+        page.append(printCard(a,0,y,scale));
+        if(pair){
+          page.append(printCard(b,(r.w+boardGap)*scale,y,scale));
+          i++;
+        }
+        y+=rowH*scale+16;
+      }
     }
   }else{
     const box=AutoLayoutEngine.getBoundingBox(state.layout);
@@ -2176,9 +2249,27 @@ function createSvgEl(tag, attrs) {
   return el;
 }
 
+// Round the exact decimal totals once, in hundredths of a percentage point.
+function ratioText(values, denominators) {
+  const [n, ns] = decimalParts(decimalSum(values));
+  const [d, ds] = decimalParts(decimalSum(denominators));
+  const numerator = (n < 0n ? -n : n) * 10n ** BigInt(ds);
+  const denominator = d * 10n ** BigInt(ns);
+  const rounded = (numerator * 10000n + denominator / 2n) / denominator;
+  if (rounded === 0n && n !== 0n) return n < 0n ? '>-0.01' : '<0.01';
+  if (rounded === 10000n && n > 0n && numerator !== denominator) {
+    return numerator < denominator ? '<100' : '>100';
+  }
+  const fraction = String(rounded % 100n).padStart(2,'0').replace(/0+$/, '');
+  return (n < 0n ? '-' : '') + (rounded / 100n).toLocaleString('zh-CN') + (fraction ? '.'+fraction : '');
+}
+
 function kpi(metric) {
   const c=report.charts.find(x=>x.id===metric.chart);
   const values=column(c,metric.field);
+  if (metric.op === 'ratio') {
+    return {...metric, unit:'%', value:ratioText(values,column(c,metric.denominator))};
+  }
   const value=({
     sum:()=>decimalSum(values), mean:()=>decimalSum(values)/values.length,
     count:()=>values.length, max:()=>values.reduce((a,b)=>Math.max(a,b)),
@@ -2199,8 +2290,11 @@ const canvasBoards = report.charts.map(c => {
   }
   const span = c.span || (['bar','combo','grouped-bar','stacked-bar','percent-stacked-bar','gantt','heatmap','waterfall'].includes(c.type) ? 2 : 1);
   const legend = c.type === 'donut' || seriesFor(c).length < 2 ? [] : legendFor(c);
+  const rows=c.dataset.source.length;
+  const rowHeight={'horizontal-bar':26,bullet:32,gantt:24}[c.type];
+  const minH=rowHeight?Math.max(340,210+rows*rowHeight):340;
   return {...c, legend, span, defaultW:span === 2 ? fullWidth : halfWidth,
-    defaultH:span === 2 ? 440 : 380, minW:420, minH:340};
+    defaultH:Math.max(minH,span === 2 ? 440 : 380), minW:420, minH};
 });
 
 function syncAllSeriesHighlight(){
@@ -2439,6 +2533,7 @@ function setFocusButton(button, active) {
 function clearBoardFocus(restore) {
   if (!state.focus) return;
   const { id, previous } = state.focus;
+  setReading(false);
   setFocusButton(state.dom.get(id).focusBtn, false);
   state.focus = null;
   if (restore) {
@@ -2446,6 +2541,21 @@ function clearBoardFocus(restore) {
     Object.assign(state.cam, previous);
     applyCamera(true);
   }
+}
+
+// Read a board at native CSS size without changing its saved canvas rectangle.
+function setReading(enabled) {
+  const entry=state.dom.get(state.focus.id);
+  if(enabled===viewport.classList.contains('is-reading')) return;
+  if(enabled && entry.stage){
+    // A4 always follows the canvas, even when the screen has reflowed.
+    entry.canvasSvg=entry.stage.querySelector('svg').cloneNode(true);
+  }else entry.canvasSvg=null;
+  viewport.classList.toggle('is-reading',enabled);
+  entry.el.classList.toggle('reading-card',enabled);
+  entry.el.scrollTop=entry.el.scrollLeft=0;
+  for(const other of state.dom.values()) other.el.inert=enabled && other!==entry;
+  btnZoomFit.textContent=enabled?'全览':Math.round(state.cam.scale*100)+'%';
 }
 
 function focusBoard(boardId) {
@@ -2462,6 +2572,9 @@ function focusBoard(boardId) {
 }
 
 function placeFocusedBoard(r, animate) {
+  const reading=innerWidth<=760 || (innerWidth<r.w && innerWidth<1024);
+  setReading(reading);
+  if(reading) return;
   const availW = window.innerWidth - Math.min(160, window.innerWidth * 0.12);
   // Keep the header buttons accessible below the floating map on short screens.
   const map = minimapWidget.getBoundingClientRect();
@@ -2712,6 +2825,17 @@ function createBoardElement(board, rect) {
 
     stageEl = document.createElement('div');
     stageEl.className = 'board-stage';
+    const n=board.dataset.source.length;
+    if(board.type==='gantt')stageEl.style.setProperty('--reading-width','560px');
+    if(board.type==='heatmap'){
+      const cols=new Set(column(board,board.encoding.category)).size;
+      const rows=new Set(column(board,board.encoding.group)).size;
+      stageEl.style.setProperty('--reading-width',80+cols*50+'px');
+      stageEl.style.setProperty('--reading-height',90+rows*32+'px');
+    }
+    if(['gantt','horizontal-bar','bullet'].includes(board.type)){
+      stageEl.style.setProperty('--reading-height',50+n*29+'px');
+    }
     el.appendChild(stageEl);
 
     const footer = document.createElement('div');
@@ -2735,6 +2859,7 @@ function createBoardElement(board, rect) {
 
   // Dragging board
   el.addEventListener('pointerdown', (e) => {
+    if(el.classList.contains('reading-card')) return;
     if (!e.isPrimary || e.button !== 0) return;
     if (state.layoutLocked || state.spacePressed) return;
     if (e.target.closest('button, a, .resize-handle')) return;
@@ -2856,6 +2981,7 @@ function applyPreset(mode) {
    Viewport Panning, Cursor-Centered Zoom & Popover Controls
    ======================================================================== */
 viewport.addEventListener('pointerdown', (e) => {
+  if(viewport.classList.contains('is-reading')) return;
   if (!e.isPrimary || e.button !== 0) return;
   if (e.target.closest('button, a, .resize-handle')) return;
   if (e.target.closest('.board-card') && !state.layoutLocked && !state.spacePressed) return;
@@ -2880,6 +3006,7 @@ viewport.addEventListener('dblclick', (e) => {
 });
 
 viewport.addEventListener('wheel', (e) => {
+  if(viewport.classList.contains('is-reading')) return;
   e.preventDefault();
   if(!state.focus) state.fitted=false;
   const factor = e.deltaY < 0 ? 1.09 : 1 / 1.09;
@@ -3085,6 +3212,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderWorldStage();
   state.dom.forEach(bindChart);
   fitAll(false);
+  if(report.page.focusChart) focusBoard(report.page.focusChart);
 });
 
 })();</script>

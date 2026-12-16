@@ -2,7 +2,7 @@ const {chromium}=require('playwright');
 const {tmpdir}=require('node:os');
 const path=require('node:path'),{pathToFileURL}=require('node:url');
 (async()=>{
- const browser=await chromium.launch();
+ const browser=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{});
  try {
   const page=await browser.newPage({offline:true});
   page.on('pageerror',e=>{console.error(e);process.exitCode=1;});

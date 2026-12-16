@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sidao-test-'));
 const errors=[];
 (async()=>{
- const browser=await chromium.launch();
+ const browser=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{});
  console.log('Artifacts',dir);
  try {
   const page=await browser.newPage({offline:true,viewport:{width:1280,height:860},acceptDownloads:true});
@@ -225,9 +225,13 @@ const errors=[];
   const dock=await page.locator('.floating-dock').boundingBox();
   assert(dock.x>=0 && dock.x+dock.width<=390,'toolbar must fit narrow screens');
   await page.waitForFunction(()=>document.querySelectorAll('.board-card')[1].getBoundingClientRect().right<=innerWidth);
+  await page.waitForSelector('.reading-card');
+  assert(await board.evaluate(el=>Math.abs(el.getBoundingClientRect().width-el.offsetWidth)<1));
+  assert.equal(await page.locator('.board-card[inert]').count(),4);
   const mobileFocus=await board.boundingBox();
   assert(mobileFocus.x>=0 && mobileFocus.y>=0 && mobileFocus.y+mobileFocus.height<=790);
   await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.reading-card,.board-card[inert]').count(),0);
   await page.setViewportSize({width:1440,height:800});
   await page.waitForTimeout(550);
   const fit=await zoom();

@@ -18,6 +18,7 @@
           "type": "string",
           "pattern": "\\S"
         },
+        "focusChart": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*$"},
         "date": {
           "type": "string",
           "pattern": "\\S"
@@ -42,6 +43,25 @@
         ]
       },
       "minItems": 1
+    },
+    "controls": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "properties": {
+          "chart": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*$"},
+          "field": {"type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"},
+          "op": {"enum": ["sum", "missing", "value"]},
+          "category": {"type": "string", "pattern": "\\S"},
+          "expected": {"type": "number"},
+          "unit": {"type": "string", "pattern": "\\S"},
+          "source": {"type": "string", "pattern": "\\S"}
+        },
+        "required": ["chart", "field", "op", "expected", "unit", "source"],
+        "additionalProperties": false
+      }
     },
     "checks": {
       "type": "array",
@@ -169,6 +189,12 @@
               "type": "string",
               "pattern": "\\S"
             },
+            "additiveFields": {
+              "type": "array",
+              "items": {"type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"},
+              "minItems": 1,
+              "uniqueItems": true
+            },
             "additiveAcross": {
               "type": "array",
               "items": {"enum": ["categories", "series"]},
@@ -295,9 +321,11 @@
                   "max",
                   "min",
                   "count",
-                  "mean"
+                  "mean",
+                  "ratio"
                 ]
               },
+              "denominator": {"type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"},
               "meta": {
                 "type": "string",
                 "pattern": "\\S"

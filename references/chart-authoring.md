@@ -11,7 +11,7 @@
 
 ## 维护验收
 
-从 Skill 根目录运行，先激活已安装[依赖清单](../scripts/requirements.txt)的 Python 环境。若解释器名为 `python`，相应替换命令中的 `python3`。缺少 openpyxl 时会跳过两项 Excel 测试，完整验收需确认无跳过项。离线浏览器测试用可解析 `playwright` 的 Node.js 环境和已安装的 Chromium，可通过环境变量 `PYTHON` 指定同一解释器的完整路径。测试产物存放在系统临时目录，不需要修改业务文件。
+从 Skill 根目录运行，先激活已安装[依赖清单](../scripts/requirements.txt)的 Python 环境。若解释器名为 `python`，相应替换命令中的 `python3`。缺少 openpyxl 时会跳过两项 Excel 测试，完整验收需确认无跳过项。离线浏览器测试用可解析 `playwright` 的 Node.js 环境和已安装的 Chromium，可通过环境变量 `PYTHON` 指定同一解释器的完整路径。也可设置 `CHROME` 指向本机 Chromium 可执行文件。测试产物存放在系统临时目录，不需要修改业务文件。
 
 ```sh
 python3 -B scripts/build_gallery.py

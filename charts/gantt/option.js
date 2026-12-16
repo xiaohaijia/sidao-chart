@@ -4,9 +4,15 @@ packages.set('gantt',itemChart(({labels,field,w,size,categoryAxis,numberAxis})=>
   const data=labels.map((_,i)=>[Date.parse(starts[i])/day,Date.parse(ends[i])/day+1,i]);
   const min=data.reduce((a,v)=>Math.min(a,v[0]),Infinity),max=data.reduce((a,v)=>Math.max(a,v[1]),-Infinity);
   const showYear=new Date(min*day).getUTCFullYear()!==new Date(max*day).getUTCFullYear();
-  const left=Math.min(125,w*.26);
-  return {grid:{left,right:22,top:8,bottom:34,outerBoundsMode:'none'},
-    xAxis:{type:'value',min,max,minInterval:1,splitNumber:w<450?3:7,
+  const measure=document.createElement('canvas').getContext('2d');
+  measure.font=size+'px '+font;
+  const widthOf=s=>measure.measureText(s).width;
+  const labelWidth=labels.reduce((m,s)=>Math.max(m,widthOf(s)),0);
+  const left=Math.ceil(Math.min(w*.40,Math.max(68,labelWidth+18)));
+  const right=Math.ceil(widthOf(showYear?'0000-00-00':'00-00')/2)+10;
+  const ticks=Math.max(1,Math.min(7,Math.floor((w-left-right)/(2*right+4))));
+  return {grid:{left,right,top:8,bottom:34,outerBoundsMode:'none'},
+    xAxis:{type:'value',min,max,minInterval:1,splitNumber:ticks,
       splitLine:numberAxis.splitLine,axisLabel:{hideOverlap:true,color:muted,fontSize:size,
         formatter:n=>new Date(n*day).toISOString().slice(showYear?0:5,10)}},
     yAxis:{...categoryAxis,data:labels,inverse:true,axisLabel:{...categoryAxis.axisLabel,width:left-12}},

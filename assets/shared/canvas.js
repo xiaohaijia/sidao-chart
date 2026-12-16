@@ -6,9 +6,27 @@ function createSvgEl(tag, attrs) {
   return el;
 }
 
+// Round the exact decimal totals once, in hundredths of a percentage point.
+function ratioText(values, denominators) {
+  const [n, ns] = decimalParts(decimalSum(values));
+  const [d, ds] = decimalParts(decimalSum(denominators));
+  const numerator = (n < 0n ? -n : n) * 10n ** BigInt(ds);
+  const denominator = d * 10n ** BigInt(ns);
+  const rounded = (numerator * 10000n + denominator / 2n) / denominator;
+  if (rounded === 0n && n !== 0n) return n < 0n ? '>-0.01' : '<0.01';
+  if (rounded === 10000n && n > 0n && numerator !== denominator) {
+    return numerator < denominator ? '<100' : '>100';
+  }
+  const fraction = String(rounded % 100n).padStart(2,'0').replace(/0+$/, '');
+  return (n < 0n ? '-' : '') + (rounded / 100n).toLocaleString('zh-CN') + (fraction ? '.'+fraction : '');
+}
+
 function kpi(metric) {
   const c=report.charts.find(x=>x.id===metric.chart);
   const values=column(c,metric.field);
+  if (metric.op === 'ratio') {
+    return {...metric, unit:'%', value:ratioText(values,column(c,metric.denominator))};
+  }
   const value=({
     sum:()=>decimalSum(values), mean:()=>decimalSum(values)/values.length,
     count:()=>values.length, max:()=>values.reduce((a,b)=>Math.max(a,b)),
@@ -29,8 +47,11 @@ const canvasBoards = report.charts.map(c => {
   }
   const span = c.span || (['bar','combo','grouped-bar','stacked-bar','percent-stacked-bar','gantt','heatmap','waterfall'].includes(c.type) ? 2 : 1);
   const legend = c.type === 'donut' || seriesFor(c).length < 2 ? [] : legendFor(c);
+  const rows=c.dataset.source.length;
+  const rowHeight={'horizontal-bar':26,bullet:32,gantt:24}[c.type];
+  const minH=rowHeight?Math.max(340,210+rows*rowHeight):340;
   return {...c, legend, span, defaultW:span === 2 ? fullWidth : halfWidth,
-    defaultH:span === 2 ? 440 : 380, minW:420, minH:340};
+    defaultH:Math.max(minH,span === 2 ? 440 : 380), minW:420, minH};
 });
 
 function syncAllSeriesHighlight(){
@@ -269,6 +290,7 @@ function setFocusButton(button, active) {
 function clearBoardFocus(restore) {
   if (!state.focus) return;
   const { id, previous } = state.focus;
+  setReading(false);
   setFocusButton(state.dom.get(id).focusBtn, false);
   state.focus = null;
   if (restore) {
@@ -276,6 +298,21 @@ function clearBoardFocus(restore) {
     Object.assign(state.cam, previous);
     applyCamera(true);
   }
+}
+
+// Read a board at native CSS size without changing its saved canvas rectangle.
+function setReading(enabled) {
+  const entry=state.dom.get(state.focus.id);
+  if(enabled===viewport.classList.contains('is-reading')) return;
+  if(enabled && entry.stage){
+    // A4 always follows the canvas, even when the screen has reflowed.
+    entry.canvasSvg=entry.stage.querySelector('svg').cloneNode(true);
+  }else entry.canvasSvg=null;
+  viewport.classList.toggle('is-reading',enabled);
+  entry.el.classList.toggle('reading-card',enabled);
+  entry.el.scrollTop=entry.el.scrollLeft=0;
+  for(const other of state.dom.values()) other.el.inert=enabled && other!==entry;
+  btnZoomFit.textContent=enabled?'全览':Math.round(state.cam.scale*100)+'%';
 }
 
 function focusBoard(boardId) {
@@ -292,6 +329,9 @@ function focusBoard(boardId) {
 }
 
 function placeFocusedBoard(r, animate) {
+  const reading=innerWidth<=760 || (innerWidth<r.w && innerWidth<1024);
+  setReading(reading);
+  if(reading) return;
   const availW = window.innerWidth - Math.min(160, window.innerWidth * 0.12);
   // Keep the header buttons accessible below the floating map on short screens.
   const map = minimapWidget.getBoundingClientRect();
@@ -542,6 +582,17 @@ function createBoardElement(board, rect) {
 
     stageEl = document.createElement('div');
     stageEl.className = 'board-stage';
+    const n=board.dataset.source.length;
+    if(board.type==='gantt')stageEl.style.setProperty('--reading-width','560px');
+    if(board.type==='heatmap'){
+      const cols=new Set(column(board,board.encoding.category)).size;
+      const rows=new Set(column(board,board.encoding.group)).size;
+      stageEl.style.setProperty('--reading-width',80+cols*50+'px');
+      stageEl.style.setProperty('--reading-height',90+rows*32+'px');
+    }
+    if(['gantt','horizontal-bar','bullet'].includes(board.type)){
+      stageEl.style.setProperty('--reading-height',50+n*29+'px');
+    }
     el.appendChild(stageEl);
 
     const footer = document.createElement('div');
@@ -565,6 +616,7 @@ function createBoardElement(board, rect) {
 
   // Dragging board
   el.addEventListener('pointerdown', (e) => {
+    if(el.classList.contains('reading-card')) return;
     if (!e.isPrimary || e.button !== 0) return;
     if (state.layoutLocked || state.spacePressed) return;
     if (e.target.closest('button, a, .resize-handle')) return;
@@ -686,6 +738,7 @@ function applyPreset(mode) {
    Viewport Panning, Cursor-Centered Zoom & Popover Controls
    ======================================================================== */
 viewport.addEventListener('pointerdown', (e) => {
+  if(viewport.classList.contains('is-reading')) return;
   if (!e.isPrimary || e.button !== 0) return;
   if (e.target.closest('button, a, .resize-handle')) return;
   if (e.target.closest('.board-card') && !state.layoutLocked && !state.spacePressed) return;
@@ -710,6 +763,7 @@ viewport.addEventListener('dblclick', (e) => {
 });
 
 viewport.addEventListener('wheel', (e) => {
+  if(viewport.classList.contains('is-reading')) return;
   e.preventDefault();
   if(!state.focus) state.fitted=false;
   const factor = e.deltaY < 0 ? 1.09 : 1 / 1.09;
@@ -915,4 +969,5 @@ document.addEventListener('DOMContentLoaded', () => {
   renderWorldStage();
   state.dom.forEach(bindChart);
   fitAll(false);
+  if(report.page.focusChart) focusBoard(report.page.focusChart);
 });

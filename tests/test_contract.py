@@ -33,6 +33,126 @@ def sample_workbook(path):
 
 
 class Contract(unittest.TestCase):
+    def test_initial_focus_requires_canvas_board(self):
+        doc = load(ROOT/'gallery/canvas.json')
+        doc['page']['focusChart'] = 'bar'
+        validate(doc)
+        doc['page']['focusChart'] = 'absent'
+        with self.assertRaisesRegex(ValueError, 'focusChart'):
+            validate(doc)
+        doc = load(ROOT/'charts/line/example.json')
+        doc['page']['focusChart'] = 'line'
+        with self.assertRaisesRegex(ValueError, 'focusChart'):
+            validate(doc)
+
+    def test_source_controls(self):
+        doc = load(ROOT/'charts/line/example.json')
+        amounts = doc['charts'][0]['dataset']['source']
+        for row, value in zip(amounts, [0.1, 0.2, 0, 0]):
+            row[1] = value
+        rule = dict(chart='line', field='A', unit='万元', op='sum', expected=0.3, source='原表')
+        doc['controls'] = [rule]
+        validate(doc)
+        rule.update(expected=0.4)
+        with self.assertRaisesRegex(ValueError, r'产品 A（line[.]A） 合计为 0\.3万元.*相差 0\.1万元'):
+            validate(doc)
+        rule.update(op='value', category='Q2', expected=0.2)
+        validate(doc)
+        rule.update(category='Q9')
+        with self.assertRaisesRegex(ValueError, '唯一分类'):
+            validate(doc)
+        rule.update(category='Q2', unit='元')
+        with self.assertRaisesRegex(ValueError, '核对单位'):
+            validate(doc)
+        rule.pop('category')
+        rule.update(op='missing', unit='项', expected=1)
+        amounts[-1][1] = None
+        validate(doc)
+        amounts[-1][1] = 0
+        with self.assertRaisesRegex(ValueError, '缺失数.*相差 1项'):
+            validate(doc)
+
+    def test_kpi_additivity_and_denominator(self):
+        doc = load(ROOT/'gallery/canvas.json')
+        kpi, bar = doc['charts'][:2]
+        metric = dict(label='比率', chart='bar', field='B', op='ratio', denominator='A')
+        kpi['metrics'] = [metric]
+        for op in ['sum', 'mean', 'ratio']:
+            metric.update(op=op)
+            if op == 'ratio':
+                metric['denominator'] = 'A'
+            else:
+                metric.pop('denominator', None)
+            with self.assertRaisesRegex(ValueError, '未确认跨行可加'):
+                validate(doc)
+        bar['metric']['additiveFields'] = ['A', 'B']
+        validate(doc)
+        metric.update(denominator='B')
+        with self.assertRaisesRegex(ValueError, '不同字段'):
+            validate(doc)
+        metric.update(denominator='A')
+        for row in bar['dataset']['source']:
+            row[1] = 0
+        with self.assertRaisesRegex(ValueError, '分母'):
+            validate(doc)
+        metric.pop('denominator')
+        with self.assertRaisesRegex(ValueError, 'denominator'):
+            validate(doc)
+
+    def test_additive_fields_are_checked(self):
+        doc = load(ROOT/'charts/line/example.json')
+        metric = doc['charts'][0]['metric']
+        metric.pop('additiveAcross')
+        metric['additiveFields'] = ['quarter']
+        with self.assertRaisesRegex(ValueError, 'additiveFields'):
+            validate(doc)
+        metric.update(unit='%', additiveFields=['A'])
+        with self.assertRaisesRegex(ValueError, '比率不能直接累加'):
+            validate(doc)
+
+    def test_ratio_totals_are_not_controls(self):
+        for unit in ('%', '％', '‰'):
+            with self.subTest(unit=unit):
+                doc = load(ROOT/'charts/grouped-bar/example.json')
+                chart = doc['charts'][0]
+                chart['metric'].update(name='转化率', unit=unit, aggregation='原值')
+                chart['dataset']['source'] = [['一月', 20, 30], ['二月', 30, 20]]
+                first = dict(chart=chart['id'], field='new')
+                second = dict(chart=chart['id'], field='repeat')
+                doc['controls'] = [dict(first, op='sum', expected=50, unit=unit, source='错误合计')]
+                with self.assertRaisesRegex(ValueError, '比率不能直接累加'):
+                    validate(doc)
+                del doc['controls']
+                # Both sums equal 50, so equality alone would let this through.
+                doc['checks'] = [dict(label='转化率', totals=[[first], [second]])]
+                with self.assertRaisesRegex(ValueError, '比率不能直接累加'):
+                    validate(doc)
+
+    def test_stacks_use_raw_quantities(self):
+        for kind in ('stacked-bar', 'percent-stacked-bar'):
+            doc = load(ROOT/'charts'/kind/'example.json')
+            validate(doc)
+            for unit in ('%', '％', '‰'):
+                with self.subTest(kind=kind, unit=unit):
+                    doc['charts'][0]['metric'].update(name='转化率', unit=unit, aggregation='原值')
+                    with self.assertRaisesRegex(ValueError, '比率不能直接累加'):
+                        validate(doc)
+
+    def test_rate_column_can_be_checked_without_summing(self):
+        doc = load(ROOT/'charts/combo/example.json')
+        ref = dict(chart=doc['charts'][0]['id'], field='growth', source='环比表')
+        doc['controls'] = [
+            dict(ref, op='value', category='Q2', expected=10.46, unit='%'),
+            dict(ref, op='missing', expected=1, unit='项'),
+            dict(ref, field='sales', op='sum', expected=7490, unit='万元'),
+        ]
+        validate(doc)
+        # The secondary series has its own unit, independent of the main sales axis.
+        doc['charts'][0]['dataset']['source'][0][-1] = 0
+        doc['controls'] = [dict(ref, op='sum', expected=41.83, unit='%')]
+        with self.assertRaisesRegex(ValueError, '比率不能直接累加'):
+            validate(doc)
+
     def test_extended_chart_constraints(self):
         # Supply one invalid input per package, starting from a valid example.
         invalid_rows = {

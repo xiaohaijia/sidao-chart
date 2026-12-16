@@ -78,4 +78,54 @@ module.exports=async function library(page,dir,open,checkSvg,checkSinglePrint){
   assert.equal(await page.locator('.board-focus-btn[aria-pressed=true]').count(),1);
   await page.keyboard.press('Escape');
   console.log('Mixed canvas',charts.length,'boards verified');
+  await checkBoardReading(page,dir,charts,python);
 };
+
+async function checkBoardReading(page,dir,charts,python){
+  const src=path.join(dir,'focus.json'),out=path.join(dir,'focus.html');
+  const find=kind=>charts.find(c=>c.type===kind);
+  const gantt=find('gantt'), groups=find('grouped-bar'), donut=find('donut');
+  gantt.dataset.source=[['跨部门终验及上线前准备','2025-12-15','2026-01-16'],['复核','2026-01-16','2026-01-16']];
+  const fields=['target','actual','tiny','below','above'];
+  groups.dataset.dimensions=['label',...fields];
+  groups.encoding.series=fields.map(field=>({field,name:field}));
+  groups.dataset.source=[['甲',100000,40000,1,99999,100001],['乙',20000,18000,0,20000,20000]];
+  groups.metric.additiveFields=fields;
+  groups.span=donut.span=1;
+  const kpi={id:'total',type:'kpi',title:'整体',metrics:fields.slice(1).map(field=>({
+    label:field,chart:groups.id,field,op:'ratio',denominator:'target'}))};
+  const board={schemaVersion:'1.0',page:{type:'canvas',title:'验收',focusChart:gantt.id},charts:[kpi,gantt,groups,donut]};
+  fs.writeFileSync(src,JSON.stringify(board));
+  execFileSync(python,['-B',path.join(root,'scripts/build_html.py'),src,out]);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(pathToFileURL(out).href);
+  await page.waitForSelector('.reading-card .board-stage svg');
+  assert.deepEqual(await page.locator('.kpi-value').allTextContents(),['48.33','<0.01','<100','>100']);
+  assert.equal(await page.locator('.kpi-unit').first().textContent(),'%');
+  const focused=page.locator('.reading-card');
+  assert(await focused.evaluate(el=>{el.scrollLeft=100;return el.scrollLeft>0}));
+  await page.evaluate(()=>{window.print=()=>window.didPrint=true});
+  await page.click('#btnDockExport');
+  await page.click('[data-export-mode="flow"]');
+  await page.click('#btnRunPrint');
+  await page.waitForFunction(()=>window.didPrint);
+  assert.equal(await page.locator('.print-page').count(),1);
+  const cards=page.locator('.print-page .board-card');
+  assert.equal(await cards.count(),4);
+  const tops=await cards.evaluateAll(nodes=>nodes.map(n=>n.style.top));
+  assert.equal(tops[2],tops[3]);
+  assert.equal(await page.locator('.print-page .reading-card').count(),0);
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:1440,height:900});
+  const chart=page.locator('#cardsLayer .board-stage').first();
+  await page.waitForFunction(()=>document.querySelector('#cardsLayer .board-stage svg')?.width.baseVal.value>800);
+  assert(await chart.locator('svg').evaluate(svg=>{
+    const bounds=svg.getBoundingClientRect();
+    const labels=[...svg.querySelectorAll('text')];
+    return labels.some(t=>t.textContent==='2026-01-17') && labels.every(t=>{
+      const r=t.getBoundingClientRect();
+      return r.left>=bounds.left-1 && r.right<=bounds.right+1;
+    });
+  }),'cross-year date or task label clipped');
+  console.log('Overall ratio, initial focus, mobile scrolling, flow pairing and date bounds verified');
+}

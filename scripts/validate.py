@@ -1,6 +1,7 @@
 """Check a Sidao document before rendering. No data inference or network I/O."""
 import sys
 from datetime import date
+from decimal import Decimal, localcontext
 from fractions import Fraction
 from functools import lru_cache
 from pathlib import Path
@@ -115,6 +116,11 @@ def is_number(x):
     return type(x) in (int, float) and abs(x) <= 2**53-1
 
 
+def require_additive_unit(cid, field, unit):
+    require(unit.strip() not in ('%', '％', '‰'),
+            f"{cid}.{field} 比率不能直接累加，请提供原始数量或分别核对分子和分母")
+
+
 def chart_columns(chart):
     kind, cid = chart['type'], chart['id']
     schema = Path('charts') / kind / 'schema.json'
@@ -144,10 +150,18 @@ def chart_columns(chart):
     require(len({s['name'].strip() for s in keys}) == len(keys), f"{cid} 系列重名")
     if 'additiveAcross' in metric:
         require(kind in ('bar', 'line', 'grouped-bar', 'area', 'stacked-bar', 'percent-stacked-bar'), f"{cid} 该图表不支持声明跨维度汇总")
-    if 'additiveAcross' in metric or kind in ('stacked-bar', 'percent-stacked-bar'):
+    if 'additiveFields' in metric:
+        require(set(metric['additiveFields']) <= {s['field'] for s in keys},
+                f"{cid} additiveFields 只能引用已映射的数值字段")
+    # Stacks always sum each row, even without an explicit aggregation request.
+    sums_all_series = 'additiveAcross' in metric or kind in ('stacked-bar', 'percent-stacked-bar')
+    if sums_all_series or 'additiveFields' in metric:
         require(metric['aggregation'].strip() not in {'平均', '平均值', '均值', '加权平均', '加权平均值'},
                 f"{cid} 不能直接累加平均值，请核对原始分子和权重")
     units = [s.get('unit', metric['unit']) for s in keys]
+    for key, unit in zip(keys, units):
+        if sums_all_series or key['field'] in metric.get('additiveFields', []):
+            require_additive_unit(cid, key['field'], unit)
     if keys:
         require(units[-1 if scatter else 0] == metric['unit'], f"{cid} 主指标单位不符")
         if kind not in ('combo', 'scatter'):
@@ -164,7 +178,7 @@ def chart_columns(chart):
             key = tuple(v.strip() for v in parts)
             if 'group' in enc:
                 require(key == tuple(parts), f"{cid} 第 {i} 行分组或分类含首尾空白，会产生额外分组，请核实")
-            require(scatter or key not in seen, f"{cid} 出现重复分类 {key}，请核实统计口径")
+            require(scatter or key not in seen, f"{cid} 出现重复分类 {' / '.join(key)}，请核实统计口径")
             seen.add(key)
     columns = {}
     for key, unit in zip(keys, units):
@@ -192,6 +206,9 @@ def validate(doc):
     check_shape(doc, 'references/report.schema.json', '报表')
     charts = doc['charts']
     require(len(set(x['id'] for x in charts)) == len(charts), "画板 id 重复")
+    if 'focusChart' in doc['page']:
+        require(doc['page']['type'] == 'canvas' and doc['page']['focusChart'] in {c['id'] for c in charts},
+                "page.focusChart 必须引用当前看板中的画板 id")
     if doc['page']['type'] == 'single':
         require(len(charts) == 1 and charts[0]['type'] != 'kpi', "单图页面只接受一张图表")
         require('date' not in doc['page'] and 'span' not in charts[0],
@@ -208,23 +225,64 @@ def validate(doc):
     return doc
 
 
+def decimal_text(number):
+    # Sums of input decimals always have a terminating decimal expansion.
+    with localcontext() as ctx:
+        ctx.prec = len(str(abs(number.numerator))) + len(str(number.denominator)) * 4
+        return format(Decimal(number.numerator) / Decimal(number.denominator), 'f')
+
+
+def field_label(charts, key):
+    cid, field = key
+    enc = charts[cid]['encoding']
+    series = [enc['x'], enc['y']] if 'x' in enc else enc['series']
+    name = next(s['name'] for s in series if s['field'] == field)
+    return f"{name}（{cid}.{field}）"
+
+
 def check_totals(doc, cols):
-    def resolve(item):
+    charts = {c['id']: c for c in doc['charts']}
+
+    def resolve(item, *, complete=True):
         key = item['chart'], item['field']
-        require(key in cols, f"找不到指标 {key}")
+        require(key in cols, f"找不到指标 {'.'.join(key)}")
         values, unit = cols[key]
-        require(None not in values, f"{key} 含缺失值，无法核对完整范围")
+        if complete:
+            require(None not in values, f"{'.'.join(key)} 含缺失值，无法核对完整范围")
         return key, unit
 
     @lru_cache(maxsize=None)
     def column_total(key):
+        values, unit = cols[key]
+        require_additive_unit(*key, unit)
         # Compare the original decimal inputs exactly, without a floating point reduction.
-        return sum(Fraction(str(n)) for n in cols[key][0])
+        return sum(Fraction(str(n)) for n in values)
+
+    def require_additive(key):
+        cid, field = key
+        m = charts[cid]['metric']
+        require(field in m.get('additiveFields', []) or 'categories' in m.get('additiveAcross', []),
+                f"{field_label(charts, key)} 未确认跨行可加。核实后声明 metric.additiveFields，整体率请用分子与分母合计计算")
 
     for c in doc['charts']:
         for metric in c.get('metrics', []):
-            resolve(metric)
-    for check in doc.get('checks', []):
+            key, unit = resolve(metric)
+            op = metric['op']
+            require(('denominator' in metric) == (op == 'ratio'), 'ratio 要求 denominator，其他操作不接受该字段')
+            if op in ('sum', 'mean', 'ratio'):
+                require_additive(key)
+            if op == 'ratio':
+                den, den_unit = resolve(dict(chart=key[0], field=metric['denominator']))
+                require_additive(den)
+                require(key != den and unit == den_unit, 'ratio 必须引用同图、同单位的两个不同字段')
+                require(min(cols[den][0]) >= 0 and column_total(den) > 0, 'ratio 分母须非负且合计为正')
+
+    check_groups(doc.get('checks', []), charts, resolve, column_total)
+    check_controls(doc.get('controls', []), charts, cols, resolve, column_total)
+
+
+def check_groups(checks, charts, resolve, column_total):
+    for check in checks:
         seen = set()
         for group in check['totals']:
             refs = frozenset((ref['chart'], ref['field']) for ref in group)
@@ -234,7 +292,51 @@ def check_totals(doc, cols):
         groups = [[resolve(ref) for ref in group] for group in check['totals']]
         require(len({u for group in groups for _, u in group}) == 1, f"{check['label']} 核对单位不一致")
         totals = [sum(column_total(key) for key, _ in group) for group in groups]
-        require(len(set(totals)) == 1, f"{check['label']} 跨图合计不一致 {totals}")
+        unit = groups[0][0][1]
+
+        def describe(j):
+            fields = ' + '.join(field_label(charts, key) for key, _ in groups[j])
+            return f"{fields} 合计 {decimal_text(totals[j])}{unit}"
+
+        for i, total in enumerate(totals[1:], 1):
+            if total != totals[0]:
+                raise ValueError(f"{check['label']} 跨图合计不一致，{describe(0)}，{describe(i)}，"
+                                 f"相差 {decimal_text(abs(total - totals[0]))}{unit}")
+
+
+def check_controls(controls, charts, cols, resolve, column_total):
+    for rule in controls:
+        op = rule['op']
+        key, unit = resolve(rule, complete=op == 'sum')
+        cid, field = key
+        values = cols[key][0]
+        expected = rule['expected']
+        require(is_number(expected), f"{cid}.{field} 核对值超出安全范围")
+        require(('category' in rule) == (op == 'value'), 'value 核对要求 category，其他操作不接受该字段')
+        label = field_label(charts, key)
+        if op == 'missing':
+            actual, unit = values.count(None), '项'
+            require(int(expected) == expected and expected >= 0, '缺失项数应为非负整数')
+            label += ' 缺失数'
+        elif op == 'sum':
+            actual = column_total(key)
+            label += ' 合计'
+        else:
+            chart = charts[cid]
+            data, category = chart['dataset'], chart['encoding'].get('category')
+            require(category, f"{cid} 没有分类字段")
+            idx = data['dimensions'].index(category)
+            hits = [i for i, row in enumerate(data['source']) if row[idx] == rule['category']]
+            label += ' ' + rule['category']
+            require(len(hits) == 1, f"{label} 无法定位唯一分类")
+            value = values[hits[0]]
+            require(value is not None, f"{label} 缺失，不能与原表核对")
+            actual = Fraction(str(value))
+        require(unit == rule['unit'], f"{label} 核对单位应为{unit}")
+        delta = abs(actual - Fraction(str(expected)))
+        if delta:
+            raise ValueError(f"{label}为 {decimal_text(actual)}{unit}，{rule['source']}为 "
+                             f"{expected}{unit}，相差 {decimal_text(delta)}{unit}")
 
 
 if __name__ == '__main__':

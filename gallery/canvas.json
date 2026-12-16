@@ -287,6 +287,7 @@
       "metric": {
         "name": "销售额",
         "unit": "万元",
+        "additiveFields": ["sales"],
         "aggregation": "合计"
       },
       "insight": {
@@ -301,6 +302,9 @@
       },
       "dimensionLabel": "季度"
     }
+  ],
+  "controls": [
+    {"chart": "combo", "field": "sales", "op": "sum", "expected": 7490, "unit": "万元", "source": "演示数据 · 年度销售汇总"}
   ],
   "checks": [
     {
