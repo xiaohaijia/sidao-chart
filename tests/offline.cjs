@@ -19,11 +19,15 @@ const errors=[];
    await page.waitForTimeout(80);
    if(name!=='canvas' && name!=='index'){
      await click('#btnDetails');
-     const {dataset}=JSON.parse(await page.locator('#sidao-data').textContent()).charts[0];
+     const {dataset,title,provenance}=JSON.parse(await page.locator('#sidao-data').textContent()).charts[0];
+     assert.equal(await page.textContent('#detailTitle'),title);
+     assert((await page.textContent('#detailNotes')).includes(provenance.source));
+     assert((await page.textContent('#detailMeta')).includes(provenance.period));
      assert.equal(await page.locator('#dataDialog th').count(),dataset.dimensions.length);
      const cells=await page.locator('#dataDialog tbody tr').evaluateAll(trs=>
        trs.map(tr=>[...tr.cells].map(td=>td.textContent)));
-     assert.deepEqual(cells,dataset.source.slice(0,50).map(row=>row.map(x=>String(x??'—'))),name);
+     assert.deepEqual(cells,dataset.source.slice(0,50).map(row=>row.map(x=>
+       typeof x==='number'?x.toLocaleString('zh-CN',{maximumSignificantDigits:17}):x??'—')),name);
      await click('#closeDetails');
    }
   };

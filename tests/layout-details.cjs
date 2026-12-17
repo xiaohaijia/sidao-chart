@@ -61,6 +61,11 @@ module.exports=async function checkLayoutAndDetails(page,dir) {
   assert.deepEqual((await tableRows())[0],['Q1','750','520','260']);
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('.reading-card').count(),1,'dialog must not exit focus');
+  await click('.reading-card .source-name');
+  assert.equal(await page.locator('#dataDialog th.series').count(),3);
+  assert.equal((await tableRows())[3][1],'1,020');
+  await click('#closeDetails');
+  assert(await page.locator('.reading-card .source-name').evaluate(el=>document.activeElement===el));
   await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
   const printCards=page.locator('.print-page .board-card');
   assert.deepEqual(await printCards.locator('.board-details-btn').evaluateAll(els=>els.map(el=>el.ariaLabel)),
@@ -85,7 +90,11 @@ module.exports=async function checkLayoutAndDetails(page,dir) {
   await click('.kpi-board .board-details-btn');
   const kpis=await tableRows();
   assert.equal(kpis.length,4);
-  assert.deepEqual(kpis[0].slice(0,3),['全年总金额','7490','万元']);
+  assert.deepEqual(kpis[0],['全年总金额覆盖 Q1–Q4','季度销售额与增速销售额 · 合计','7,490万元']);
+  assert.equal(await page.locator('#detailNotes dd').first().textContent(),'季度销售示例（演示数据）');
+  await page.setViewportSize({width:390,height:844});
+  assert(await page.locator('.is-summary .data-scroll').evaluate(el=>el.scrollWidth===el.clientWidth));
+  await page.setViewportSize({width:1366,height:850});
   await click('#closeDetails');
   const known=await page.evaluate(()=>Object.keys(localStorage));
   await click('#btnDockLayout');
@@ -114,9 +123,32 @@ module.exports=async function checkLayoutAndDetails(page,dir) {
   await checkRestored();
   await click('#btnLayoutLock');
   assert(await page.isVisible('#layoutWarning'));
+  await go(path.join(root,'gallery/combo.html'));
+  await click('#btnDetails');
+  assert.deepEqual(await page.locator('#dataDialog th').allTextContents(),['季度','销售额（万元）','环比增速（%）']);
+  assert((await page.textContent('#detailNotes')).includes('Q1 缺少上季基数'));
+  await click('#closeDetails');
   await go(path.join(root,'gallery/percent-stacked-bar.html'));
   await click('#btnDetails');
   assert.deepEqual((await tableRows())[0],['Q1','320','150','130']);
+  await click('#closeDetails');
+
+  // A shared footer must not attribute one source or period to unrelated metrics.
+  const mixed=JSON.parse(fs.readFileSync(path.join(root,'gallery/canvas.json')));
+  Object.assign(mixed.charts.find(c=>c.id==='donut').provenance,{
+    period:'2024 财年',source:'产品分类统计',urls:['https://example.org/categories']
+  });
+  const mixedJson=path.join(dir,'mixed.json'),mixedHtml=path.join(dir,'mixed.html');
+  fs.writeFileSync(mixedJson,JSON.stringify(mixed));
+  build(mixedJson,mixedHtml);
+  await go(mixedHtml);
+  await click('.kpi-board .board-details-btn');
+  const metrics=await tableRows();
+  assert.match(metrics[0][0],/2024 年/);
+  assert.match(metrics[1][0],/2024 财年/);
+  assert.match(metrics[1][1],/产品分类统计/);
+  assert.equal(await page.getAttribute('#dataDialog tbody tr:nth-child(2) a','href'),'https://example.org/categories');
+  assert.equal(await page.textContent('#detailNotes'),'');
   await click('#closeDetails');
 
   // Special characters and reordered columns across more than one table page.
@@ -142,7 +174,8 @@ module.exports=async function checkLayoutAndDetails(page,dir) {
   assert.deepEqual((await tableRows()).at(-1),['52','分类 52']);
   await click('#detailPrev');
   const rows=await tableRows();
-  assert.deepEqual(await page.locator('#dataDialog th').allTextContents(),['实收销售额（万元）','区域']);
+  assert.deepEqual(await page.locator('#dataDialog th').allTextContents(),['实收销售额','区域']);
+  assert((await page.textContent('#detailMeta')).includes('单位 万元'));
   assert.deepEqual(rows[0],['-3','  =2+2']);
   assert.deepEqual(rows[1],['—','汉字,"引号"\n换行']);
   assert.deepEqual(rows[2],['0','<em>纯文本</em>']);

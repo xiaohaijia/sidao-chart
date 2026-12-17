@@ -56,7 +56,9 @@ function esc(v) {
 function sourceLinks(el, p) {
   (p.urls||[]).forEach((url,i)=>{
     const a=document.createElement('a');
-    a.href=url; a.target='_blank'; a.rel='noopener noreferrer'; a.textContent=' ['+(i+1)+']';
+    a.href=url; a.target='_blank'; a.rel='noopener noreferrer';
+    a.textContent=p.urls.length===1?' ↗':' '+(i+1)+'↗';
+    a.title=a.hostname;
     a.setAttribute('aria-label','查看来源 '+(i+1)+' · '+a.hostname);
     el.append(a);
   });
@@ -140,6 +142,6 @@ function itemChart(make) {
 }
 function paperTooltip() {
   return {confine:true,transitionDuration:0,backgroundColor:'rgba(252,251,248,.97)',
-    borderColor:'rgba(31,53,69,.12)',padding:[9,13],textStyle:{fontSize:12,color:ink,fontFamily:font},
-    extraCssText:'border-radius:10px;box-shadow:0 6px 22px #1f354513;pointer-events:none;'};
+    borderColor:'rgba(31,53,69,.09)',padding:[11,15],textStyle:{fontSize:12,color:ink,fontFamily:font},
+    extraCssText:'border-radius:13px;line-height:1.75;box-shadow:0 12px 32px -8px #1f354524;pointer-events:none;'};
 }

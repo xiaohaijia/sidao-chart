@@ -24,9 +24,7 @@ const dimensions=axes.x?[axes.x.name,axes.y.name].join(' / '):current.dimensionL
 const units=[...new Set(measures.length?measures.map(s=>s.unit||metric.unit):[metric.unit])];
 meta.textContent=['单位：'+units.join(' / '),dimensions && '维度：'+dimensions,
   '有效记录 '+provenance.validRecords+'/'+provenance.totalRecords].filter(Boolean).join(' · ');
-detail.textContent=['指标：'+metric.name,'汇总：'+metric.aggregation,'时间范围：'+provenance.period,
-  '来源：'+provenance.source,provenance.note].filter(Boolean).join('；');
-sourceLinks(detail,provenance);
+sourceFacts(detail,provenance,[['指标',metric.name],['汇总',metric.aggregation],['时间范围',provenance.period]]);
 function showSource(open){
   meta.setAttribute('aria-expanded',String(open));
   detail.hidden=!open;

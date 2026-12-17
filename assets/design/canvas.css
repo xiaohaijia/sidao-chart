@@ -249,18 +249,18 @@
 .board-action-btn {
   appearance: none;
   padding: 0;
-  border: 1px solid transparent;
+  border: 0;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.18s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: opacity 0.18s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
 .board-card:hover .board-action-btn,
@@ -272,7 +272,6 @@
 .board-focus-btn[aria-pressed="true"],
 .board-action-btn:hover {
   background: rgba(31, 53, 69, 0.055);
-  border-color: rgba(31, 53, 69, 0.08);
   color: var(--ink-primary);
 }
 
@@ -312,7 +311,19 @@
   line-height: 1.55;
 }
 
-.source-name { overflow: hidden; text-overflow: ellipsis; }
+.source-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.source-name:hover, .board-source a:hover { color: var(--ink-primary); }
 .board-source a { color: inherit; flex: none; }
 
 .board-source {
@@ -320,9 +331,9 @@
   max-width: 36%;
   min-width: 0;
   gap: 3px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 11px;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   white-space: nowrap;
 }
 

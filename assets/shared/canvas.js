@@ -482,18 +482,40 @@ function trackPointer(start, move, finish=()=>{}) {
 
 function kpiTable(board){
   const operations={sum:'合计',max:'最大值',min:'最小值',mean:'平均值',count:'观测数'};
-  const columns=['指标','显示值','单位','计算方式','来源图表','统计期','数据来源','备注']
-    .map((name,i)=>({name,numeric:i===1}));
-  const rows=board.metrics.map(m=>{
-    const c=report.charts.find(c=>c.id===m.chart);
-    const enc=c.encoding;
-    const label=field=>(enc.series || [enc.x,enc.y]).find(x=>x.field===field).name;
+  const columns=[{name:'指标'},{name:'来源图表与计算方式'},{name:'数值',numeric:true}];
+  const sources=board.metrics.map(m=>report.charts.find(c=>c.id===m.chart));
+  const first=sources[0].provenance;
+  const samePeriod=sources.every(c=>c.provenance.period===first.period);
+  const sameSource=sources.every(({provenance:p})=>p.source===first.source &&
+    JSON.stringify(p.urls)===JSON.stringify(first.urls));
+  function cell(text,secondary){
+    const part=document.createDocumentFragment();
+    part.append(text);
+    if(secondary){
+      const small=document.createElement('small');
+      small.textContent=secondary;
+      part.append(small);
+    }
+    return part;
+  }
+  const rows=board.metrics.map((m,i)=>{
+    const {title,encoding:e,provenance:p}=sources[i];
+    const label=field=>(e.series || [e.x,e.y]).find(x=>x.field===field).name;
     const calc=m.op==='ratio'
       ? label(m.field)+'合计 ÷ '+label(m.denominator)+'合计 × 100'
       : label(m.field)+' · '+operations[m.op];
-    return [m.label,m.value.replace(/,/g,''),m.unit,calc,c.title,c.provenance.period,c.provenance.source,m.meta??''];
+    const basis=cell(title,calc);
+    if(!sameSource){
+      const source=document.createElement('small');
+      source.textContent=p.source;
+      sourceLinks(source,p);
+      basis.append(source);
+    }
+    const note=[!samePeriod && p.period,m.meta].filter(Boolean).join(' · ');
+    return [cell(m.label,note),basis,cell(m.value,m.unit)];
   });
-  return {columns,rows};
+  return {columns,rows,meta:samePeriod?[first.period]:[],
+    provenance:sameSource?{source:first.source,urls:first.urls}:null};
 }
 
 function createBoardElement(board) {
@@ -522,11 +544,12 @@ function createBoardElement(board) {
   detailsBtn.title='查看数据明细';
   detailsBtn.setAttribute('aria-label',board.title+' · 数据明细');
   detailsBtn.setAttribute('aria-haspopup','dialog');
-  detailsBtn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/></svg>';
-  detailsBtn.onclick=()=>{
+  detailsBtn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/></svg>';
+  function openDetails(){
     closeAllPopovers();
     showDetails(board,board.type==='kpi'?kpiTable(board):undefined);
-  };
+  }
+  detailsBtn.onclick=openDetails;
   const actions=document.createElement('div');
   actions.className='board-actions';
   actions.append(detailsBtn,focusBtn);
@@ -621,10 +644,13 @@ function createBoardElement(board) {
     footer.className = 'board-footer';
     footer.innerHTML = `
       <span class="board-insight">${esc(board.insight.summary)}</span>
-      <span class="board-source"><span class="source-name">${esc(board.provenance.source)}</span></span>
+      <span class="board-source"><button type="button" class="source-name" aria-haspopup="dialog">${esc(board.provenance.source)}</button></span>
     `;
     const src=footer.querySelector('.board-source');
-    src.title=[board.provenance.source,board.provenance.period,board.provenance.note].filter(Boolean).join(' · ');
+    const sourceButton=src.querySelector('.source-name');
+    sourceButton.title='查看来源与数据明细';
+    sourceButton.setAttribute('aria-label',sourceButton.title+' · '+board.provenance.source);
+    sourceButton.onclick=openDetails;
     sourceLinks(src,board.provenance);
     el.appendChild(footer);
   }

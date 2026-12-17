@@ -305,18 +305,18 @@
 .board-action-btn {
   appearance: none;
   padding: 0;
-  border: 1px solid transparent;
+  border: 0;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.18s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: opacity 0.18s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
 .board-card:hover .board-action-btn,
@@ -328,7 +328,6 @@
 .board-focus-btn[aria-pressed="true"],
 .board-action-btn:hover {
   background: rgba(31, 53, 69, 0.055);
-  border-color: rgba(31, 53, 69, 0.08);
   color: var(--ink-primary);
 }
 
@@ -368,7 +367,19 @@
   line-height: 1.55;
 }
 
-.source-name { overflow: hidden; text-overflow: ellipsis; }
+.source-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.source-name:hover, .board-source a:hover { color: var(--ink-primary); }
 .board-source a { color: inherit; flex: none; }
 
 .board-source {
@@ -376,9 +387,9 @@
   max-width: 36%;
   min-width: 0;
   gap: 3px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 11px;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   white-space: nowrap;
 }
 
@@ -1077,42 +1088,228 @@
 }
 @media print {#layoutWarning {display:none}}
 
-.data-dialog {
-  width:min(820px,calc(100vw - 28px));max-width:none;
-  max-height:88dvh;margin:auto;padding:clamp(16px,3vw,32px);overflow:auto;
-  border:1px solid #dedad0;border-radius:18px;
-  background:var(--bg-card);color:var(--ink-primary);
-  font:14px/1.55 var(--font-sans);user-select:text;overscroll-behavior:contain;
-  box-shadow:0 22px 80px #1f354526;
+/* The source popover and the table footer share the same definition list. */
+.source-facts {
+  margin: 0;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
 }
-.data-dialog::backdrop {background:rgba(20,34,45,.32);backdrop-filter:blur(3px)}
-.data-heading,.data-footer {display:flex;align-items:center;gap:8px}
-.data-heading {justify-content:space-between}
-.data-eyebrow {font-size:12px;letter-spacing:.12em;color:var(--ink-secondary)}
-.data-eyebrow::before {content:"";display:inline-block;background:#cfa974;width:7px;height:7px;border-radius:50%;margin-right:9px}
-.data-dialog h2 {font-size:clamp(18px,3vw,24px);line-height:1.35;margin:6px 0;overflow-wrap:anywhere}
-#detailMeta {font-size:13px;color:var(--ink-secondary);overflow-wrap:anywhere}
-#detailMeta a {color:inherit}
-.data-scroll {margin:20px 0 16px;max-height:48dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #e2dfd5;border-radius:10px}
-.data-dialog table {width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;font-size:13px}
-.data-dialog th,.data-dialog td {text-align:left;padding:11px 15px;min-width:86px;max-width:330px;white-space:pre-wrap;overflow-wrap:anywhere}
-.data-dialog th {position:sticky;top:0;z-index:1;background:#eeebe4;font-weight:600}
-.data-dialog th span {display:inline-block;color:var(--ink-secondary);font-weight:500}
-.data-dialog td {border-top:1px solid #e9e6de}
-.data-dialog .numeric {text-align:right}
-.data-dialog td.numeric {white-space:nowrap}
-.data-dialog tr:hover td {background:#7d9b8411}
-.data-dialog button {border:1px solid #dedbd4;border-radius:8px;background:transparent;cursor:pointer;color:inherit;font:20px/1 var(--font-sans);height:34px;min-width:34px}
-.data-dialog button:disabled {opacity:.32;cursor:default}
-.data-dialog button:hover:enabled {background:#eae7df}
-.data-footer {flex-wrap:wrap;font-size:12px;color:var(--ink-secondary)}
-#detailRange {margin-right:auto}
-@media (max-width:440px){
-  .data-footer {gap:5px}
-  .data-dialog th,.data-dialog td {padding:10px 7px;min-width:68px}
+.source-facts:not([hidden]):not(:empty) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 16px;
+}
+.source-facts dt { color: var(--ink-sub, var(--ink-secondary)); }
+.source-facts dd { margin: 0; white-space: pre-wrap; }
+.source-facts a, .data-dialog td a {
+  color: var(--s1);
+  text-decoration: none;
+  font-weight: 500;
+}
+.source-facts a:hover, .data-dialog td a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.data-dialog {
+  --inset: clamp(20px, 4vw, 36px);
+  width: min(720px, 100vw - 32px);
+  max-width: none;
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0 var(--inset) 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  user-select: text;
+  border: 1px solid var(--hairline);
+  border-radius: 18px;
+  color: var(--ink-primary);
+  background: var(--bg-card);
+  box-shadow: 0 24px 70px -20px #152b3b38, 0 3px 12px #152b3b08;
+  font: 14px/1.55 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.data-dialog:has(th:nth-child(2):last-child) { max-width: 560px; }
+.data-dialog::backdrop {
+  background: rgba(27, 40, 48, .22);
+  backdrop-filter: blur(5px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .data-dialog[open] { animation: reveal-details .2s var(--ease-out); }
+  @keyframes reveal-details { from { opacity: 0; transform: translateY(5px); } }
+}
+.data-heading {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 30px 0 8px;
+  background: var(--bg-card);
+}
+.data-heading h2 {
+  margin: 0;
+  font-size: clamp(18px, 2.1vw, 22px);
+  font-weight: 600;
+  letter-spacing: -.015em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.data-dialog button {
+  appearance: none;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+.data-dialog button svg {
+  display: block;
+  margin: auto;
+  width: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#closeDetails { margin: -3px -9px -3px auto; }
+#closeDetails svg { width: 22px; }
+.data-dialog button:disabled { opacity: .3; cursor: default; }
+.data-dialog button:is(:hover,:focus-visible):enabled { background: var(--hairline); color: var(--ink-primary); }
+.data-dialog :focus-visible, .caption-meta:focus-visible, .board-action-btn:focus-visible, .source-name:focus-visible {
+  outline: 2px solid var(--s2);
+  outline-offset: 2px;
+}
+#detailMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 0;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+#detailMeta span + span::before {
+  content: "";
+  display: inline-block;
+  height: .9em;
+  border-left: 1px solid #1f35452e;
+  margin: 0 13px;
+  vertical-align: -.05em;
+}
+.data-scroll {
+  margin-top: 24px;
+  max-height: 48dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #1f35452e transparent;
+  border-bottom: 1px solid var(--hairline);
+}
+.data-dialog table { width: 100%; border-spacing: 0; }
+.data-dialog th, .data-dialog td {
+  text-align: left;
+  padding: 13px 12px;
+  min-width: 76px;
+  max-width: 320px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.data-dialog th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(#1f354508, #1f354508), var(--bg-card);
+  padding-block: 10px;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+.data-dialog th:first-child { border-radius: 8px 0 0 8px; }
+.data-dialog th:last-child { border-radius: 0 8px 8px 0; }
+.data-dialog th span { display: inline-block; font-weight: 400; }
+.data-dialog .series::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  background: var(--series-color);
+  border-radius: 50%;
+  vertical-align: .08em;
+}
+.data-dialog tr + tr td { border-top: 1px solid var(--hairline); }
+.data-dialog tbody tr:hover { background-color: #7d9b8410; }
+.data-dialog .numeric { text-align: right; }
+.data-dialog td.date, .data-dialog td.numeric { white-space: nowrap; }
+.data-dialog td.numeric { font-weight: 500; }
+.data-dialog .missing { color: var(--ink-muted); }
+.data-dialog td small { display: block; color: var(--ink-secondary); font-size: 12px; margin-top: 3px; }
+.is-summary td.numeric { font-size: 17px; font-weight: 600; }
+.is-summary td.numeric small { display: inline; margin-left: 4px; font-weight: 400; }
+.data-footer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 22px;
+  margin-top: 17px;
+}
+#detailNotes { column-gap: 10px; }
+.data-pages {
+  display: flex;
+  align-items: center;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+  margin-left: auto;
+}
+.data-pages button { width: 32px; margin-block: -8px; }
+#detailPrev { margin-left: 8px; }
+@media (max-width: 560px) {
+  .data-dialog { width: calc(100vw - 24px); padding-bottom: 19px; font-size: 13px; }
+  .data-heading { padding-top: 21px; }
+  #closeDetails { margin-top: -6px; }
+  #detailMeta { font-size: 12px; }
+  #detailMeta span + span::before { margin: 0 8px; }
+  .data-scroll { margin-top: 18px; }
+  .data-dialog th, .data-dialog td { padding: 11px 6px; min-width: 58px; }
+  .data-dialog table:has(th:nth-child(6)) :is(th, td) { min-width: 44px; padding-inline: 5px; }
+  .data-dialog th { white-space: nowrap; max-width: none; }
+  .data-dialog th span { font-size: 11px; }
+  .data-dialog .series::before { width: 6px; height: 6px; margin-right: 4px; }
+  .data-footer { gap: 12px; margin-top: 14px; }
+  .data-footer:has(#detailPrev:not([hidden])) { flex-wrap: wrap; }
+  #detailNotes { column-gap: 8px; }
+  #detailNotes dt { white-space: nowrap; }
+  .data-pages button { width: 38px; height: 38px; margin-block: 0; }
+  .is-summary table, .is-summary tbody { display: block; }
+  .is-summary thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .is-summary tr { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px; padding: 14px 0; }
+  .is-summary tbody tr { border-top: 1px solid var(--hairline); }
+  .is-summary tbody tr td { border: 0; padding: 0; }
+  .is-summary td:first-child { font-weight: 600; }
+  .is-summary td small { font-weight: 400; }
+  .is-summary td:nth-child(2) { grid-area: 2 / 1 / 3 / 3; color: var(--ink-secondary); font-size: 12px; }
+  .is-summary td:nth-child(2) small { display: inline; }
+  .is-summary td:nth-child(2) small::before { content: " · "; }
+}
+@media (max-width: 360px) {
+  .data-dialog th span { display: block; }
+  .data-dialog table:has(th:nth-child(6)) :is(th, td) { min-width: 32px; padding-inline: 3px; }
+}
+@media (max-height: 480px) {
+  .data-heading { position: static; padding-top: 14px; }
+  .data-scroll { max-height: 46dvh; margin-top: 12px; }
 }
 @media print {
-  .data-dialog,.data-dialog::backdrop {display:none!important}
+  .data-dialog, .data-dialog::backdrop { display: none !important; }
 }
 </style>
 </head>
@@ -1242,18 +1439,26 @@
 
   <dialog class="data-dialog" id="dataDialog" aria-labelledby="detailTitle">
   <div class="data-heading">
-    <span class="data-eyebrow">数据明细</span>
-    <button type="button" id="closeDetails" aria-label="关闭数据明细" autofocus>×</button>
+    <h2 id="detailTitle"></h2>
+    <button type="button" id="closeDetails" aria-label="关闭数据明细" autofocus>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+    </button>
   </div>
-  <h2 id="detailTitle"></h2>
   <div id="detailMeta"></div>
   <div class="data-scroll" tabindex="0" role="region" aria-label="明细表，可滚动">
     <table aria-labelledby="detailTitle"><thead></thead><tbody></tbody></table>
   </div>
   <div class="data-footer">
-    <span id="detailRange" aria-live="polite"></span>
-    <button id="detailPrev" type="button" aria-label="上一页">‹</button>
-    <button id="detailNext" type="button" aria-label="下一页">›</button>
+    <dl class="source-facts" id="detailNotes"></dl>
+    <div class="data-pages">
+      <span id="detailRange" aria-live="polite"></span>
+      <button id="detailPrev" type="button" aria-label="上一页">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>
+      </button>
+      <button id="detailNext" type="button" aria-label="下一页">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
+      </button>
+    </div>
   </div>
 </dialog>
 
@@ -1968,7 +2173,9 @@ function esc(v) {
 function sourceLinks(el, p) {
   (p.urls||[]).forEach((url,i)=>{
     const a=document.createElement('a');
-    a.href=url; a.target='_blank'; a.rel='noopener noreferrer'; a.textContent=' ['+(i+1)+']';
+    a.href=url; a.target='_blank'; a.rel='noopener noreferrer';
+    a.textContent=p.urls.length===1?' ↗':' '+(i+1)+'↗';
+    a.title=a.hostname;
     a.setAttribute('aria-label','查看来源 '+(i+1)+' · '+a.hostname);
     el.append(a);
   });
@@ -2052,8 +2259,8 @@ function itemChart(make) {
 }
 function paperTooltip() {
   return {confine:true,transitionDuration:0,backgroundColor:'rgba(252,251,248,.97)',
-    borderColor:'rgba(31,53,69,.12)',padding:[9,13],textStyle:{fontSize:12,color:ink,fontFamily:font},
-    extraCssText:'border-radius:10px;box-shadow:0 6px 22px #1f354513;pointer-events:none;'};
+    borderColor:'rgba(31,53,69,.09)',padding:[11,15],textStyle:{fontSize:12,color:ink,fontFamily:font},
+    extraCssText:'border-radius:13px;line-height:1.75;box-shadow:0 12px 32px -8px #1f354524;pointer-events:none;'};
 }
 
 // Compact chart areas used by the canvas and the sample library.
@@ -2240,19 +2447,37 @@ function downloadSvg(stage,title,background){
   downloadFile(title,'svg',new Blob([data],{type:'image/svg+xml;charset=utf-8'}));
 }
 
-// Show dataset rows in their original order, before chart transforms.
-const detailsDialog = document.getElementById('dataDialog');
+const detailsDialog=document.getElementById('dataDialog');
 
-function chartTable(chart) {
-  const {encoding:e,metric,dimensionLabel,dataset}=chart;
+// Keep provenance separate from the displayed row count (e.g. 200 orders in 8 bins).
+function sourceFacts(list,provenance,fields=[]){
+  list.replaceChildren();
+  function add(label,value){
+    const term=document.createElement('dt'), description=document.createElement('dd');
+    term.textContent=label;
+    description.textContent=value;
+    list.append(term,description);
+    return description;
+  }
+  for(const [label,value] of fields) add(label,value);
+  if(provenance){
+    sourceLinks(add('来源',provenance.source),provenance);
+    if(provenance.note) add('说明',provenance.note);
+  }
+}
+
+function chartTable(chart){
+  const {encoding:e,metric,dimensionLabel,dataset,provenance}=chart;
   const labels=new Map(), units=new Map();
   const dims=dimensionLabel?.split(/\s*\/\s*/);
   const tree=chart.type==='treemap' && e.group;
-  labels.set(e.category,(tree?dims?.[1]:dims?.[0]) || (tree?'子项':'分类'));
-  labels.set(e.group,(tree?dims?.[0]:dims?.[1]) || (tree?'上级分类':'分组'));
-  labels.set(e.label,dimensionLabel || '对象');
-  labels.set(e.start,'开始日期');
-  labels.set(e.end,'结束日期');
+  if(e.category) labels.set(e.category,(tree?dims?.[1]:dims?.[0]) || (tree?'子项':'分类'));
+  if(e.group) labels.set(e.group,(tree?dims?.[0]:dims?.[1]) || (tree?'上级分类':'分组'));
+  if(e.label) labels.set(e.label,dimensionLabel || '对象');
+  if(e.start){
+    labels.set(e.start,'开始日期');
+    labels.set(e.end,'结束日期');
+  }
   if(e.lower){
     labels.set(e.lower,'下界');
     labels.set(e.upper,'上界');
@@ -2260,29 +2485,40 @@ function chartTable(chart) {
     units.set(e.upper,e.binUnit);
   }
   const measures=e.series || (e.x?[e.x,e.y]:[]);
-  for (const s of measures){
+  for(const s of measures){
     labels.set(s.field,s.name);
     units.set(s.field,s.unit||metric.unit);
   }
+  // Use the same colors as the chart, including when columns have been reordered.
+  const colors=new Map();
+  if(e.series?.length>1){
+    for(const s of legendFor(chart)) colors.set(s.field,s.color);
+  }
+  const slices=chart.type==='donut'?legendFor(chart):null;
+  const distinctUnits=[...new Set(units.values())];
+  const commonUnit=distinctUnits.length===1?distinctUnits[0]:null;
   const columns=dataset.dimensions.map(field=>({
-    name:labels.get(field) || field, field, numeric:units.has(field),
-    suffix:units.has(field)?'（'+units.get(field)+'）':''
+    name:labels.get(field) || field, field, numeric:units.has(field), color:colors.get(field),
+    date:field===e.start || field===e.end, slices:field===e.category?slices:null,
+    unit:commonUnit?null:units.get(field)
   }));
-  return {columns,rows:dataset.source};
+  const meta=[provenance.period,metric.name+' · '+metric.aggregation];
+  if(commonUnit) meta.push('单位 '+commonUnit);
+  return {columns,rows:dataset.source,meta,provenance};
 }
 
-function showDetails(chart,model=chartTable(chart)) {
+function showDetails(chart,model=chartTable(chart)){
   const get=selector=>detailsDialog.querySelector(selector);
-  const {columns,rows}=model;
-  const meta=get('#detailMeta');
+  const {columns,rows,meta,provenance}=model;
+  const summary=chart.type==='kpi';
+  detailsDialog.classList.toggle('is-summary',summary);
   get('#detailTitle').textContent=chart.title;
-  if(chart.provenance){
-    const {metric,provenance:p}=chart;
-    meta.textContent=[metric.name,metric.aggregation,p.period,p.source,p.note].filter(Boolean).join(' · ');
-    sourceLinks(meta,p);
-  }else{
-    meta.textContent='汇总指标 · 数值按卡片显示精度列出，计算依据见来源图表。';
-  }
+  get('#detailMeta').replaceChildren(...meta.map(text=>{
+    const span=document.createElement('span');
+    span.textContent=text;
+    return span;
+  }));
+  sourceFacts(get('#detailNotes'),provenance);
   const header=get('thead');
   header.replaceChildren();
   const tr=header.insertRow();
@@ -2290,12 +2526,16 @@ function showDetails(chart,model=chartTable(chart)) {
     const th=document.createElement('th');
     th.scope='col';
     th.textContent=c.name;
-    if(c.suffix){
+    if(c.unit){
       const unit=document.createElement('span');
-      unit.textContent=c.suffix;
+      unit.textContent='（'+c.unit+'）';
       th.append(unit);
     }
     if(c.numeric) th.className='numeric';
+    if(c.color){
+      th.classList.add('series');
+      th.style.setProperty('--series-color',c.color);
+    }
     if(c.field) th.title=c.field;
     tr.append(th);
   }
@@ -2310,13 +2550,27 @@ function showDetails(chart,model=chartTable(chart)) {
       const row=body.insertRow();
       rows[i].forEach((value,j)=>{
         const cell=row.insertCell();
-        if(columns[j].numeric) cell.className='numeric';
-        cell.textContent=value??'—';
-        if(value==null) cell.title='缺失值';
+        const col=columns[j];
+        if(col.numeric) cell.className='numeric';
+        if(col.date) cell.className='date';
+        if(col.slices){
+          cell.classList.add('series');
+          cell.style.setProperty('--series-color',col.slices[i].color);
+        }
+        if(summary) cell.append(value);
+        else if(value==null){
+          cell.textContent='—';
+          cell.title='缺失值';
+          cell.classList.add('missing');
+        }else{
+          // Only group thousands. Never round a small observation to fit the column.
+          cell.textContent=typeof value==='number' && Math.abs(value)>=1000?reading(value):value;
+        }
       });
     }
     get('.data-scroll').scrollTo(0,0);
-    get('#detailRange').textContent=rows.length<=size?'共 '+end+' 行':(start+1)+'–'+end+' / '+rows.length+' 行';
+    get('#detailRange').textContent=summary?rows.length+' 项指标':
+      rows.length<=size?'共 '+end+' 行':(start+1)+'–'+end+' / '+rows.length+' 行';
     prev.hidden=next.hidden=rows.length<=size;
     prev.disabled=!start;
     next.disabled=end===rows.length;
@@ -2336,7 +2590,7 @@ detailsDialog.addEventListener('click',e=>{
 
 const canvasFrame = [
   "\u003c!DOCTYPE html\u003e\n\u003chtml lang=\"zh-CN\"\u003e\n\u003chead\u003e\n  \u003cmeta charset=\"UTF-8\" /\u003e\n  \u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" /\u003e\n  \u003ctitle\u003e2024 年销售业绩概览\u003c/title\u003e\n  ",
-  "\n\u003c/head\u003e\n\u003cbody\u003e\n  \u003c!-- Top-Left Minimalist Floating Title Pill --\u003e\n  \u003cbutton id=\"hudTitlePill\" class=\"hud-title-pill\" type=\"button\" title=\"点击适应全部画板\"\u003e\n    \u003cspan class=\"hud-gold-dot\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cspan id=\"hudTitleText\" class=\"hud-title-text\"\u003e\u003c/span\u003e\n    \u003cspan class=\"hud-title-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cspan id=\"hudTitleDate\" class=\"hud-title-date\"\u003e\u003c/span\u003e\n  \u003c/button\u003e\n\n  \u003c!-- Infinite Canvas Viewport --\u003e\n  \u003cmain id=\"canvasViewport\" class=\"canvas-viewport\" aria-label=\"无限画布报表工作台\"\u003e\n    \u003cdiv id=\"gridLayer\" class=\"canvas-grid-layer\" data-bg-mode=\"drafting\" aria-hidden=\"true\"\u003e\u003c/div\u003e\n    \u003cdiv id=\"canvasWorld\" class=\"canvas-world\"\u003e\n      \u003csvg id=\"stageMotifLayer\" class=\"stage-motif-layer\" aria-hidden=\"true\"\u003e\u003c/svg\u003e\n      \u003cdiv id=\"compositionFrameLayer\" class=\"composition-frame-layer\" aria-hidden=\"true\"\u003e\u003c/div\u003e\n      \u003cdiv id=\"a4OverlayLayer\" class=\"a4-overlay-layer\" aria-hidden=\"true\"\u003e\u003c/div\u003e\n      \u003cdiv id=\"cardsLayer\"\u003e\u003c/div\u003e\n      \u003csvg id=\"guidesLayer\" class=\"guides-layer\" aria-hidden=\"true\"\u003e\u003c/svg\u003e\n    \u003c/div\u003e\n  \u003c/main\u003e\n\n  \u003c!-- Top-Right Compact Spatial Minimap --\u003e\n  \u003caside id=\"minimapWidget\" class=\"minimap-widget\" aria-label=\"画布预览小地图\"\u003e\n    \u003cbutton id=\"btnExpandMinimap\" class=\"minimap-expand-btn\" type=\"button\" title=\"展开画布预览\"\u003e\n      \u003csvg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\u003e\u003crect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/\u003e\u003crect x=\"7\" y=\"7\" width=\"6\" height=\"6\"/\u003e\u003c/svg\u003e\n      \u003cspan\u003e画布预览\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv class=\"minimap-body\"\u003e\n      \u003cdiv class=\"minimap-header\"\u003e\n        \u003cspan class=\"minimap-title-group\"\u003e\n          \u003cspan class=\"minimap-title\"\u003e画布预览\u003c/span\u003e\n          \u003cspan id=\"minimapZoom\" class=\"minimap-zoom-badge tabular-nums\"\u003e100%\u003c/span\u003e\n        \u003c/span\u003e\n        \u003cbutton id=\"btnCollapseMinimap\" class=\"minimap-toggle-btn\" type=\"button\"\u003e收起\u003c/button\u003e\n      \u003c/div\u003e\n      \u003cdiv id=\"minimapBox\" class=\"minimap-box\" title=\"点击或拖拽快速定位画布\"\u003e\n        \u003csvg id=\"minimapSvg\" class=\"minimap-svg\" viewBox=\"0 0 152 96\"\u003e\u003c/svg\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"minimap-footer\"\u003e\n        \u003cspan id=\"minimapCoords\" class=\"tabular-nums\"\u003eX:0 Y:0\u003c/span\u003e\n        \u003cspan\u003e全景导航\u003c/span\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/aside\u003e\n\n  \u003c!-- Popover 1: Boards Navigator --\u003e\n  \u003cdiv id=\"popoverNav\" class=\"dock-popover popover-nav\" role=\"group\" aria-label=\"画板导航\"\u003e\n    \u003cdiv class=\"popover-head\"\u003e画板导航（点击平滑聚焦）\u003c/div\u003e\n    \u003cdiv id=\"navList\"\u003e\u003c/div\u003e\n  \u003c/div\u003e\n\n  \u003c!-- Popover 2: Layout \u0026 Background --\u003e\n  \u003cdiv id=\"popoverLayout\" class=\"dock-popover popover-layout\" role=\"group\" aria-label=\"排版与背景\"\u003e\n    \u003cdiv class=\"layout-status\" id=\"layoutStatus\" role=\"status\"\u003e布局自动保存在此浏览器\u003c/div\u003e\n    \u003cdiv id=\"layoutPresetHeading\" class=\"popover-head\"\u003e智能排版预设\u003c/div\u003e\n    \u003cbutton id=\"btnPresetEditorial\" class=\"popover-item\" type=\"button\"\u003e\n      \u003cspan\u003e编排网格\u003c/span\u003e\n      \u003cspan class=\"popover-item-meta\"\u003e1080px 对齐\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cbutton id=\"btnPresetGallery\" class=\"popover-item\" type=\"button\"\u003e\n      \u003cspan\u003e横向画廊\u003c/span\u003e\n      \u003cspan class=\"popover-item-meta\"\u003e单行陈列\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv class=\"popover-divider\"\u003e\u003c/div\u003e\n    \u003cbutton id=\"btnToggleA4Guides\" class=\"popover-item\" type=\"button\" role=\"switch\" aria-checked=\"false\"\u003e\n      \u003cspan\u003eA4 分页参考线\u003c/span\u003e\n      \u003cspan id=\"switchA4Guides\" class=\"switch-pill\"\u003e\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv class=\"popover-divider\"\u003e\u003c/div\u003e\n    \u003cdiv class=\"popover-head\"\u003e画布背景纹理\u003c/div\u003e\n    \u003cdiv class=\"seg-control seg-3\" role=\"group\" aria-label=\"画布背景纹理\"\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn is-selected\" data-bg-mode=\"drafting\"\u003e制图网格\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-bg-mode=\"dots\"\u003e精致点阵\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-bg-mode=\"paper\"\u003e极简纸面\u003c/button\u003e\n    \u003c/div\u003e\n    \u003cdiv class=\"popover-divider\"\u003e\u003c/div\u003e\n    \u003cbutton id=\"btnSaveBoard\" class=\"popover-item\" type=\"button\"\u003e\u003cspan\u003e下载带布局的看板\u003c/span\u003e\u003cspan class=\"popover-item-meta\"\u003eHTML ↓\u003c/span\u003e\u003c/button\u003e\n    \u003cbutton id=\"btnResetLayout\" class=\"popover-item\" type=\"button\"\u003e恢复默认布局\u003c/button\u003e\n  \u003c/div\u003e\n\n  \u003c!-- Popover 3: Export A4 --\u003e\n  \u003cdiv id=\"popoverExport\" class=\"dock-popover popover-export\" role=\"dialog\" aria-label=\"导出 A4 设置\"\u003e\n    \u003cdiv class=\"export-label\"\u003e排版模式\u003c/div\u003e\n    \u003cdiv class=\"seg-control seg-2\" role=\"group\" aria-label=\"导出排版模式\"\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn is-selected\" data-export-mode=\"exact\"\u003e还原当前自定义排版\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-export-mode=\"flow\"\u003e按当前空间顺序流式\u003c/button\u003e\n    \u003c/div\u003e\n    \u003cp class=\"export-hint\"\u003e保留排版可能拆分画板。流式打印保持单图完整，并尽量保留同排双图。\u003c/p\u003e\n    \u003cdiv class=\"export-label\"\u003e纸张方向\u003c/div\u003e\n    \u003cdiv class=\"seg-control seg-2\" role=\"group\" aria-label=\"纸张方向\"\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn is-selected\" data-export-orient=\"portrait\"\u003e竖版 A4\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-export-orient=\"landscape\"\u003e横版 A4\u003c/button\u003e\n    \u003c/div\u003e\n    \u003cbutton id=\"btnRunPrint\" class=\"export-submit-btn\" type=\"button\"\u003e打印 / 导出 PDF\u003c/button\u003e\n  \u003c/div\u003e\n\n  \u003c!-- Bottom-Center macOS Frosted Glass Dock --\u003e\n  \u003cnav class=\"floating-dock\" aria-label=\"画布控制栏\"\u003e\n    \u003cbutton id=\"btnDockNav\" class=\"dock-btn\" type=\"button\"\u003e画板 ▾\u003c/button\u003e\n    \u003cspan class=\"dock-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cbutton id=\"btnZoomOut\" class=\"dock-btn dock-btn-icon\" type=\"button\" title=\"缩小\"\u003e−\u003c/button\u003e\n    \u003cbutton id=\"btnZoomFit\" class=\"dock-btn dock-btn-zoom\" type=\"button\" title=\"点击适应全部画板 (快捷键 0)\"\u003e100%\u003c/button\u003e\n    \u003cbutton id=\"btnZoomIn\" class=\"dock-btn dock-btn-icon\" type=\"button\" title=\"放大\"\u003e+\u003c/button\u003e\n    \u003cspan class=\"dock-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cbutton id=\"btnLayoutLock\" class=\"dock-btn layout-lock\" type=\"button\" aria-label=\"锁定排版\"\n            aria-pressed=\"false\" title=\"锁定排版，拖动画板时只平移画布\"\u003e\n      \u003csvg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\"\n           stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"\u003e\n        \u003crect x=\"4.5\" y=\"10\" width=\"15\" height=\"11\" rx=\"2.5\"/\u003e\n        \u003cpath class=\"shackle-open\" d=\"M7.5 10V7a4.5 4.5 0 0 1 9-1\"/\u003e\n        \u003cpath class=\"shackle-closed\" d=\"M7.5 10V7a4.5 4.5 0 0 1 9 0v3\"/\u003e\n        \u003cpath d=\"M12 14.5v2\"/\u003e\n      \u003c/svg\u003e\n      \u003cspan\u003e锁定\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cbutton id=\"btnDockLayout\" class=\"dock-btn\" type=\"button\"\u003e排版 ▾\u003c/button\u003e\n    \u003cbutton id=\"btnDockExport\" class=\"dock-btn dock-btn-primary\" type=\"button\"\u003e导出 A4 ▾\u003c/button\u003e\n  \u003c/nav\u003e\n\n  \u003cdiv id=\"layoutWarning\" role=\"status\" hidden\u003e\u003c/div\u003e\n\n  \u003c!-- Dedicated Print Container --\u003e\n  \u003cdiv id=\"printSheetRoot\" class=\"print-sheet-root\"\u003e\u003c/div\u003e\n\n  \u003cdialog class=\"data-dialog\" id=\"dataDialog\" aria-labelledby=\"detailTitle\"\u003e\n  \u003cdiv class=\"data-heading\"\u003e\n    \u003cspan class=\"data-eyebrow\"\u003e数据明细\u003c/span\u003e\n    \u003cbutton type=\"button\" id=\"closeDetails\" aria-label=\"关闭数据明细\" autofocus\u003e×\u003c/button\u003e\n  \u003c/div\u003e\n  \u003ch2 id=\"detailTitle\"\u003e\u003c/h2\u003e\n  \u003cdiv id=\"detailMeta\"\u003e\u003c/div\u003e\n  \u003cdiv class=\"data-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"明细表，可滚动\"\u003e\n    \u003ctable aria-labelledby=\"detailTitle\"\u003e\u003cthead\u003e\u003c/thead\u003e\u003ctbody\u003e\u003c/tbody\u003e\u003c/table\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"data-footer\"\u003e\n    \u003cspan id=\"detailRange\" aria-live=\"polite\"\u003e\u003c/span\u003e\n    \u003cbutton id=\"detailPrev\" type=\"button\" aria-label=\"上一页\"\u003e‹\u003c/button\u003e\n    \u003cbutton id=\"detailNext\" type=\"button\" aria-label=\"下一页\"\u003e›\u003c/button\u003e\n  \u003c/div\u003e\n\u003c/dialog\u003e\n\n  ",
+  "\n\u003c/head\u003e\n\u003cbody\u003e\n  \u003c!-- Top-Left Minimalist Floating Title Pill --\u003e\n  \u003cbutton id=\"hudTitlePill\" class=\"hud-title-pill\" type=\"button\" title=\"点击适应全部画板\"\u003e\n    \u003cspan class=\"hud-gold-dot\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cspan id=\"hudTitleText\" class=\"hud-title-text\"\u003e\u003c/span\u003e\n    \u003cspan class=\"hud-title-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cspan id=\"hudTitleDate\" class=\"hud-title-date\"\u003e\u003c/span\u003e\n  \u003c/button\u003e\n\n  \u003c!-- Infinite Canvas Viewport --\u003e\n  \u003cmain id=\"canvasViewport\" class=\"canvas-viewport\" aria-label=\"无限画布报表工作台\"\u003e\n    \u003cdiv id=\"gridLayer\" class=\"canvas-grid-layer\" data-bg-mode=\"drafting\" aria-hidden=\"true\"\u003e\u003c/div\u003e\n    \u003cdiv id=\"canvasWorld\" class=\"canvas-world\"\u003e\n      \u003csvg id=\"stageMotifLayer\" class=\"stage-motif-layer\" aria-hidden=\"true\"\u003e\u003c/svg\u003e\n      \u003cdiv id=\"compositionFrameLayer\" class=\"composition-frame-layer\" aria-hidden=\"true\"\u003e\u003c/div\u003e\n      \u003cdiv id=\"a4OverlayLayer\" class=\"a4-overlay-layer\" aria-hidden=\"true\"\u003e\u003c/div\u003e\n      \u003cdiv id=\"cardsLayer\"\u003e\u003c/div\u003e\n      \u003csvg id=\"guidesLayer\" class=\"guides-layer\" aria-hidden=\"true\"\u003e\u003c/svg\u003e\n    \u003c/div\u003e\n  \u003c/main\u003e\n\n  \u003c!-- Top-Right Compact Spatial Minimap --\u003e\n  \u003caside id=\"minimapWidget\" class=\"minimap-widget\" aria-label=\"画布预览小地图\"\u003e\n    \u003cbutton id=\"btnExpandMinimap\" class=\"minimap-expand-btn\" type=\"button\" title=\"展开画布预览\"\u003e\n      \u003csvg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\u003e\u003crect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/\u003e\u003crect x=\"7\" y=\"7\" width=\"6\" height=\"6\"/\u003e\u003c/svg\u003e\n      \u003cspan\u003e画布预览\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv class=\"minimap-body\"\u003e\n      \u003cdiv class=\"minimap-header\"\u003e\n        \u003cspan class=\"minimap-title-group\"\u003e\n          \u003cspan class=\"minimap-title\"\u003e画布预览\u003c/span\u003e\n          \u003cspan id=\"minimapZoom\" class=\"minimap-zoom-badge tabular-nums\"\u003e100%\u003c/span\u003e\n        \u003c/span\u003e\n        \u003cbutton id=\"btnCollapseMinimap\" class=\"minimap-toggle-btn\" type=\"button\"\u003e收起\u003c/button\u003e\n      \u003c/div\u003e\n      \u003cdiv id=\"minimapBox\" class=\"minimap-box\" title=\"点击或拖拽快速定位画布\"\u003e\n        \u003csvg id=\"minimapSvg\" class=\"minimap-svg\" viewBox=\"0 0 152 96\"\u003e\u003c/svg\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"minimap-footer\"\u003e\n        \u003cspan id=\"minimapCoords\" class=\"tabular-nums\"\u003eX:0 Y:0\u003c/span\u003e\n        \u003cspan\u003e全景导航\u003c/span\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/aside\u003e\n\n  \u003c!-- Popover 1: Boards Navigator --\u003e\n  \u003cdiv id=\"popoverNav\" class=\"dock-popover popover-nav\" role=\"group\" aria-label=\"画板导航\"\u003e\n    \u003cdiv class=\"popover-head\"\u003e画板导航（点击平滑聚焦）\u003c/div\u003e\n    \u003cdiv id=\"navList\"\u003e\u003c/div\u003e\n  \u003c/div\u003e\n\n  \u003c!-- Popover 2: Layout \u0026 Background --\u003e\n  \u003cdiv id=\"popoverLayout\" class=\"dock-popover popover-layout\" role=\"group\" aria-label=\"排版与背景\"\u003e\n    \u003cdiv class=\"layout-status\" id=\"layoutStatus\" role=\"status\"\u003e布局自动保存在此浏览器\u003c/div\u003e\n    \u003cdiv id=\"layoutPresetHeading\" class=\"popover-head\"\u003e智能排版预设\u003c/div\u003e\n    \u003cbutton id=\"btnPresetEditorial\" class=\"popover-item\" type=\"button\"\u003e\n      \u003cspan\u003e编排网格\u003c/span\u003e\n      \u003cspan class=\"popover-item-meta\"\u003e1080px 对齐\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cbutton id=\"btnPresetGallery\" class=\"popover-item\" type=\"button\"\u003e\n      \u003cspan\u003e横向画廊\u003c/span\u003e\n      \u003cspan class=\"popover-item-meta\"\u003e单行陈列\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv class=\"popover-divider\"\u003e\u003c/div\u003e\n    \u003cbutton id=\"btnToggleA4Guides\" class=\"popover-item\" type=\"button\" role=\"switch\" aria-checked=\"false\"\u003e\n      \u003cspan\u003eA4 分页参考线\u003c/span\u003e\n      \u003cspan id=\"switchA4Guides\" class=\"switch-pill\"\u003e\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv class=\"popover-divider\"\u003e\u003c/div\u003e\n    \u003cdiv class=\"popover-head\"\u003e画布背景纹理\u003c/div\u003e\n    \u003cdiv class=\"seg-control seg-3\" role=\"group\" aria-label=\"画布背景纹理\"\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn is-selected\" data-bg-mode=\"drafting\"\u003e制图网格\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-bg-mode=\"dots\"\u003e精致点阵\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-bg-mode=\"paper\"\u003e极简纸面\u003c/button\u003e\n    \u003c/div\u003e\n    \u003cdiv class=\"popover-divider\"\u003e\u003c/div\u003e\n    \u003cbutton id=\"btnSaveBoard\" class=\"popover-item\" type=\"button\"\u003e\u003cspan\u003e下载带布局的看板\u003c/span\u003e\u003cspan class=\"popover-item-meta\"\u003eHTML ↓\u003c/span\u003e\u003c/button\u003e\n    \u003cbutton id=\"btnResetLayout\" class=\"popover-item\" type=\"button\"\u003e恢复默认布局\u003c/button\u003e\n  \u003c/div\u003e\n\n  \u003c!-- Popover 3: Export A4 --\u003e\n  \u003cdiv id=\"popoverExport\" class=\"dock-popover popover-export\" role=\"dialog\" aria-label=\"导出 A4 设置\"\u003e\n    \u003cdiv class=\"export-label\"\u003e排版模式\u003c/div\u003e\n    \u003cdiv class=\"seg-control seg-2\" role=\"group\" aria-label=\"导出排版模式\"\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn is-selected\" data-export-mode=\"exact\"\u003e还原当前自定义排版\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-export-mode=\"flow\"\u003e按当前空间顺序流式\u003c/button\u003e\n    \u003c/div\u003e\n    \u003cp class=\"export-hint\"\u003e保留排版可能拆分画板。流式打印保持单图完整，并尽量保留同排双图。\u003c/p\u003e\n    \u003cdiv class=\"export-label\"\u003e纸张方向\u003c/div\u003e\n    \u003cdiv class=\"seg-control seg-2\" role=\"group\" aria-label=\"纸张方向\"\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn is-selected\" data-export-orient=\"portrait\"\u003e竖版 A4\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-export-orient=\"landscape\"\u003e横版 A4\u003c/button\u003e\n    \u003c/div\u003e\n    \u003cbutton id=\"btnRunPrint\" class=\"export-submit-btn\" type=\"button\"\u003e打印 / 导出 PDF\u003c/button\u003e\n  \u003c/div\u003e\n\n  \u003c!-- Bottom-Center macOS Frosted Glass Dock --\u003e\n  \u003cnav class=\"floating-dock\" aria-label=\"画布控制栏\"\u003e\n    \u003cbutton id=\"btnDockNav\" class=\"dock-btn\" type=\"button\"\u003e画板 ▾\u003c/button\u003e\n    \u003cspan class=\"dock-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cbutton id=\"btnZoomOut\" class=\"dock-btn dock-btn-icon\" type=\"button\" title=\"缩小\"\u003e−\u003c/button\u003e\n    \u003cbutton id=\"btnZoomFit\" class=\"dock-btn dock-btn-zoom\" type=\"button\" title=\"点击适应全部画板 (快捷键 0)\"\u003e100%\u003c/button\u003e\n    \u003cbutton id=\"btnZoomIn\" class=\"dock-btn dock-btn-icon\" type=\"button\" title=\"放大\"\u003e+\u003c/button\u003e\n    \u003cspan class=\"dock-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cbutton id=\"btnLayoutLock\" class=\"dock-btn layout-lock\" type=\"button\" aria-label=\"锁定排版\"\n            aria-pressed=\"false\" title=\"锁定排版，拖动画板时只平移画布\"\u003e\n      \u003csvg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\"\n           stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"\u003e\n        \u003crect x=\"4.5\" y=\"10\" width=\"15\" height=\"11\" rx=\"2.5\"/\u003e\n        \u003cpath class=\"shackle-open\" d=\"M7.5 10V7a4.5 4.5 0 0 1 9-1\"/\u003e\n        \u003cpath class=\"shackle-closed\" d=\"M7.5 10V7a4.5 4.5 0 0 1 9 0v3\"/\u003e\n        \u003cpath d=\"M12 14.5v2\"/\u003e\n      \u003c/svg\u003e\n      \u003cspan\u003e锁定\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cbutton id=\"btnDockLayout\" class=\"dock-btn\" type=\"button\"\u003e排版 ▾\u003c/button\u003e\n    \u003cbutton id=\"btnDockExport\" class=\"dock-btn dock-btn-primary\" type=\"button\"\u003e导出 A4 ▾\u003c/button\u003e\n  \u003c/nav\u003e\n\n  \u003cdiv id=\"layoutWarning\" role=\"status\" hidden\u003e\u003c/div\u003e\n\n  \u003c!-- Dedicated Print Container --\u003e\n  \u003cdiv id=\"printSheetRoot\" class=\"print-sheet-root\"\u003e\u003c/div\u003e\n\n  \u003cdialog class=\"data-dialog\" id=\"dataDialog\" aria-labelledby=\"detailTitle\"\u003e\n  \u003cdiv class=\"data-heading\"\u003e\n    \u003ch2 id=\"detailTitle\"\u003e\u003c/h2\u003e\n    \u003cbutton type=\"button\" id=\"closeDetails\" aria-label=\"关闭数据明细\" autofocus\u003e\n      \u003csvg viewBox=\"0 0 20 20\" aria-hidden=\"true\"\u003e\u003cpath d=\"m5 5 10 10M15 5 5 15\"/\u003e\u003c/svg\u003e\n    \u003c/button\u003e\n  \u003c/div\u003e\n  \u003cdiv id=\"detailMeta\"\u003e\u003c/div\u003e\n  \u003cdiv class=\"data-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"明细表，可滚动\"\u003e\n    \u003ctable aria-labelledby=\"detailTitle\"\u003e\u003cthead\u003e\u003c/thead\u003e\u003ctbody\u003e\u003c/tbody\u003e\u003c/table\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"data-footer\"\u003e\n    \u003cdl class=\"source-facts\" id=\"detailNotes\"\u003e\u003c/dl\u003e\n    \u003cdiv class=\"data-pages\"\u003e\n      \u003cspan id=\"detailRange\" aria-live=\"polite\"\u003e\u003c/span\u003e\n      \u003cbutton id=\"detailPrev\" type=\"button\" aria-label=\"上一页\"\u003e\n        \u003csvg viewBox=\"0 0 20 20\" aria-hidden=\"true\"\u003e\u003cpath d=\"m12 5-5 5 5 5\"/\u003e\u003c/svg\u003e\n      \u003c/button\u003e\n      \u003cbutton id=\"detailNext\" type=\"button\" aria-label=\"下一页\"\u003e\n        \u003csvg viewBox=\"0 0 20 20\" aria-hidden=\"true\"\u003e\u003cpath d=\"m8 5 5 5-5 5\"/\u003e\u003c/svg\u003e\n      \u003c/button\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n\u003c/dialog\u003e\n\n  ",
   "\n\u003c/body\u003e\n\u003c/html\u003e\n"
 ];
 // Preferences are independent of the business JSON. Share only the original
@@ -3031,18 +3285,40 @@ function trackPointer(start, move, finish=()=>{}) {
 
 function kpiTable(board){
   const operations={sum:'合计',max:'最大值',min:'最小值',mean:'平均值',count:'观测数'};
-  const columns=['指标','显示值','单位','计算方式','来源图表','统计期','数据来源','备注']
-    .map((name,i)=>({name,numeric:i===1}));
-  const rows=board.metrics.map(m=>{
-    const c=report.charts.find(c=>c.id===m.chart);
-    const enc=c.encoding;
-    const label=field=>(enc.series || [enc.x,enc.y]).find(x=>x.field===field).name;
+  const columns=[{name:'指标'},{name:'来源图表与计算方式'},{name:'数值',numeric:true}];
+  const sources=board.metrics.map(m=>report.charts.find(c=>c.id===m.chart));
+  const first=sources[0].provenance;
+  const samePeriod=sources.every(c=>c.provenance.period===first.period);
+  const sameSource=sources.every(({provenance:p})=>p.source===first.source &&
+    JSON.stringify(p.urls)===JSON.stringify(first.urls));
+  function cell(text,secondary){
+    const part=document.createDocumentFragment();
+    part.append(text);
+    if(secondary){
+      const small=document.createElement('small');
+      small.textContent=secondary;
+      part.append(small);
+    }
+    return part;
+  }
+  const rows=board.metrics.map((m,i)=>{
+    const {title,encoding:e,provenance:p}=sources[i];
+    const label=field=>(e.series || [e.x,e.y]).find(x=>x.field===field).name;
     const calc=m.op==='ratio'
       ? label(m.field)+'合计 ÷ '+label(m.denominator)+'合计 × 100'
       : label(m.field)+' · '+operations[m.op];
-    return [m.label,m.value.replace(/,/g,''),m.unit,calc,c.title,c.provenance.period,c.provenance.source,m.meta??''];
+    const basis=cell(title,calc);
+    if(!sameSource){
+      const source=document.createElement('small');
+      source.textContent=p.source;
+      sourceLinks(source,p);
+      basis.append(source);
+    }
+    const note=[!samePeriod && p.period,m.meta].filter(Boolean).join(' · ');
+    return [cell(m.label,note),basis,cell(m.value,m.unit)];
   });
-  return {columns,rows};
+  return {columns,rows,meta:samePeriod?[first.period]:[],
+    provenance:sameSource?{source:first.source,urls:first.urls}:null};
 }
 
 function createBoardElement(board) {
@@ -3071,11 +3347,12 @@ function createBoardElement(board) {
   detailsBtn.title='查看数据明细';
   detailsBtn.setAttribute('aria-label',board.title+' · 数据明细');
   detailsBtn.setAttribute('aria-haspopup','dialog');
-  detailsBtn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/></svg>';
-  detailsBtn.onclick=()=>{
+  detailsBtn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/></svg>';
+  function openDetails(){
     closeAllPopovers();
     showDetails(board,board.type==='kpi'?kpiTable(board):undefined);
-  };
+  }
+  detailsBtn.onclick=openDetails;
   const actions=document.createElement('div');
   actions.className='board-actions';
   actions.append(detailsBtn,focusBtn);
@@ -3170,10 +3447,13 @@ function createBoardElement(board) {
     footer.className = 'board-footer';
     footer.innerHTML = `
       <span class="board-insight">${esc(board.insight.summary)}</span>
-      <span class="board-source"><span class="source-name">${esc(board.provenance.source)}</span></span>
+      <span class="board-source"><button type="button" class="source-name" aria-haspopup="dialog">${esc(board.provenance.source)}</button></span>
     `;
     const src=footer.querySelector('.board-source');
-    src.title=[board.provenance.source,board.provenance.period,board.provenance.note].filter(Boolean).join(' · ');
+    const sourceButton=src.querySelector('.source-name');
+    sourceButton.title='查看来源与数据明细';
+    sourceButton.setAttribute('aria-label',sourceButton.title+' · '+board.provenance.source);
+    sourceButton.onclick=openDetails;
     sourceLinks(src,board.provenance);
     el.appendChild(footer);
   }
