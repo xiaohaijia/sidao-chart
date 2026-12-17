@@ -20,6 +20,10 @@ python3 -B tests/test_contract.py
 node tests/offline.cjs
 ```
 
+新增图表或更改图形样式时，先重建样例库，再运行 `node tests/preview.cjs --readme`。该命令会用 Chromium 离线截取全部单图的极简模式，更新 `docs/images/charts/<type>.jpg`。在 [README 图表库](../README.md#图表库) 的表格中为每个图表包保留一张截图、一个业务问题和规范链接。移除或改名时同步清理旧截图。最后运行协议测试和浏览器测试。
+
 只读检查使用 `--check`，跳过第一行。`gallery/` 只保留每个图表包的同名单图、`canvas.html`、`index.html` 和看板数据 `canvas.json`。检查发现多余 HTML 会列出文件名，保留原文件。删除或重命名图表包时，同步核对样例、入口和选型表。
 
 除正常样例外，验证未报、实测零、数字精度、窄屏交互和打印。新增类型要给浏览器测试补充可复核的读数和适用交互，不能只检查有无 SVG。
+
+新增编码角色时，检查[明细字段映射](../assets/shared/details.js)是否能按列键正确生成表头及单位。扩展看板显示设置时，在[布局模块](../assets/shared/layout.js)区分临时状态和持久化设置。用[布局与明细回归](../tests/layout-details.cjs)验证断网副本、禁用存储及明细分页。

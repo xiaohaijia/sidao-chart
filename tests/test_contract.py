@@ -244,6 +244,10 @@ class Contract(unittest.TestCase):
             with self.subTest(name=name):
                 links = re.findall(r'charts/([^/\s]+)/SPEC\.md', (ROOT/name).read_text(encoding='utf-8'))
                 self.assertEqual(set(links), folders)
+        readme = (ROOT/'README.md').read_text(encoding='utf-8')
+        previews = re.findall(r'!\[[^\]\n]+\]\(docs/images/charts/([\w-]+)\.jpg\)', readme)
+        self.assertCountEqual(previews, folders, '每个图表包在 README 中应有一张截图')
+        self.assertEqual({p.stem for p in (ROOT/'docs/images/charts').glob('*.jpg')}, folders)
         library = load(ROOT/'gallery/index.html')
         self.assertCountEqual([c['type'] for c in library['charts']], folders)
         for chart in library['charts']:

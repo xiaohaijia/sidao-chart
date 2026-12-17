@@ -56,12 +56,14 @@
       <span class="kbd-hint">M</span>
     </button>
     <span class="dock-sep" aria-hidden="true"></span>
+    <button id="btnDetails" class="dock-btn" type="button" aria-haspopup="dialog" title="查看数据明细">数据明细</button>
     <button id="btnExportSvg" class="dock-btn" type="button" title="下载独立矢量 SVG 文件">导出 SVG</button>
     <button id="btnExportA4" aria-controls="exportPopover" aria-expanded="false" class="dock-btn" type="button" title="打印或导出单页 A4 PDF">导出 A4 ▾</button>
   </nav>
 
   <div id="chartTooltip" class="chart-tooltip" role="tooltip"></div>
 
+  @@details@@
   @@scripts@@
 </body>
 </html>

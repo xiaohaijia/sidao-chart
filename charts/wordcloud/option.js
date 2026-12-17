@@ -1,7 +1,7 @@
 // Layout in measured text boxes, then draw as ECharts SVG text. No raster plugin.
 packages.set('wordcloud',itemChart(({labels,values,w,h,amount})=>{
   const measure=document.createElement('canvas').getContext('2d');
-  const order=values.map((v,i)=>i).sort((a,b)=>values[b]-values[a]);
+  const order=[...values.keys()].sort((a,b)=>values[b]-values[a]);
   const boxes=[], peak=values[order[0]];
   for(let scale=Math.min(w*.16,h*.19);boxes.length<labels.length && scale>=5;scale*=.88){
     boxes.length=0;

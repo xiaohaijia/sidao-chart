@@ -1,52 +1,90 @@
 # 思岛图表 · Sidao Chart
 
-**把一份表格或几行数字，做成一个能离线打开的交互式 HTML 报表。**
+**把 Excel、CSV、JSON 或一段带数字的文字，做成能离线打开的交互式 HTML 报表。**
 
-思岛图表是一个基于 Apache ECharts 的可视化技能，适用于支持 Agent Skills 和本地脚本的工具。你告诉 Agent 想看什么，选好页面形式，它会核对数据、选择图表，再用统一的配色和版式生成报表。下次月报换一批数据，就能沿用同一套风格，无需手写图表配置。
+思岛图表是基于 Apache ECharts 的 Agent Skill。告诉 Agent 你想回答的问题，选择单图或看板，它会核对数据、选择图表，按统一的配色和版式出图。比如只给今年销售额却要求计算同比，它会先指出缺少去年同期数据。
 
-| 单图表页面 · 汇报一个重点 | 无限画布看板 · 从多个角度复盘 |
+[浏览 21 种图表](#图表库) · [安装](#安装) · [试用示例](#试用示例) · [查看与分享](#查看与分享)
+
+| 单图表页面 · 讲清一个重点 | 无限画布看板 · 对照多个指标 |
 | :---: | :---: |
-| ![单图展示三款产品在四个季度的销售额对比](docs/images/single.png) | ![画布并排展示销售指标、季度对比、产品占比、趋势与增速](docs/images/canvas.png) |
-| 哪款产品在哪个季度卖得最好？ | 全年卖了多少？各产品占多少？增长集中在哪个季度？ |
+| ![单图对比三款产品的季度销售额](docs/images/single.png) | ![销售看板展示全年指标、季度对比、产品占比、走势与增速](docs/images/canvas.png) |
 
-**先看效果，无需安装。** [下载仓库 ZIP](https://github.com/xiaohaijia/sidao-chart/archive/refs/heads/main.zip) 并解压，双击 `gallery/index.html` 浏览 21 种图表，或打开 `gallery/canvas.html` 体验看板。上面两张截图来自同一组销售演示数据。
-
-## 它能帮你做什么
-
-- **从问题选图。** 例如，按地区做销售排名用横向条形图，比较各季度渠道份额用百分比堆叠柱状图，安排项目周期用甘特图。每种图都有独立的数据要求，详见[选型表](references/chart-selection.md)。
-- **在出图前发现数据缺口。** 缺报会和零值分开处理。例如只给了今年的销售额，却要求计算同比，Agent 会指出还缺去年同期数据。只有明确要求演示时才使用模拟数据，并在报表中标注。
-- **把报表直接发给同事。** 图表、样式和展示数据都在一个 HTML 文件里。收件人用浏览器就能查看、交互、导出 SVG 或打印 A4，无需安装 Agent、Python 或部署服务器。
-
-## V1.3 重点改进
-
-- **先核实口径。** 整体率按原始分子、分母分别汇总。直接累加百分比或千分比时会提示改用原始数量。提供独立合计、关键分类值或缺失数时，可在生成前比对并指出差额。数据范围、来源和结论仍需逐项核实。
-- **先看重点。** 看板可以指定打开时聚焦的主图，窄屏聚焦时可滚动查看密集内容。A4 流式打印尽量保留同排双图。
-- **试用提示词**　“做一张无限画布看板。甲组报名 100 人、到课 40 人，乙组报名 20 人、到课 18 人。两组互斥且口径相同，签到总表有 58 人。打开先看两组对比，另列整体到课率。”
-
-维护已有 JSON 时请注意，汇总 KPI 的 sum、mean 和 ratio 现在要求显式确认来源字段的可加性，见[数据协议](references/data-contract.md)。其他字段及 21 个图表包仍按各自规范使用。
+**只看效果无需安装。** [下载仓库 ZIP](https://github.com/xiaohaijia/sidao-chart/archive/refs/heads/main.zip) 并解压，用浏览器打开 `gallery/index.html` 试用全部图表，或打开 `gallery/canvas.html` 体验销售看板。
 
 ## 图表库
 
-21 种图表均可独立生成，也可放到无限画布。下表链接指向包内规范和示例，在本地打开 `gallery/index.html` 可以按类别筛选和预览。
+以下是 21 种图表的极简模式截图，使用演示数据。点击图片可放大，点击图表名称可查看适用场景、数据要求和示例。每种图都能单独展示，也能组合成看板。
 
-| 分析目的 | 图表 |
-| --- | --- |
-| 比较与排名 | [柱状图](charts/bar/SPEC.md)、[横向条形图](charts/horizontal-bar/SPEC.md)、[分组柱状图](charts/grouped-bar/SPEC.md) |
-| 构成与层次 | [堆叠柱状图](charts/stacked-bar/SPEC.md)、[百分比堆叠柱状图](charts/percent-stacked-bar/SPEC.md)、[环形图](charts/donut/SPEC.md)、[矩形树图](charts/treemap/SPEC.md) |
-| 走势与变化 | [折线图](charts/line/SPEC.md)、[面积图](charts/area/SPEC.md)、[柱线组合图](charts/combo/SPEC.md)、[瀑布图](charts/waterfall/SPEC.md) |
-| 关系与分布 | [散点图](charts/scatter/SPEC.md)、[热力图](charts/heatmap/SPEC.md)、[直方图](charts/histogram/SPEC.md)、[箱线图](charts/boxplot/SPEC.md) |
-| 转化与目标 | [漏斗图](charts/funnel/SPEC.md)、[关键指标卡](charts/kpi-card/SPEC.md)、[仪表盘图](charts/gauge/SPEC.md)、[子弹图](charts/bullet/SPEC.md) |
-| 排期与文本 | [甘特图](charts/gantt/SPEC.md)、[词云](charts/wordcloud/SPEC.md) |
+### 比较与排名
 
-- 关键指标卡可以单独展示最新值与走势。看板也能从其他图表汇总多个指标。
-- 甘特图按日历天展示，矩形树图支持一层或两层。词云需要可核实的词权重。
-- 直方图和箱线图可以从原始明细计算，只有均值或总数时无法还原分布。
+| [柱状图](charts/bar/SPEC.md) | [横向条形图](charts/horizontal-bar/SPEC.md) | [分组柱状图](charts/grouped-bar/SPEC.md) |
+| :---: | :---: | :---: |
+| [![柱状图示例，三款产品四个季度的销售额对比](docs/images/charts/bar.jpg)](docs/images/charts/bar.jpg) | [![横向条形图示例，各地区实收销售额从高到低排列](docs/images/charts/horizontal-bar.jpg)](docs/images/charts/horizontal-bar.jpg) | [![分组柱状图示例，每个季度新老客户的订单量并排比较](docs/images/charts/grouped-bar.jpg)](docs/images/charts/grouped-bar.jpg) |
+| 各季度哪款产品卖得最好？ | 哪个区域的销售额最高？ | 新老客户的订单量相差多少？ |
 
-## 选择你的 Agent
+### 趋势与增速
 
-先确认当前会话能加载本地技能、读取项目文件、运行 Python 3.9 或更高版本，并将 HTML 写入工作区。只看成品不需要安装。查询公开数据还需要联网或可核实的来源文件。
+| [折线图](charts/line/SPEC.md) | [面积图](charts/area/SPEC.md) | [柱线组合图](charts/combo/SPEC.md) |
+| :---: | :---: | :---: |
+| [![折线图示例，三款产品的季度销售趋势](docs/images/charts/line.jpg)](docs/images/charts/line.jpg) | [![面积图示例，月度访问量的起伏与规模](docs/images/charts/area.jpg)](docs/images/charts/area.jpg) | [![柱线组合图示例，季度销售额和环比增速的双轴对照](docs/images/charts/combo.jpg)](docs/images/charts/combo.jpg) |
+| 哪些产品的销售额逐季增长？ | 全年访问量在哪个月达到峰值？ | 销售额上涨时，增速也在加快吗？ |
 
-**日常使用可以直接说「请用思岛图表（sidao-chart）把这份表做成报表」。** 如果工具没有自动匹配，再用下表的方式指定技能。表中列出的是本地工具的安装父目录，个人和项目范围选一个即可。点击工具名称可查看官方说明。
+### 总量与占比
+
+| [堆叠柱状图](charts/stacked-bar/SPEC.md) | [百分比堆叠柱状图](charts/percent-stacked-bar/SPEC.md) | [环形图](charts/donut/SPEC.md) |
+| :---: | :---: | :---: |
+| [![堆叠柱状图示例，各季度的销售总额按渠道堆叠](docs/images/charts/stacked-bar.jpg)](docs/images/charts/stacked-bar.jpg) | [![百分比堆叠柱状图示例，以每季度销售额为分母比较渠道份额](docs/images/charts/percent-stacked-bar.jpg)](docs/images/charts/percent-stacked-bar.jpg) | [![环形图示例，三款产品的全年销售占比和销售总额](docs/images/charts/donut.jpg)](docs/images/charts/donut.jpg) |
+| 各渠道分别贡献了多少销售额？ | 官网销售占比如何变化？ | 各产品占全年销售额的几成？ |
+
+### 层次与变化
+
+| [矩形树图](charts/treemap/SPEC.md) | [瀑布图](charts/waterfall/SPEC.md) | [漏斗图](charts/funnel/SPEC.md) |
+| :---: | :---: | :---: |
+| [![矩形树图示例，品类和商品两层销售构成](docs/images/charts/treemap.jpg)](docs/images/charts/treemap.jpg) | [![瀑布图示例，上年利润经各项增减得到本年利润](docs/images/charts/waterfall.jpg)](docs/images/charts/waterfall.jpg) | [![漏斗图示例，从新客访问到完成支付的各阶段人数](docs/images/charts/funnel.jpg)](docs/images/charts/funnel.jpg) |
+| 各品类中哪些商品贡献最大？ | 哪些增减项影响了本年利润？ | 从访问到支付，哪一步流失最多？ |
+
+### 分布与差异
+
+| [直方图](charts/histogram/SPEC.md) | [箱线图](charts/boxplot/SPEC.md) | [散点图](charts/scatter/SPEC.md) |
+| :---: | :---: | :---: |
+| [![直方图示例，不同配送时长区间的订单数](docs/images/charts/histogram.jpg)](docs/images/charts/histogram.jpg) | [![箱线图示例，各门店服务时长的中位数与分布范围](docs/images/charts/boxplot.jpg)](docs/images/charts/boxplot.jpg) | [![散点图示例，十二家门店的客流量与订单量配对观测](docs/images/charts/scatter.jpg)](docs/images/charts/scatter.jpg) |
+| 配送用时最集中在哪个区间？ | 哪家门店的服务时长波动更大？ | 客流量高的门店订单也多吗？ |
+
+### 业绩与目标
+
+| [关键指标卡](charts/kpi-card/SPEC.md) | [仪表盘图](charts/gauge/SPEC.md) | [子弹图](charts/bullet/SPEC.md) |
+| :---: | :---: | :---: |
+| [![关键指标卡示例，最新月份的活跃用户数与历史走势](docs/images/charts/kpi-card.jpg)](docs/images/charts/kpi-card.jpg) | [![仪表盘图示例，零售业务的年度目标达成率](docs/images/charts/gauge.jpg)](docs/images/charts/gauge.jpg) | [![子弹图示例，各区域实际销售额与目标标线对比](docs/images/charts/bullet.jpg)](docs/images/charts/bullet.jpg) |
+| 最近一个月有多少活跃用户？ | 年度目标完成了多少？ | 哪些区域超额完成销售目标？ |
+
+### 时段、排期与关键词
+
+| [热力图](charts/heatmap/SPEC.md) | [甘特图](charts/gantt/SPEC.md) | [词云](charts/wordcloud/SPEC.md) |
+| :---: | :---: | :---: |
+| [![热力图示例，按星期和时段展示到店客流](docs/images/charts/heatmap.jpg)](docs/images/charts/heatmap.jpg) | [![甘特图示例，新品发布任务的起止日期与重叠时段](docs/images/charts/gantt.jpg)](docs/images/charts/gantt.jpg) | [![词云示例，按出现频次显示用户反馈关键词](docs/images/charts/wordcloud.jpg)](docs/images/charts/wordcloud.jpg) |
+| 一周中哪些时段客流最密集？ | 哪些发布任务的日期重叠？ | 用户反馈中哪些词最常出现？ |
+
+## 安装
+
+生成报表需要能加载本地技能、读写工作区并运行 Python 3.9 或更高版本的 Agent。请在实际运行脚本的环境中安装。只看生成的 HTML，用浏览器即可。
+
+### 让 Agent 安装
+
+把下面这段话发给 Agent。已下载 ZIP 时，先解压并打开文件夹，把第一行换成「请从当前文件夹安装思岛图表」。
+
+```text
+请从 https://github.com/xiaohaijia/sidao-chart 安装思岛图表。
+先检查当前工具能否加载 sidao-chart。已安装就告诉我所在目录，避免重复安装或覆盖。
+否则将完整仓库放入当前工具的个人技能目录，仓库根目录就是技能根目录。
+用独立 Python 环境安装 scripts/requirements.txt 中的依赖。
+用同一解释器运行 scripts/build_html.py，把 charts/bar/example.json
+生成到临时目录下的 sidao-demo.html，告诉我技能和示例的路径。
+```
+
+### 按工具选择目录和调用方式
+
+个人目录和项目目录任选一个。多个工具共用同一份安装时，先检查各自实际加载的路径。日常可以直接说「请用思岛图表把这份表做成报表」。没有自动匹配时，可按下表指定技能。
 
 | 工具 | 个人目录 | 项目目录 | 调用或检查 |
 | --- | --- | --- | --- |
@@ -58,37 +96,16 @@
 | [Kimi Code CLI](https://moonshotai.github.io/kimi-cli/en/customization/skills.html) | `~/.kimi/skills/` | `.kimi/skills/` | 输入 `/skill:sidao-chart` 后写需求 |
 | [OpenCode](https://opencode.ai/docs/skills/) | `~/.config/opencode/skills/` | `.opencode/skills/` | 在对话中请 Agent 加载 `sidao-chart` |
 
-**验证范围**　已在上述七种个人目录结构下测试 Excel 读取和两种页面的生成、回读。Claude Code、Codex 和 Gemini CLI 还通过了客户端本地技能发现测试。其余四款的安装和调用方式依据官方文档整理，详见[验收记录](PRD.md#6-验收与回归)。
-
-**同时用多个工具时，先检查有没有现成的安装。** 上表中的 Codex、Cursor、Gemini CLI、GitHub Copilot CLI 和 OpenCode 均可读取 `~/.agents/skills/`。Kimi Code CLI 也可读取该目录，但会优先选择已存在的 `~/.config/agents/skills/`。同名技能的优先级因工具而异，优先复用一份，避免更新后仍加载其他副本。
-
-其他支持 [Agent Skills](https://agentskills.io/specification) 的工具可按各自文档选择目录。各端共用 [SKILL.md](SKILL.md)、图表规范、模板和脚本。[agents/openai.yaml](agents/openai.yaml) 只提供可选的客户端界面配置，生成报表不依赖它。网页版聊天、远程工作区和本地工具能访问的目录可能不同，安装应在实际运行脚本的环境中完成。
-
-## 安装与验证
-
-### 让 Agent 安装
-
-复制下面的请求给当前 Agent。如果拿到了 ZIP，先解压并打开该目录，把第一行改成「请从当前文件夹安装思岛图表」。
-
-```text
-请从 https://github.com/xiaohaijia/sidao-chart 安装思岛图表。
-请先检查当前工具是否已识别 sidao-chart，已有安装就报告位置，不重复安装或覆盖。
-如果尚未安装，请按当前工具支持的个人技能目录安装完整的 sidao-chart。
-仓库根目录就是技能根目录。用独立的 Python 环境安装 scripts/requirements.txt。
-用该环境运行 scripts/build_html.py，将 charts/bar/example.json
-生成到临时目录下的 sidao-demo.html，告诉我技能和示例文件的实际位置。
-```
+Claude Code、Codex 和 Gemini CLI 已通过本地技能发现测试。其余四款已验证目录下的脚本，客户端调用方式见表中官方文档。详见[验收记录](PRD.md#6-验收与回归)。
 
 ### 手动安装
 
-1. 从上表选择一个父目录。在其下放入名为 `sidao-chart` 的完整技能文件夹。使用 ZIP 时将解压后的顶层文件夹重命名即可。要随项目一起提交给团队时，建议用 ZIP 解压，避免嵌套 Git 仓库。不要复制其他机器的 `.venv`。
-2. 确认目录结构为 `…/skills/sidao-chart/SKILL.md`，同级应有 `charts/`、`assets/`、`references/` 和 `scripts/`。仅复制 `SKILL.md` 无法出图。
-3. 按下面的方法配置依赖并生成示例。用浏览器打开 `sidao-demo.html`，应看到季度销售柱状图。同名文件已存在时，请换一个输出文件名。回到 Agent 会话，按上表检查技能是否可用。
+把完整仓库放到所选目录下，确认路径为 `…/skills/sidao-chart/SKILL.md`。用 ZIP 安装时，将解压后的顶层文件夹改名为 `sidao-chart`，跳过下面的 `git clone`。按所用工具替换命令中的父目录，再从可写的工作目录运行。
 
 <details>
 <summary>macOS / Linux 终端命令</summary>
 
-在可写的工作目录中，按上表将第一行换成选定的父目录。例如 Claude Code 个人安装用 `parent="$HOME/.claude/skills"`，GitHub Copilot CLI 项目安装在项目根目录用 `parent="$PWD/.github/skills"`。已用 ZIP 放好文件时跳过 `git clone`。
+例如 Claude Code 个人安装用 `parent="$HOME/.claude/skills"`。
 
 ```sh
 parent="$HOME/.agents/skills"
@@ -105,7 +122,7 @@ python3 -m venv "$skill/.venv"
 <details>
 <summary>Windows PowerShell 命令</summary>
 
-按上表将第一行换成选定的父目录。例如 Gemini CLI 个人安装用 `$parent = Join-Path $HOME ".gemini/skills"`，项目安装在项目根目录用 `$parent = Join-Path $PWD ".gemini/skills"`。已用 ZIP 放好文件时跳过 `git clone`。下面使用 Python 启动器 `py`。
+例如 Gemini CLI 个人安装用 `$parent = Join-Path $HOME ".gemini/skills"`。
 
 ```powershell
 $parent = Join-Path $HOME ".agents/skills"
@@ -119,19 +136,21 @@ $python = Join-Path $skill ".venv/Scripts/python.exe"
 
 </details>
 
-**找不到技能？** 检查是否多套了一层文件夹，再重开会话或用工具的刷新命令。若当前客户端没有自动发现功能，但能访问文件并运行脚本，可以直接请它读取指定位置的 `sidao-chart/SKILL.md`，按其中的规范执行。
+<details>
+<summary>验证、排错与更新</summary>
 
-**提示缺少依赖？** 构建报表需要 `jsonschema`，读取 Excel 还需要 `openpyxl`。请用安装[所需依赖](scripts/requirements.txt)时的同一 Python 解释器运行脚本。示例命令使用整理好的报表 JSON，日常使用时把原始表格或文字交给 Agent 即可。
+- **验证安装**　用浏览器打开 `sidao-demo.html`，应看到季度销售柱状图。输出文件重名时换一个文件名。
+- **找不到技能**　检查解压目录是否多套了一层，刷新技能或重开会话。也可直接请 Agent 读取技能目录里的 [SKILL.md](SKILL.md)。
+- **缺少依赖**　构建需要 `jsonschema`，读取 Excel 还需要 `openpyxl`。运行脚本时应使用安装[依赖](scripts/requirements.txt)的同一解释器。
+- **更新**　独立克隆且无本地修改时，在技能目录运行 `git pull --ff-only`。ZIP 安装请先备份自定义内容，再用新版完整目录替换。更新后重新核对依赖并生成示例。
 
-**更新已安装的技能**　先确认 Agent 实际加载的目录。使用 Git 独立克隆且没有本地修改时，在该目录运行 `git pull --ff-only`。通过 ZIP 安装时，备份自定义内容，再用新解压的完整文件夹替换旧目录，避免残留文件。按安装步骤重新核对依赖并生成示例，刷新技能或重开会话。
+</details>
 
-## 第一次使用
+## 试用示例
 
-下面的示例使用自然语言，可以直接发给 Agent，也可以按上表指定技能。每次生成时，**由你选择单图表页面或无限画布看板**。消息里已经写明就直接沿用，否则 Agent 会先询问。
+直接告诉 Agent 你要单图还是看板。没有指定时，它会先询问。只有明确要求演示时才使用模拟数据。
 
-### 试一试 · 不用准备文件
-
-复制这段话就能复现上方单图的销售对比。
+### 用几行数字生成单图
 
 ```text
 请用思岛图表（sidao-chart）生成单图表页面，按季度对比三款产品的销售额。
@@ -142,13 +161,11 @@ $python = Join-Path $skill ".venv/Scripts/python.exe"
 请标出最高的一项和全年合计，保存为「季度销售对比.html」。
 ```
 
-可以核对两个数值。最高的一项是 **Q4 的产品 A，1,020 万元**，三款产品全年合计 **7,490 万元**。打开 HTML 后，点击图例可锁定某款产品，点击右下角可查看来源和统计口径。
+可核对的结果是 **Q4 产品 A 最高，销售额为 1,020 万元**，三款产品全年合计 **7,490 万元**。
 
-### 换成自己的数据
+### 用表格生成经营看板
 
-支持 Excel（`.xlsx`、`.xlsm`）、CSV、TSV、JSON、粘贴的表格和文字。将文件附在消息里，或告诉 Agent 它在工作目录中的位置。
-
-**做一份经营看板**
+支持 Excel（`.xlsx`、`.xlsm`）、CSV、TSV、JSON 和粘贴的表格。附上文件，或告诉 Agent 文件在工作区的位置。
 
 ```text
 请用思岛图表（sidao-chart）处理「销售明细.xlsx」，做一份无限画布看板。
@@ -156,11 +173,17 @@ $python = Join-Path $skill ".venv/Scripts/python.exe"
 我想看全年实收总额、每月走势和各产品占比。请核对三处的合计是否一致。
 ```
 
-**汇报时锁定排版。** 调整好画板后，点击底部「排版」左侧的锁形按钮。显示「已锁定」时，从图表或指标卡上拖动都只会平移整张画布。画板位置和尺寸保持不变，排版预设暂时停用。再点一次即可继续编辑。窄屏只显示锁形图标，刷新或重新打开后默认解锁。
+<details>
+<summary>更多示例 · 计算整体到课率、查询公开数据、更新已有报表</summary>
 
-锁定后仍可缩放画布、双击画板或点击下载旁的聚焦按钮放大查看。按 `Esc` 返回，按 `0` 显示全部画板。
+**计算整体到课率**　两个组的分母不同，整体到课率按到课人数之和除以报名人数之和计算。本例为 58 ÷ 120，约 48.33%。
 
-**查公开数据做一张图**
+```text
+请用思岛图表生成无限画布看板。甲组报名 100 人、到课 40 人，乙组报名 20 人、到课 18 人。
+两组互斥，统计口径相同，签到总表有 58 人。首屏展示两组对比，另列整体到课率。
+```
+
+**查询公开数据**　需要联网或提供可核实的来源文件。
 
 ```text
 请用思岛图表（sidao-chart）整理国家统计局发布的 1976—2025 年中国年末人口数据，
@@ -168,9 +191,7 @@ $python = Join-Path $skill ".venv/Scripts/python.exe"
 遇到无法核实的年份，先告诉我。
 ```
 
-**更新本版生成的报表**
-
-把前面生成的 HTML 附在消息里即可。思岛图表会读取文件中保留的数据，重新生成一份报表，原文件保持不变。如果这次分析需要更细的明细，请一并提供原始表格。
+**更新本版生成的报表**　附上已有 HTML。重新生成会另存新文件，按新报表设置布局。需要更细的数据时，请一并提供原始表格。
 
 ```text
 请用思岛图表（sidao-chart）读取「季度销售对比.html」中的演示数据，
@@ -178,7 +199,21 @@ $python = Join-Path $skill ".venv/Scripts/python.exe"
 继续使用单图表页面，另存为「季度销售对比-修订版.html」。
 ```
 
-> **分享前请检查数据。** 离线指生成后的 HTML 可以断网查看。安装依赖、查询公开来源可能需要联网。HTML 内嵌的展示数据可以被读取，含敏感信息的报表请先脱敏再分享。
+</details>
+
+## 查看与分享
+
+| 操作 | 使用方法 |
+| --- | --- |
+| 演示单图 | 按 `M` 切换极简模式。点击图例锁定系列，点击右下角查看统计口径与来源。 |
+| 查看数据明细 | 单图点击底栏「数据明细」，看板点击画板右上角的表格图标。每页最多 50 行，缺失值用破折号表示，实测零保留为 0。 |
+| 浏览看板 | 双击画板或点聚焦按钮放大，按 `Esc` 返回，按 `0` 全览。点击底部排版锁，拖动画板时只平移画布。 |
+| 调整与恢复布局 | 解锁后拖动画板，拖动右下角调整尺寸。位置、尺寸、层级、背景和锁定状态会自动保存在当前浏览器。通过「排版 → 恢复默认布局」可回到文件自带的排版。 |
+| 分享与打印 | 选择「排版 → 下载带布局的看板」保存独立 HTML 副本。图表可导出 SVG，报表可用 A4 打印或另存为 PDF。 |
+
+移动文件、切换浏览器或清除网站数据可能导致本机排版无法恢复。重要布局请下载副本。临时缩放、聚焦、图例高亮和 A4 参考线不会写入副本。
+
+> **分享前请脱敏。** 收件人可以读取 HTML 内嵌的展示数据。请先移除无关明细和敏感信息。
 
 ## 进一步了解
 

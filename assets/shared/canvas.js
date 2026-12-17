@@ -214,7 +214,6 @@ const state = {
   cam: { x: 0, y: 0, scale: 1, minScale: 0.04, maxScale: 2.2 },
   focus: null,
   fitted: true,
-  zIndex: 10,
   spacePressed: false,
   layoutLocked: false,
   showA4Guides: false,
@@ -223,7 +222,7 @@ const state = {
   exportOrient: 'portrait',
   hoverSeries: null,
   pinnedSeries: null,
-  layout: AutoLayoutEngine.editorialGrid(canvasBoards),
+  layout: new Map(),
   dom: new Map(),
   minimapTransform: { minX: 0, minY: 0, scale: 1, offX: 0, offY: 0 }
 };
@@ -259,7 +258,7 @@ function applyCamera(animate) {
   }
 
   const zoomPct = `${Math.round(state.cam.scale * 100)}%`;
-  btnZoomFit.textContent = zoomPct;
+  btnZoomFit.textContent = viewport.classList.contains('is-reading') ? '全览' : zoomPct;
   minimapZoom.textContent = zoomPct;
   renderMinimap();
 }
@@ -293,6 +292,7 @@ function clearBoardFocus(restore) {
   setReading(false);
   setFocusButton(state.dom.get(id).focusBtn, false);
   state.focus = null;
+  syncLayers();
   if (restore) {
     if (state.fitted) return fitAll(true);
     Object.assign(state.cam, previous);
@@ -322,9 +322,8 @@ function focusBoard(boardId) {
   const previous = state.focus?.previous ?? { ...state.cam };
   clearBoardFocus(false);
   state.focus = { id: boardId, previous };
-  const { el, focusBtn } = state.dom.get(boardId);
-  setFocusButton(focusBtn, true);
-  el.style.zIndex = String(++state.zIndex);
+  setFocusButton(state.dom.get(boardId).focusBtn, true);
+  syncLayers();
   placeFocusedBoard(r, true);
 }
 
@@ -481,14 +480,25 @@ function trackPointer(start, move, finish=()=>{}) {
   for(const event of ['pointerup','pointercancel','blur']) window.addEventListener(event,end,opt);
 }
 
-function createBoardElement(board, rect) {
+function kpiTable(board){
+  const operations={sum:'合计',max:'最大值',min:'最小值',mean:'平均值',count:'观测数'};
+  const columns=['指标','显示值','单位','计算方式','来源图表','统计期','数据来源','备注']
+    .map((name,i)=>({name,numeric:i===1}));
+  const rows=board.metrics.map(m=>{
+    const c=report.charts.find(c=>c.id===m.chart);
+    const enc=c.encoding;
+    const label=field=>(enc.series || [enc.x,enc.y]).find(x=>x.field===field).name;
+    const calc=m.op==='ratio'
+      ? label(m.field)+'合计 ÷ '+label(m.denominator)+'合计 × 100'
+      : label(m.field)+' · '+operations[m.op];
+    return [m.label,m.value.replace(/,/g,''),m.unit,calc,c.title,c.provenance.period,c.provenance.source,m.meta??''];
+  });
+  return {columns,rows};
+}
+
+function createBoardElement(board) {
   const el = document.createElement('section');
   el.className = board.type === 'kpi' ? 'board-card kpi-board' : 'board-card';
-  el.style.left = `${rect.x}px`;
-  el.style.top = `${rect.y}px`;
-  el.style.width = `${rect.w}px`;
-  el.style.height = `${rect.h}px`;
-  el.style.zIndex = String(++state.zIndex);
 
   let stageEl = null;
   const focusBtn = document.createElement('button');
@@ -506,8 +516,22 @@ function createBoardElement(board, rect) {
     else focusBoard(board.id);
   });
 
+  const detailsBtn=document.createElement('button');
+  detailsBtn.type='button';
+  detailsBtn.className='board-action-btn board-details-btn';
+  detailsBtn.title='查看数据明细';
+  detailsBtn.setAttribute('aria-label',board.title+' · 数据明细');
+  detailsBtn.setAttribute('aria-haspopup','dialog');
+  detailsBtn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/></svg>';
+  detailsBtn.onclick=()=>{
+    closeAllPopovers();
+    showDetails(board,board.type==='kpi'?kpiTable(board):undefined);
+  };
+  const actions=document.createElement('div');
+  actions.className='board-actions';
+  actions.append(detailsBtn,focusBtn);
   if (board.type === 'kpi') {
-    el.appendChild(focusBtn);
+    el.appendChild(actions);
     const grid = document.createElement('div');
     grid.className = 'kpi-grid';
     grid.style.gridTemplateColumns = 'repeat(' + board.metrics.length + ', 1fr)';
@@ -572,9 +596,7 @@ function createBoardElement(board, rect) {
       e.stopPropagation();
       downloadSvg(stageEl,board.title);
     });
-    const actions = document.createElement('div');
-    actions.className = 'board-actions';
-    actions.append(focusBtn, exportBtn);
+    actions.append(exportBtn);
     right.appendChild(actions);
 
     header.appendChild(right);
@@ -622,7 +644,7 @@ function createBoardElement(board, rect) {
     if (e.target.closest('button, a, .resize-handle')) return;
     e.stopPropagation();
     closeAllPopovers();
-    el.style.zIndex = String(++state.zIndex);
+    syncLayers(board.id);
     el.classList.add('is-dragging');
 
     const startX = e.clientX;
@@ -647,6 +669,7 @@ function createBoardElement(board, rect) {
     trackPointer(e,onMove,()=>{
       el.classList.remove('is-dragging');
       renderSmartGuides([]);
+      finishEdit(board.id,orig);
     });
   });
 
@@ -662,7 +685,7 @@ function createBoardElement(board, rect) {
     if (state.layoutLocked || !e.isPrimary || e.button !== 0) return;
     e.stopPropagation();
     closeAllPopovers();
-    el.style.zIndex = String(++state.zIndex);
+    syncLayers(board.id);
     const startX = e.clientX;
     const startY = e.clientY;
     const orig = { ...state.layout.get(board.id) };
@@ -680,7 +703,7 @@ function createBoardElement(board, rect) {
       if (state.showA4Guides) renderA4Overlay();
     };
 
-    trackPointer(e,onMove);
+    trackPointer(e,onMove,()=>finishEdit(board.id,orig));
   });
 
   return { el, stageEl, focusBtn };
@@ -696,8 +719,7 @@ function mountCanvas() {
   navList.innerHTML = '';
 
   canvasBoards.forEach((board, idx) => {
-    const rect = state.layout.get(board.id);
-    const { el, stageEl, focusBtn } = createBoardElement(board, rect);
+    const { el, stageEl, focusBtn } = createBoardElement(board);
     cardsLayer.appendChild(el);
     state.dom.set(board.id, { board, el, stage: stageEl, focusBtn });
 
@@ -719,19 +741,22 @@ function applyPreset(mode) {
     ? AutoLayoutEngine.horizontalGallery(canvasBoards)
     : AutoLayoutEngine.editorialGrid(canvasBoards);
 
-  state.layout.forEach((r, id) => {
-    const d = state.dom.get(id);
-    if (d) {
-      d.el.style.left = `${r.x}px`;
-      d.el.style.top = `${r.y}px`;
-      d.el.style.width = `${r.w}px`;
-      d.el.style.height = `${r.h}px`;
-    }
-  });
+  updateBoardRects();
+  fitAll(true);
+  saveLayout();
+}
+
+function updateBoardRects(){
+  for (const [id,r] of state.layout) {
+    const {el}=state.dom.get(id);
+    Object.assign(el.style,{
+      left:r.x+'px', top:r.y+'px',
+      width:r.w+'px', height:r.h+'px'
+    });
+  }
+  syncLayers();
   renderWorldStage();
   renderA4Overlay();
-  renderMinimap();
-  setTimeout(() => fitAll(true), 40);
 }
 
 /* ========================================================================
@@ -762,20 +787,26 @@ viewport.addEventListener('dblclick', (e) => {
   if (!e.target.closest('.board-card')) fitAll(true);
 });
 
+// Zoom around the pointer for wheel gestures and the viewport center for buttons.
+function zoomAt(factor, x, y, animate) {
+  if (!state.focus) state.fitted = false;
+  const {cam} = state;
+  const next = Math.max(cam.minScale, Math.min(cam.maxScale, cam.scale * factor));
+  const ratio = next / cam.scale;
+  cam.x = x - (x - cam.x) * ratio;
+  cam.y = y - (y - cam.y) * ratio;
+  cam.scale = next;
+  applyCamera(animate);
+}
+
 viewport.addEventListener('wheel', (e) => {
-  if(viewport.classList.contains('is-reading')) return;
+  if (viewport.classList.contains('is-reading')) return;
   e.preventDefault();
-  if(!state.focus) state.fitted=false;
-  const factor = e.deltaY < 0 ? 1.09 : 1 / 1.09;
-  const nextScale = Math.max(state.cam.minScale, Math.min(state.cam.maxScale, state.cam.scale * factor));
-  const ratio = nextScale / state.cam.scale;
-  state.cam.x = e.clientX - (e.clientX - state.cam.x) * ratio;
-  state.cam.y = e.clientY - (e.clientY - state.cam.y) * ratio;
-  state.cam.scale = nextScale;
-  applyCamera(false);
+  zoomAt(e.deltaY < 0 ? 1.09 : 1 / 1.09, e.clientX, e.clientY, false);
 }, { passive: false });
 
 window.addEventListener('keydown', (e) => {
+  if(detailsDialog.open) return;
   if (e.code === 'Space' && !e.repeat) {
     state.spacePressed = true;
     viewport.classList.add('is-panning');
@@ -852,7 +883,11 @@ document.addEventListener('click', (e) => {
 const layoutLock = document.getElementById('btnLayoutLock');
 layoutLock.addEventListener('click', () => {
   closeAllPopovers();
-  const locked = !state.layoutLocked;
+  setLayoutLocked(!state.layoutLocked);
+  saveLayout();
+});
+function setLayoutLocked(locked){
+  document.getElementById('btnResetLayout').hidden=locked;
   state.layoutLocked = locked;
   viewport.classList.toggle('is-layout-locked', locked);
   layoutLock.setAttribute('aria-pressed', String(locked));
@@ -862,34 +897,14 @@ layoutLock.addEventListener('click', () => {
   document.getElementById('btnPresetGallery').disabled = locked;
   document.getElementById('layoutPresetHeading').textContent = locked
     ? '排版已锁定，请先在底部解锁' : '智能排版预设';
-});
+}
 
 document.getElementById('hudTitlePill').addEventListener('click', () => fitAll(true));
 btnZoomFit.addEventListener('click', () => fitAll(true));
 
-document.getElementById('btnZoomIn').addEventListener('click', () => {
-  if(!state.focus) state.fitted=false;
-  const next = Math.min(state.cam.maxScale, state.cam.scale * 1.18);
-  const cx = window.innerWidth / 2;
-  const cy = window.innerHeight / 2;
-  const ratio = next / state.cam.scale;
-  state.cam.x = cx - (cx - state.cam.x) * ratio;
-  state.cam.y = cy - (cy - state.cam.y) * ratio;
-  state.cam.scale = next;
-  applyCamera(true);
-});
-
-document.getElementById('btnZoomOut').addEventListener('click', () => {
-  if(!state.focus) state.fitted=false;
-  const next = Math.max(state.cam.minScale, state.cam.scale / 1.18);
-  const cx = window.innerWidth / 2;
-  const cy = window.innerHeight / 2;
-  const ratio = next / state.cam.scale;
-  state.cam.x = cx - (cx - state.cam.x) * ratio;
-  state.cam.y = cy - (cy - state.cam.y) * ratio;
-  state.cam.scale = next;
-  applyCamera(true);
-});
+for (const [id, factor] of [['btnZoomIn', 1.18], ['btnZoomOut', 1 / 1.18]]) {
+  document.getElementById(id).addEventListener('click', () => zoomAt(factor, innerWidth / 2, innerHeight / 2, true));
+}
 
 document.getElementById('btnPresetEditorial').addEventListener('click', () => {
   closeAllPopovers();
@@ -910,8 +925,9 @@ document.getElementById('btnToggleA4Guides').addEventListener('click', (e) => {
 });
 
 function bindChoice(attribute,field,onChange){
-  const choices=document.querySelectorAll('[data-'+attribute+']');
+  const choices=document.querySelectorAll('button[data-'+attribute+']');
   function sync(){
+    if(field==='bgMode') gridLayer.dataset.bgMode=state.bgMode;
     for(const button of choices){
       const selected=button.getAttribute('data-'+attribute)===state[field];
       button.classList.toggle('is-selected',selected);
@@ -924,10 +940,11 @@ function bindChoice(attribute,field,onChange){
     onChange?.();
   });
   sync();
+  return sync;
 }
-bindChoice('bg-mode','bgMode',()=>{
-  gridLayer.setAttribute('data-bg-mode',state.bgMode);
+const syncBackground=bindChoice('bg-mode','bgMode',()=>{
   applyCamera(false);
+  saveLayout();
 });
 bindChoice('export-mode','exportMode');
 bindChoice('export-orient','exportOrient',renderA4Overlay);
@@ -950,8 +967,7 @@ minimapBox.addEventListener('pointerdown', (e) => {
   if (!e.isPrimary || e.button !== 0) return;
   e.stopPropagation();
   panFromMinimap(e);
-  const onMove = (ev) => panFromMinimap(ev);
-  trackPointer(e,onMove);
+  trackPointer(e,panFromMinimap);
 });
 
 const minimapWidget = document.getElementById('minimapWidget');
@@ -965,9 +981,9 @@ document.getElementById('btnExpandMinimap').addEventListener('click', () => {
 // Boot on DOMContentLoaded
 document.addEventListener('DOMContentLoaded', () => {
   closeAllPopovers();
+  initLayout();
   mountCanvas();
-  renderWorldStage();
+  updateBoardRects();
   state.dom.forEach(bindChart);
-  fitAll(false);
-  if(report.page.focusChart) focusBoard(report.page.focusChart);
+  openInitialView();
 });

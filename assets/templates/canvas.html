@@ -59,6 +59,7 @@
 
   <!-- Popover 2: Layout & Background -->
   <div id="popoverLayout" class="dock-popover popover-layout" role="group" aria-label="排版与背景">
+    <div class="layout-status" id="layoutStatus" role="status">布局自动保存在此浏览器</div>
     <div id="layoutPresetHeading" class="popover-head">智能排版预设</div>
     <button id="btnPresetEditorial" class="popover-item" type="button">
       <span>编排网格</span>
@@ -80,6 +81,9 @@
       <button type="button" class="seg-btn" data-bg-mode="dots">精致点阵</button>
       <button type="button" class="seg-btn" data-bg-mode="paper">极简纸面</button>
     </div>
+    <div class="popover-divider"></div>
+    <button id="btnSaveBoard" class="popover-item" type="button"><span>下载带布局的看板</span><span class="popover-item-meta">HTML ↓</span></button>
+    <button id="btnResetLayout" class="popover-item" type="button">恢复默认布局</button>
   </div>
 
   <!-- Popover 3: Export A4 -->
@@ -121,9 +125,12 @@
     <button id="btnDockExport" class="dock-btn dock-btn-primary" type="button">导出 A4 ▾</button>
   </nav>
 
+  <div id="layoutWarning" role="status" hidden></div>
+
   <!-- Dedicated Print Container -->
   <div id="printSheetRoot" class="print-sheet-root"></div>
 
+  @@details@@
   @@scripts@@
 </body>
 </html>

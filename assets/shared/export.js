@@ -1,8 +1,10 @@
 // Keep the SVG's original aspect ratio. Remove tooltips before cloning for print.
-function printCard(board,left,top,scale) {
-  const {el,canvasSvg}=state.dom.get(board.id);
+function printCard(id,left,top,scale) {
+  const {el,canvasSvg}=state.dom.get(id);
   const card=el.cloneNode(true);
   card.classList.remove('reading-card');
+  // Use print order, never the temporary elevation of a focused card.
+  card.style.removeProperty('z-index');
   card.inert=false;
   const stage=card.querySelector('.board-stage');
   if(stage) stage.replaceChildren(canvasSvg?.cloneNode(true) || stage.querySelector('svg'));
@@ -50,9 +52,9 @@ function preparePrintView(){
         const rowH=pair?Math.max(r.h,rect(b).h):r.h;
         const scale=Math.min(width/rowW,height/rowH);
         if(y && y+rowH*scale>height){page=newPage();y=0;}
-        page.append(printCard(a,0,y,scale));
+        page.append(printCard(a.id,0,y,scale));
         if(pair){
-          page.append(printCard(b,(r.w+boardGap)*scale,y,scale));
+          page.append(printCard(b.id,(r.w+boardGap)*scale,y,scale));
           i++;
         }
         y+=rowH*scale+16;
@@ -64,10 +66,9 @@ function preparePrintView(){
     // Repeat partially visible cards on the next sheet so no content is lost.
     for(let offset=0;offset<box.height*scale;offset+=height){
       const page=newPage();
-      for(const b of canvasBoards){
-        const r=state.layout.get(b.id);
+      for(const [id,r] of state.layout){
         const y=(r.y-box.minY)*scale-offset;
-        if(y<height && y+r.h*scale>0)page.append(printCard(b,(r.x-box.minX)*scale,y,scale));
+        if(y<height && y+r.h*scale>0)page.append(printCard(id,(r.x-box.minX)*scale,y,scale));
       }
     }
   }

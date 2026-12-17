@@ -17,6 +17,15 @@ const errors=[];
   const open=async name=>{
    await page.goto(pathToFileURL(path.resolve(__dirname,'../gallery',name+'.html')).href);
    await page.waitForTimeout(80);
+   if(name!=='canvas' && name!=='index'){
+     await click('#btnDetails');
+     const {dataset}=JSON.parse(await page.locator('#sidao-data').textContent()).charts[0];
+     assert.equal(await page.locator('#dataDialog th').count(),dataset.dimensions.length);
+     const cells=await page.locator('#dataDialog tbody tr').evaluateAll(trs=>
+       trs.map(tr=>[...tr.cells].map(td=>td.textContent)));
+     assert.deepEqual(cells,dataset.source.slice(0,50).map(row=>row.map(x=>String(x??'—'))),name);
+     await click('#closeDetails');
+   }
   };
   async function checkSvg(button,name){
     const file=path.join(dir,name+'.svg');
@@ -281,6 +290,12 @@ const errors=[];
   await page.waitForTimeout(120);
   assert((await board.boundingBox()).width>b.width+20,'resize failed');
   const edited=await layout();
+  await page.reload();
+  assert.deepEqual(await layout(),edited,'manual move and resize must survive reload');
+  const layers=await page.locator('#cardsLayer .board-card').evaluateAll(els=>els.map(el=>Number(el.style.zIndex)));
+  assert.equal(Number(await board.evaluate(el=>el.style.zIndex)),Math.max(...layers),'edited card must stay on top');
+  await board.locator('.board-focus-btn').click();
+  await page.waitForTimeout(540);
   await lock.click();
   await drag(board.locator('h2'),-42,-39);
   assert.deepEqual(await layout(),edited,'locking must preserve custom positions and sizes');
@@ -317,6 +332,7 @@ const errors=[];
   }
   await require('./edge_cases.cjs')(page,dir);
   await require('./library.cjs')(page,dir,open,checkSvg,checkSinglePrint);
+  await require('./layout-details.cjs')(page,dir);
   assert.deepEqual(errors,[]);
   console.log('PASS');
  }finally{console.log('errors',errors);await browser.close()}

@@ -1,0 +1,16 @@
+<dialog class="data-dialog" id="dataDialog" aria-labelledby="detailTitle">
+  <div class="data-heading">
+    <span class="data-eyebrow">数据明细</span>
+    <button type="button" id="closeDetails" aria-label="关闭数据明细" autofocus>×</button>
+  </div>
+  <h2 id="detailTitle"></h2>
+  <div id="detailMeta"></div>
+  <div class="data-scroll" tabindex="0" role="region" aria-label="明细表，可滚动">
+    <table aria-labelledby="detailTitle"><thead></thead><tbody></tbody></table>
+  </div>
+  <div class="data-footer">
+    <span id="detailRange" aria-live="polite"></span>
+    <button id="detailPrev" type="button" aria-label="上一页">‹</button>
+    <button id="detailNext" type="button" aria-label="下一页">›</button>
+  </div>
+</dialog>

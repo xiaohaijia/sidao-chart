@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>2024 年销售业绩概览</title>
-  <style>:root{--s1:#1F3545;--s2:#7D9B84;--s3:#CFA974;--s4:#AF7160;--s5:#6489A3;--s6:#92829F;}
+  <style id="sidao-style">:root{--s1:#1F3545;--s2:#7D9B84;--s3:#CFA974;--s4:#AF7160;--s5:#6489A3;--s6:#92829F;}
     /* ==========================================================================
        1. Design Tokens — Warm Architectural Editorial Paper
        ========================================================================== */
@@ -291,7 +291,7 @@
   gap: 2px;
 }
 
-.kpi-board > .board-focus-btn {
+.kpi-board > .board-actions {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -637,6 +637,9 @@
 .dock-popover {
   position: fixed;
   bottom: 72px;
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+  overscroll-behavior: contain;
   left: 50%;
   transform: translateX(-50%) translateY(6px);
   z-index: 105;
@@ -1038,10 +1041,10 @@
     position:sticky;left:0;display:block;cursor:auto;
   }
   .reading-card .board-header {margin-bottom:14px}
-  .reading-card .board-title {padding-right:76px}
+  .reading-card .board-title {padding-right:110px}
   .reading-card .board-subtitle {margin-top:9px;color:var(--ink-secondary)}
   .reading-card .board-header-right {max-width:none}
-  .reading-card .board-actions {position:absolute;top:-5px;right:-4px}
+  .reading-card:not(.kpi-board) .board-actions {position:absolute;top:-5px;right:-4px}
   .reading-card .board-action-btn {opacity:1;width:34px;height:34px}
   .reading-card .board-legend {justify-content:flex-start;margin-top:6px}
   .reading-card .board-stage {
@@ -1060,6 +1063,57 @@
 }
 
 .export-hint {color:var(--ink-secondary);font-size:12px;line-height:1.6;margin:10px 0}
+
+.popover-item[hidden] {display:none}
+.layout-status {margin:3px 2px 6px;border-radius:8px;background:#7d9b841a;color:#526a5a;padding:9px;font-size:12px}
+#btnSaveBoard {font-weight:600}
+#btnResetLayout {color:var(--ink-secondary)}
+@media screen {
+  #layoutWarning {
+    position:fixed;z-index:104;bottom:76px;left:50%;transform:translateX(-50%);
+    width:max-content;max-width:90vw;padding:10px 16px;pointer-events:none;
+    background:var(--ink-primary);color:var(--bg-card);font-size:13px;border-radius:12px;
+  }
+}
+@media print {#layoutWarning {display:none}}
+
+.data-dialog {
+  width:min(820px,calc(100vw - 28px));max-width:none;
+  max-height:88dvh;margin:auto;padding:clamp(16px,3vw,32px);overflow:auto;
+  border:1px solid #dedad0;border-radius:18px;
+  background:var(--bg-card);color:var(--ink-primary);
+  font:14px/1.55 var(--font-sans);user-select:text;overscroll-behavior:contain;
+  box-shadow:0 22px 80px #1f354526;
+}
+.data-dialog::backdrop {background:rgba(20,34,45,.32);backdrop-filter:blur(3px)}
+.data-heading,.data-footer {display:flex;align-items:center;gap:8px}
+.data-heading {justify-content:space-between}
+.data-eyebrow {font-size:12px;letter-spacing:.12em;color:var(--ink-secondary)}
+.data-eyebrow::before {content:"";display:inline-block;background:#cfa974;width:7px;height:7px;border-radius:50%;margin-right:9px}
+.data-dialog h2 {font-size:clamp(18px,3vw,24px);line-height:1.35;margin:6px 0;overflow-wrap:anywhere}
+#detailMeta {font-size:13px;color:var(--ink-secondary);overflow-wrap:anywhere}
+#detailMeta a {color:inherit}
+.data-scroll {margin:20px 0 16px;max-height:48dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #e2dfd5;border-radius:10px}
+.data-dialog table {width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;font-size:13px}
+.data-dialog th,.data-dialog td {text-align:left;padding:11px 15px;min-width:86px;max-width:330px;white-space:pre-wrap;overflow-wrap:anywhere}
+.data-dialog th {position:sticky;top:0;z-index:1;background:#eeebe4;font-weight:600}
+.data-dialog th span {display:inline-block;color:var(--ink-secondary);font-weight:500}
+.data-dialog td {border-top:1px solid #e9e6de}
+.data-dialog .numeric {text-align:right}
+.data-dialog td.numeric {white-space:nowrap}
+.data-dialog tr:hover td {background:#7d9b8411}
+.data-dialog button {border:1px solid #dedbd4;border-radius:8px;background:transparent;cursor:pointer;color:inherit;font:20px/1 var(--font-sans);height:34px;min-width:34px}
+.data-dialog button:disabled {opacity:.32;cursor:default}
+.data-dialog button:hover:enabled {background:#eae7df}
+.data-footer {flex-wrap:wrap;font-size:12px;color:var(--ink-secondary)}
+#detailRange {margin-right:auto}
+@media (max-width:440px){
+  .data-footer {gap:5px}
+  .data-dialog th,.data-dialog td {padding:10px 7px;min-width:68px}
+}
+@media print {
+  .data-dialog,.data-dialog::backdrop {display:none!important}
+}
 </style>
 </head>
 <body>
@@ -1115,6 +1169,7 @@
 
   <!-- Popover 2: Layout & Background -->
   <div id="popoverLayout" class="dock-popover popover-layout" role="group" aria-label="排版与背景">
+    <div class="layout-status" id="layoutStatus" role="status">布局自动保存在此浏览器</div>
     <div id="layoutPresetHeading" class="popover-head">智能排版预设</div>
     <button id="btnPresetEditorial" class="popover-item" type="button">
       <span>编排网格</span>
@@ -1136,6 +1191,9 @@
       <button type="button" class="seg-btn" data-bg-mode="dots">精致点阵</button>
       <button type="button" class="seg-btn" data-bg-mode="paper">极简纸面</button>
     </div>
+    <div class="popover-divider"></div>
+    <button id="btnSaveBoard" class="popover-item" type="button"><span>下载带布局的看板</span><span class="popover-item-meta">HTML ↓</span></button>
+    <button id="btnResetLayout" class="popover-item" type="button">恢复默认布局</button>
   </div>
 
   <!-- Popover 3: Export A4 -->
@@ -1177,8 +1235,27 @@
     <button id="btnDockExport" class="dock-btn dock-btn-primary" type="button">导出 A4 ▾</button>
   </nav>
 
+  <div id="layoutWarning" role="status" hidden></div>
+
   <!-- Dedicated Print Container -->
   <div id="printSheetRoot" class="print-sheet-root"></div>
+
+  <dialog class="data-dialog" id="dataDialog" aria-labelledby="detailTitle">
+  <div class="data-heading">
+    <span class="data-eyebrow">数据明细</span>
+    <button type="button" id="closeDetails" aria-label="关闭数据明细" autofocus>×</button>
+  </div>
+  <h2 id="detailTitle"></h2>
+  <div id="detailMeta"></div>
+  <div class="data-scroll" tabindex="0" role="region" aria-label="明细表，可滚动">
+    <table aria-labelledby="detailTitle"><thead></thead><tbody></tbody></table>
+  </div>
+  <div class="data-footer">
+    <span id="detailRange" aria-live="polite"></span>
+    <button id="detailPrev" type="button" aria-label="上一页">‹</button>
+    <button id="detailNext" type="button" aria-label="下一页">›</button>
+  </div>
+</dialog>
 
   <script id="sidao-data" type="application/json">{
   "schemaVersion": "1.0",
@@ -1531,6 +1608,7 @@
     }
   ]
 }</script>
+<script id="sidao-layout" type="application/json">null</script>
 <template id="echarts-license">Apache ECharts
 Copyright 2017-2026 The Apache Software Foundation
 
@@ -1759,7 +1837,7 @@ The following files embed [d3.js](https://github.com/d3/d3) BSD 3-Clause:
     `/src/util/number.ts`
 See `/licenses/LICENSE-d3` for details of the license.
 </template>
-<script>
+<script id="sidao-echarts">
 /*
 * Licensed to the Apache Software Foundation (ASF) under one
 * or more contributor license agreements.  See the NOTICE file
@@ -2130,6 +2208,17 @@ packages.set('line',({base,c,e,grid,numberAxis,categoryAxis,unit,size,labelFor,c
 }));
 
 assignColors();
+function downloadFile(title,extension,blob){
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.download=title.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,100)+'.'+extension;
+  link.href=url;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 // Serialize the live SVG through the DOM so CSS font quotes and report text
 // are escaped as XML attributes and text, including in standalone viewers.
 function downloadSvg(stage,title,background){
@@ -2148,21 +2237,239 @@ function downloadSvg(stage,title,background){
     svg.prepend(bg);
   }
   const data=new XMLSerializer().serializeToString(svg);
-  const url=URL.createObjectURL(new Blob([data],{type:'image/svg+xml;charset=utf-8'}));
-  const link=document.createElement('a');
-  link.download=title+'.svg';
-  link.href=url;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  downloadFile(title,'svg',new Blob([data],{type:'image/svg+xml;charset=utf-8'}));
 }
 
+// Show dataset rows in their original order, before chart transforms.
+const detailsDialog = document.getElementById('dataDialog');
+
+function chartTable(chart) {
+  const {encoding:e,metric,dimensionLabel,dataset}=chart;
+  const labels=new Map(), units=new Map();
+  const dims=dimensionLabel?.split(/\s*\/\s*/);
+  const tree=chart.type==='treemap' && e.group;
+  labels.set(e.category,(tree?dims?.[1]:dims?.[0]) || (tree?'子项':'分类'));
+  labels.set(e.group,(tree?dims?.[0]:dims?.[1]) || (tree?'上级分类':'分组'));
+  labels.set(e.label,dimensionLabel || '对象');
+  labels.set(e.start,'开始日期');
+  labels.set(e.end,'结束日期');
+  if(e.lower){
+    labels.set(e.lower,'下界');
+    labels.set(e.upper,'上界');
+    units.set(e.lower,e.binUnit);
+    units.set(e.upper,e.binUnit);
+  }
+  const measures=e.series || (e.x?[e.x,e.y]:[]);
+  for (const s of measures){
+    labels.set(s.field,s.name);
+    units.set(s.field,s.unit||metric.unit);
+  }
+  const columns=dataset.dimensions.map(field=>({
+    name:labels.get(field) || field, field, numeric:units.has(field),
+    suffix:units.has(field)?'（'+units.get(field)+'）':''
+  }));
+  return {columns,rows:dataset.source};
+}
+
+function showDetails(chart,model=chartTable(chart)) {
+  const get=selector=>detailsDialog.querySelector(selector);
+  const {columns,rows}=model;
+  const meta=get('#detailMeta');
+  get('#detailTitle').textContent=chart.title;
+  if(chart.provenance){
+    const {metric,provenance:p}=chart;
+    meta.textContent=[metric.name,metric.aggregation,p.period,p.source,p.note].filter(Boolean).join(' · ');
+    sourceLinks(meta,p);
+  }else{
+    meta.textContent='汇总指标 · 数值按卡片显示精度列出，计算依据见来源图表。';
+  }
+  const header=get('thead');
+  header.replaceChildren();
+  const tr=header.insertRow();
+  for(const c of columns){
+    const th=document.createElement('th');
+    th.scope='col';
+    th.textContent=c.name;
+    if(c.suffix){
+      const unit=document.createElement('span');
+      unit.textContent=c.suffix;
+      th.append(unit);
+    }
+    if(c.numeric) th.className='numeric';
+    if(c.field) th.title=c.field;
+    tr.append(th);
+  }
+  const prev=get('#detailPrev'),next=get('#detailNext'),body=get('tbody');
+  const size=50;
+  let start=0;
+  function paint(offset){
+    start=offset;
+    body.replaceChildren();
+    const end=Math.min(start+size,rows.length);
+    for(let i=start;i<end;i++){
+      const row=body.insertRow();
+      rows[i].forEach((value,j)=>{
+        const cell=row.insertCell();
+        if(columns[j].numeric) cell.className='numeric';
+        cell.textContent=value??'—';
+        if(value==null) cell.title='缺失值';
+      });
+    }
+    get('.data-scroll').scrollTo(0,0);
+    get('#detailRange').textContent=rows.length<=size?'共 '+end+' 行':(start+1)+'–'+end+' / '+rows.length+' 行';
+    prev.hidden=next.hidden=rows.length<=size;
+    prev.disabled=!start;
+    next.disabled=end===rows.length;
+  }
+  prev.onclick=()=>paint(start-size);
+  next.onclick=()=>paint(start+size);
+  detailsDialog.showModal();
+  paint(0);
+  detailsDialog.scrollTop=0;
+}
+detailsDialog.querySelector('#closeDetails').onclick=()=>detailsDialog.close();
+detailsDialog.addEventListener('click',e=>{
+  if(e.target!==detailsDialog) return;
+  const r=detailsDialog.getBoundingClientRect();
+  if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) detailsDialog.close();
+});
+
+const canvasFrame = [
+  "\u003c!DOCTYPE html\u003e\n\u003chtml lang=\"zh-CN\"\u003e\n\u003chead\u003e\n  \u003cmeta charset=\"UTF-8\" /\u003e\n  \u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" /\u003e\n  \u003ctitle\u003e2024 年销售业绩概览\u003c/title\u003e\n  ",
+  "\n\u003c/head\u003e\n\u003cbody\u003e\n  \u003c!-- Top-Left Minimalist Floating Title Pill --\u003e\n  \u003cbutton id=\"hudTitlePill\" class=\"hud-title-pill\" type=\"button\" title=\"点击适应全部画板\"\u003e\n    \u003cspan class=\"hud-gold-dot\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cspan id=\"hudTitleText\" class=\"hud-title-text\"\u003e\u003c/span\u003e\n    \u003cspan class=\"hud-title-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cspan id=\"hudTitleDate\" class=\"hud-title-date\"\u003e\u003c/span\u003e\n  \u003c/button\u003e\n\n  \u003c!-- Infinite Canvas Viewport --\u003e\n  \u003cmain id=\"canvasViewport\" class=\"canvas-viewport\" aria-label=\"无限画布报表工作台\"\u003e\n    \u003cdiv id=\"gridLayer\" class=\"canvas-grid-layer\" data-bg-mode=\"drafting\" aria-hidden=\"true\"\u003e\u003c/div\u003e\n    \u003cdiv id=\"canvasWorld\" class=\"canvas-world\"\u003e\n      \u003csvg id=\"stageMotifLayer\" class=\"stage-motif-layer\" aria-hidden=\"true\"\u003e\u003c/svg\u003e\n      \u003cdiv id=\"compositionFrameLayer\" class=\"composition-frame-layer\" aria-hidden=\"true\"\u003e\u003c/div\u003e\n      \u003cdiv id=\"a4OverlayLayer\" class=\"a4-overlay-layer\" aria-hidden=\"true\"\u003e\u003c/div\u003e\n      \u003cdiv id=\"cardsLayer\"\u003e\u003c/div\u003e\n      \u003csvg id=\"guidesLayer\" class=\"guides-layer\" aria-hidden=\"true\"\u003e\u003c/svg\u003e\n    \u003c/div\u003e\n  \u003c/main\u003e\n\n  \u003c!-- Top-Right Compact Spatial Minimap --\u003e\n  \u003caside id=\"minimapWidget\" class=\"minimap-widget\" aria-label=\"画布预览小地图\"\u003e\n    \u003cbutton id=\"btnExpandMinimap\" class=\"minimap-expand-btn\" type=\"button\" title=\"展开画布预览\"\u003e\n      \u003csvg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\u003e\u003crect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/\u003e\u003crect x=\"7\" y=\"7\" width=\"6\" height=\"6\"/\u003e\u003c/svg\u003e\n      \u003cspan\u003e画布预览\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv class=\"minimap-body\"\u003e\n      \u003cdiv class=\"minimap-header\"\u003e\n        \u003cspan class=\"minimap-title-group\"\u003e\n          \u003cspan class=\"minimap-title\"\u003e画布预览\u003c/span\u003e\n          \u003cspan id=\"minimapZoom\" class=\"minimap-zoom-badge tabular-nums\"\u003e100%\u003c/span\u003e\n        \u003c/span\u003e\n        \u003cbutton id=\"btnCollapseMinimap\" class=\"minimap-toggle-btn\" type=\"button\"\u003e收起\u003c/button\u003e\n      \u003c/div\u003e\n      \u003cdiv id=\"minimapBox\" class=\"minimap-box\" title=\"点击或拖拽快速定位画布\"\u003e\n        \u003csvg id=\"minimapSvg\" class=\"minimap-svg\" viewBox=\"0 0 152 96\"\u003e\u003c/svg\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"minimap-footer\"\u003e\n        \u003cspan id=\"minimapCoords\" class=\"tabular-nums\"\u003eX:0 Y:0\u003c/span\u003e\n        \u003cspan\u003e全景导航\u003c/span\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/aside\u003e\n\n  \u003c!-- Popover 1: Boards Navigator --\u003e\n  \u003cdiv id=\"popoverNav\" class=\"dock-popover popover-nav\" role=\"group\" aria-label=\"画板导航\"\u003e\n    \u003cdiv class=\"popover-head\"\u003e画板导航（点击平滑聚焦）\u003c/div\u003e\n    \u003cdiv id=\"navList\"\u003e\u003c/div\u003e\n  \u003c/div\u003e\n\n  \u003c!-- Popover 2: Layout \u0026 Background --\u003e\n  \u003cdiv id=\"popoverLayout\" class=\"dock-popover popover-layout\" role=\"group\" aria-label=\"排版与背景\"\u003e\n    \u003cdiv class=\"layout-status\" id=\"layoutStatus\" role=\"status\"\u003e布局自动保存在此浏览器\u003c/div\u003e\n    \u003cdiv id=\"layoutPresetHeading\" class=\"popover-head\"\u003e智能排版预设\u003c/div\u003e\n    \u003cbutton id=\"btnPresetEditorial\" class=\"popover-item\" type=\"button\"\u003e\n      \u003cspan\u003e编排网格\u003c/span\u003e\n      \u003cspan class=\"popover-item-meta\"\u003e1080px 对齐\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cbutton id=\"btnPresetGallery\" class=\"popover-item\" type=\"button\"\u003e\n      \u003cspan\u003e横向画廊\u003c/span\u003e\n      \u003cspan class=\"popover-item-meta\"\u003e单行陈列\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv class=\"popover-divider\"\u003e\u003c/div\u003e\n    \u003cbutton id=\"btnToggleA4Guides\" class=\"popover-item\" type=\"button\" role=\"switch\" aria-checked=\"false\"\u003e\n      \u003cspan\u003eA4 分页参考线\u003c/span\u003e\n      \u003cspan id=\"switchA4Guides\" class=\"switch-pill\"\u003e\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv class=\"popover-divider\"\u003e\u003c/div\u003e\n    \u003cdiv class=\"popover-head\"\u003e画布背景纹理\u003c/div\u003e\n    \u003cdiv class=\"seg-control seg-3\" role=\"group\" aria-label=\"画布背景纹理\"\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn is-selected\" data-bg-mode=\"drafting\"\u003e制图网格\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-bg-mode=\"dots\"\u003e精致点阵\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-bg-mode=\"paper\"\u003e极简纸面\u003c/button\u003e\n    \u003c/div\u003e\n    \u003cdiv class=\"popover-divider\"\u003e\u003c/div\u003e\n    \u003cbutton id=\"btnSaveBoard\" class=\"popover-item\" type=\"button\"\u003e\u003cspan\u003e下载带布局的看板\u003c/span\u003e\u003cspan class=\"popover-item-meta\"\u003eHTML ↓\u003c/span\u003e\u003c/button\u003e\n    \u003cbutton id=\"btnResetLayout\" class=\"popover-item\" type=\"button\"\u003e恢复默认布局\u003c/button\u003e\n  \u003c/div\u003e\n\n  \u003c!-- Popover 3: Export A4 --\u003e\n  \u003cdiv id=\"popoverExport\" class=\"dock-popover popover-export\" role=\"dialog\" aria-label=\"导出 A4 设置\"\u003e\n    \u003cdiv class=\"export-label\"\u003e排版模式\u003c/div\u003e\n    \u003cdiv class=\"seg-control seg-2\" role=\"group\" aria-label=\"导出排版模式\"\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn is-selected\" data-export-mode=\"exact\"\u003e还原当前自定义排版\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-export-mode=\"flow\"\u003e按当前空间顺序流式\u003c/button\u003e\n    \u003c/div\u003e\n    \u003cp class=\"export-hint\"\u003e保留排版可能拆分画板。流式打印保持单图完整，并尽量保留同排双图。\u003c/p\u003e\n    \u003cdiv class=\"export-label\"\u003e纸张方向\u003c/div\u003e\n    \u003cdiv class=\"seg-control seg-2\" role=\"group\" aria-label=\"纸张方向\"\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn is-selected\" data-export-orient=\"portrait\"\u003e竖版 A4\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-export-orient=\"landscape\"\u003e横版 A4\u003c/button\u003e\n    \u003c/div\u003e\n    \u003cbutton id=\"btnRunPrint\" class=\"export-submit-btn\" type=\"button\"\u003e打印 / 导出 PDF\u003c/button\u003e\n  \u003c/div\u003e\n\n  \u003c!-- Bottom-Center macOS Frosted Glass Dock --\u003e\n  \u003cnav class=\"floating-dock\" aria-label=\"画布控制栏\"\u003e\n    \u003cbutton id=\"btnDockNav\" class=\"dock-btn\" type=\"button\"\u003e画板 ▾\u003c/button\u003e\n    \u003cspan class=\"dock-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cbutton id=\"btnZoomOut\" class=\"dock-btn dock-btn-icon\" type=\"button\" title=\"缩小\"\u003e−\u003c/button\u003e\n    \u003cbutton id=\"btnZoomFit\" class=\"dock-btn dock-btn-zoom\" type=\"button\" title=\"点击适应全部画板 (快捷键 0)\"\u003e100%\u003c/button\u003e\n    \u003cbutton id=\"btnZoomIn\" class=\"dock-btn dock-btn-icon\" type=\"button\" title=\"放大\"\u003e+\u003c/button\u003e\n    \u003cspan class=\"dock-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cbutton id=\"btnLayoutLock\" class=\"dock-btn layout-lock\" type=\"button\" aria-label=\"锁定排版\"\n            aria-pressed=\"false\" title=\"锁定排版，拖动画板时只平移画布\"\u003e\n      \u003csvg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\"\n           stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"\u003e\n        \u003crect x=\"4.5\" y=\"10\" width=\"15\" height=\"11\" rx=\"2.5\"/\u003e\n        \u003cpath class=\"shackle-open\" d=\"M7.5 10V7a4.5 4.5 0 0 1 9-1\"/\u003e\n        \u003cpath class=\"shackle-closed\" d=\"M7.5 10V7a4.5 4.5 0 0 1 9 0v3\"/\u003e\n        \u003cpath d=\"M12 14.5v2\"/\u003e\n      \u003c/svg\u003e\n      \u003cspan\u003e锁定\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cbutton id=\"btnDockLayout\" class=\"dock-btn\" type=\"button\"\u003e排版 ▾\u003c/button\u003e\n    \u003cbutton id=\"btnDockExport\" class=\"dock-btn dock-btn-primary\" type=\"button\"\u003e导出 A4 ▾\u003c/button\u003e\n  \u003c/nav\u003e\n\n  \u003cdiv id=\"layoutWarning\" role=\"status\" hidden\u003e\u003c/div\u003e\n\n  \u003c!-- Dedicated Print Container --\u003e\n  \u003cdiv id=\"printSheetRoot\" class=\"print-sheet-root\"\u003e\u003c/div\u003e\n\n  \u003cdialog class=\"data-dialog\" id=\"dataDialog\" aria-labelledby=\"detailTitle\"\u003e\n  \u003cdiv class=\"data-heading\"\u003e\n    \u003cspan class=\"data-eyebrow\"\u003e数据明细\u003c/span\u003e\n    \u003cbutton type=\"button\" id=\"closeDetails\" aria-label=\"关闭数据明细\" autofocus\u003e×\u003c/button\u003e\n  \u003c/div\u003e\n  \u003ch2 id=\"detailTitle\"\u003e\u003c/h2\u003e\n  \u003cdiv id=\"detailMeta\"\u003e\u003c/div\u003e\n  \u003cdiv class=\"data-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"明细表，可滚动\"\u003e\n    \u003ctable aria-labelledby=\"detailTitle\"\u003e\u003cthead\u003e\u003c/thead\u003e\u003ctbody\u003e\u003c/tbody\u003e\u003c/table\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"data-footer\"\u003e\n    \u003cspan id=\"detailRange\" aria-live=\"polite\"\u003e\u003c/span\u003e\n    \u003cbutton id=\"detailPrev\" type=\"button\" aria-label=\"上一页\"\u003e‹\u003c/button\u003e\n    \u003cbutton id=\"detailNext\" type=\"button\" aria-label=\"下一页\"\u003e›\u003c/button\u003e\n  \u003c/div\u003e\n\u003c/dialog\u003e\n\n  ",
+  "\n\u003c/body\u003e\n\u003c/html\u003e\n"
+];
+// Preferences are independent of the business JSON. Share only the original
+// template and runtime, never a serialization of the interactive document.
+const layoutTag=document.getElementById('sidao-layout');
+const layoutStatus=document.getElementById('layoutStatus');
+const layoutWarning=document.getElementById('layoutWarning');
+const canvasRuntime=document.currentScript;
+const unavailable='无法在此浏览器保存，请在「排版」中下载带布局的看板';
+
+function layoutKey(){
+  // Namespace the cache by file, data and embedded layout without storing any source rows.
+  const text=location.pathname+'\n'+document.getElementById('sidao-data').textContent+'\n'+layoutTag.textContent;
+  let hash=2166136261;
+  for(let i=0;i<text.length;i++) hash=Math.imul(hash^text.charCodeAt(i),16777619);
+  return 'sidao:layout:1:'+text.length+':'+(hash>>>0).toString(16);
+}
+
+function parseLayout(text){
+  if(!text) return null;
+  let saved;
+  try { saved=JSON.parse(text); } catch { return null; }
+  const boards=new Map(canvasBoards.map(b=>[b.id,b]));
+  if(!saved || !Array.isArray(saved.cards) || saved.cards.length!==boards.size ||
+     typeof saved.locked!=='boolean' || !['drafting','dots','paper'].includes(saved.background)) return null;
+  const positions=new Map();
+  for(const card of saved.cards){
+    const board=boards.get(card?.id);
+    if(!board || positions.has(card.id)) return null;
+    const {x,y,w,h}=card;
+    if(![x,y,w,h].every(Number.isFinite) || w<board.minW || h<board.minH ||
+       w>100000 || h>100000 || Math.abs(x)>1000000 || Math.abs(y)>1000000) return null;
+    positions.set(card.id,{x,y,w,h});
+  }
+  return {positions,locked:saved.locked,background:saved.background};
+}
+
+const storageKey=layoutKey();
+function currentLayout(){
+  const cards=Array.from(state.layout,([id,rect])=>({id,...rect}));
+  return JSON.stringify({cards,locked:state.layoutLocked,background:state.bgMode});
+}
+
+// Map order is the saved stacking order. Focus and gestures only raise the live card.
+function syncLayers(activeId=state.focus?.id){
+  let layer=10;
+  for(const id of state.layout.keys()){
+    const el=state.dom.get(id).el;
+    el.style.zIndex=String(id===activeId ? 11+state.layout.size : ++layer);
+  }
+}
+
+function finishEdit(id,original){
+  const rect=state.layout.get(id);
+  if(rect.x!==original.x || rect.y!==original.y || rect.w!==original.w || rect.h!==original.h){
+    state.layout.delete(id);
+    state.layout.set(id,rect);
+    saveLayout();
+  }
+  syncLayers();
+}
+
+let warningTimer;
+function warnLayoutUnavailable(){
+  layoutStatus.textContent=unavailable;
+  layoutWarning.textContent=unavailable;
+  layoutWarning.hidden=false;
+  clearTimeout(warningTimer);
+  warningTimer=setTimeout(()=>{ layoutWarning.hidden=true; },5000);
+}
+
+function saveLayout(){
+  try {
+    localStorage.setItem(storageKey,currentLayout());
+    layoutStatus.textContent='布局已自动保存至此浏览器';
+    layoutWarning.hidden=true;
+  } catch { warnLayoutUnavailable(); }
+}
+
+function restoreLayout(saved){
+  state.layout=saved?.positions ?? AutoLayoutEngine.editorialGrid(canvasBoards);
+  state.bgMode=saved?.background ?? 'drafting';
+  syncBackground();
+  setLayoutLocked(saved?.locked ?? false);
+}
+
+function initLayout(){
+  let local=null;
+  try {
+    const text=localStorage.getItem(storageKey);
+    local=parseLayout(text);
+    if(text) layoutStatus.textContent=local?'已恢复此浏览器保存的布局':'本地布局无效，已使用文件默认布局';
+  } catch { layoutStatus.textContent=unavailable; }
+  restoreLayout(local ?? parseLayout(layoutTag.textContent));
+}
+
+function openInitialView(){
+  fitAll(false);
+  if(report.page.focusChart) focusBoard(report.page.focusChart);
+}
+
+document.getElementById('btnResetLayout').addEventListener('click',()=>{
+  if(state.layoutLocked || !confirm('恢复此文件打开时的默认布局？当前浏览器保存的排版将被清除。')) return;
+  closeAllPopovers();
+  clearBoardFocus(false);
+  restoreLayout(parseLayout(layoutTag.textContent));
+  updateBoardRects();
+  openInitialView();
+  try {
+    localStorage.removeItem(storageKey);
+    layoutStatus.textContent='已恢复文件默认布局';
+  } catch { warnLayoutUnavailable(); }
+});
+
+document.getElementById('btnSaveBoard').addEventListener('click',()=>{
+  const [head,body,end]=canvasFrame;
+  const snapshot=layoutTag.cloneNode(false);
+  snapshot.textContent=currentLayout().replace(/</g,'\\u003c');
+  const parts=[head,document.getElementById('sidao-style').outerHTML,body,
+    document.getElementById('sidao-data').outerHTML,snapshot.outerHTML,
+    document.getElementById('echarts-license').outerHTML,
+    document.getElementById('sidao-echarts').outerHTML,canvasRuntime.outerHTML,end];
+  downloadFile(report.page.title+'-已排版','html',new Blob(parts,{type:'text/html;charset=utf-8'}));
+  closeAllPopovers();
+});
+
 // Keep the SVG's original aspect ratio. Remove tooltips before cloning for print.
-function printCard(board,left,top,scale) {
-  const {el,canvasSvg}=state.dom.get(board.id);
+function printCard(id,left,top,scale) {
+  const {el,canvasSvg}=state.dom.get(id);
   const card=el.cloneNode(true);
   card.classList.remove('reading-card');
+  // Use print order, never the temporary elevation of a focused card.
+  card.style.removeProperty('z-index');
   card.inert=false;
   const stage=card.querySelector('.board-stage');
   if(stage) stage.replaceChildren(canvasSvg?.cloneNode(true) || stage.querySelector('svg'));
@@ -2210,9 +2517,9 @@ function preparePrintView(){
         const rowH=pair?Math.max(r.h,rect(b).h):r.h;
         const scale=Math.min(width/rowW,height/rowH);
         if(y && y+rowH*scale>height){page=newPage();y=0;}
-        page.append(printCard(a,0,y,scale));
+        page.append(printCard(a.id,0,y,scale));
         if(pair){
-          page.append(printCard(b,(r.w+boardGap)*scale,y,scale));
+          page.append(printCard(b.id,(r.w+boardGap)*scale,y,scale));
           i++;
         }
         y+=rowH*scale+16;
@@ -2224,10 +2531,9 @@ function preparePrintView(){
     // Repeat partially visible cards on the next sheet so no content is lost.
     for(let offset=0;offset<box.height*scale;offset+=height){
       const page=newPage();
-      for(const b of canvasBoards){
-        const r=state.layout.get(b.id);
+      for(const [id,r] of state.layout){
         const y=(r.y-box.minY)*scale-offset;
-        if(y<height && y+r.h*scale>0)page.append(printCard(b,(r.x-box.minX)*scale,y,scale));
+        if(y<height && y+r.h*scale>0)page.append(printCard(id,(r.x-box.minX)*scale,y,scale));
       }
     }
   }
@@ -2457,7 +2763,6 @@ const state = {
   cam: { x: 0, y: 0, scale: 1, minScale: 0.04, maxScale: 2.2 },
   focus: null,
   fitted: true,
-  zIndex: 10,
   spacePressed: false,
   layoutLocked: false,
   showA4Guides: false,
@@ -2466,7 +2771,7 @@ const state = {
   exportOrient: 'portrait',
   hoverSeries: null,
   pinnedSeries: null,
-  layout: AutoLayoutEngine.editorialGrid(canvasBoards),
+  layout: new Map(),
   dom: new Map(),
   minimapTransform: { minX: 0, minY: 0, scale: 1, offX: 0, offY: 0 }
 };
@@ -2502,7 +2807,7 @@ function applyCamera(animate) {
   }
 
   const zoomPct = `${Math.round(state.cam.scale * 100)}%`;
-  btnZoomFit.textContent = zoomPct;
+  btnZoomFit.textContent = viewport.classList.contains('is-reading') ? '全览' : zoomPct;
   minimapZoom.textContent = zoomPct;
   renderMinimap();
 }
@@ -2536,6 +2841,7 @@ function clearBoardFocus(restore) {
   setReading(false);
   setFocusButton(state.dom.get(id).focusBtn, false);
   state.focus = null;
+  syncLayers();
   if (restore) {
     if (state.fitted) return fitAll(true);
     Object.assign(state.cam, previous);
@@ -2565,9 +2871,8 @@ function focusBoard(boardId) {
   const previous = state.focus?.previous ?? { ...state.cam };
   clearBoardFocus(false);
   state.focus = { id: boardId, previous };
-  const { el, focusBtn } = state.dom.get(boardId);
-  setFocusButton(focusBtn, true);
-  el.style.zIndex = String(++state.zIndex);
+  setFocusButton(state.dom.get(boardId).focusBtn, true);
+  syncLayers();
   placeFocusedBoard(r, true);
 }
 
@@ -2724,14 +3029,25 @@ function trackPointer(start, move, finish=()=>{}) {
   for(const event of ['pointerup','pointercancel','blur']) window.addEventListener(event,end,opt);
 }
 
-function createBoardElement(board, rect) {
+function kpiTable(board){
+  const operations={sum:'合计',max:'最大值',min:'最小值',mean:'平均值',count:'观测数'};
+  const columns=['指标','显示值','单位','计算方式','来源图表','统计期','数据来源','备注']
+    .map((name,i)=>({name,numeric:i===1}));
+  const rows=board.metrics.map(m=>{
+    const c=report.charts.find(c=>c.id===m.chart);
+    const enc=c.encoding;
+    const label=field=>(enc.series || [enc.x,enc.y]).find(x=>x.field===field).name;
+    const calc=m.op==='ratio'
+      ? label(m.field)+'合计 ÷ '+label(m.denominator)+'合计 × 100'
+      : label(m.field)+' · '+operations[m.op];
+    return [m.label,m.value.replace(/,/g,''),m.unit,calc,c.title,c.provenance.period,c.provenance.source,m.meta??''];
+  });
+  return {columns,rows};
+}
+
+function createBoardElement(board) {
   const el = document.createElement('section');
   el.className = board.type === 'kpi' ? 'board-card kpi-board' : 'board-card';
-  el.style.left = `${rect.x}px`;
-  el.style.top = `${rect.y}px`;
-  el.style.width = `${rect.w}px`;
-  el.style.height = `${rect.h}px`;
-  el.style.zIndex = String(++state.zIndex);
 
   let stageEl = null;
   const focusBtn = document.createElement('button');
@@ -2749,8 +3065,22 @@ function createBoardElement(board, rect) {
     else focusBoard(board.id);
   });
 
+  const detailsBtn=document.createElement('button');
+  detailsBtn.type='button';
+  detailsBtn.className='board-action-btn board-details-btn';
+  detailsBtn.title='查看数据明细';
+  detailsBtn.setAttribute('aria-label',board.title+' · 数据明细');
+  detailsBtn.setAttribute('aria-haspopup','dialog');
+  detailsBtn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/></svg>';
+  detailsBtn.onclick=()=>{
+    closeAllPopovers();
+    showDetails(board,board.type==='kpi'?kpiTable(board):undefined);
+  };
+  const actions=document.createElement('div');
+  actions.className='board-actions';
+  actions.append(detailsBtn,focusBtn);
   if (board.type === 'kpi') {
-    el.appendChild(focusBtn);
+    el.appendChild(actions);
     const grid = document.createElement('div');
     grid.className = 'kpi-grid';
     grid.style.gridTemplateColumns = 'repeat(' + board.metrics.length + ', 1fr)';
@@ -2815,9 +3145,7 @@ function createBoardElement(board, rect) {
       e.stopPropagation();
       downloadSvg(stageEl,board.title);
     });
-    const actions = document.createElement('div');
-    actions.className = 'board-actions';
-    actions.append(focusBtn, exportBtn);
+    actions.append(exportBtn);
     right.appendChild(actions);
 
     header.appendChild(right);
@@ -2865,7 +3193,7 @@ function createBoardElement(board, rect) {
     if (e.target.closest('button, a, .resize-handle')) return;
     e.stopPropagation();
     closeAllPopovers();
-    el.style.zIndex = String(++state.zIndex);
+    syncLayers(board.id);
     el.classList.add('is-dragging');
 
     const startX = e.clientX;
@@ -2890,6 +3218,7 @@ function createBoardElement(board, rect) {
     trackPointer(e,onMove,()=>{
       el.classList.remove('is-dragging');
       renderSmartGuides([]);
+      finishEdit(board.id,orig);
     });
   });
 
@@ -2905,7 +3234,7 @@ function createBoardElement(board, rect) {
     if (state.layoutLocked || !e.isPrimary || e.button !== 0) return;
     e.stopPropagation();
     closeAllPopovers();
-    el.style.zIndex = String(++state.zIndex);
+    syncLayers(board.id);
     const startX = e.clientX;
     const startY = e.clientY;
     const orig = { ...state.layout.get(board.id) };
@@ -2923,7 +3252,7 @@ function createBoardElement(board, rect) {
       if (state.showA4Guides) renderA4Overlay();
     };
 
-    trackPointer(e,onMove);
+    trackPointer(e,onMove,()=>finishEdit(board.id,orig));
   });
 
   return { el, stageEl, focusBtn };
@@ -2939,8 +3268,7 @@ function mountCanvas() {
   navList.innerHTML = '';
 
   canvasBoards.forEach((board, idx) => {
-    const rect = state.layout.get(board.id);
-    const { el, stageEl, focusBtn } = createBoardElement(board, rect);
+    const { el, stageEl, focusBtn } = createBoardElement(board);
     cardsLayer.appendChild(el);
     state.dom.set(board.id, { board, el, stage: stageEl, focusBtn });
 
@@ -2962,19 +3290,22 @@ function applyPreset(mode) {
     ? AutoLayoutEngine.horizontalGallery(canvasBoards)
     : AutoLayoutEngine.editorialGrid(canvasBoards);
 
-  state.layout.forEach((r, id) => {
-    const d = state.dom.get(id);
-    if (d) {
-      d.el.style.left = `${r.x}px`;
-      d.el.style.top = `${r.y}px`;
-      d.el.style.width = `${r.w}px`;
-      d.el.style.height = `${r.h}px`;
-    }
-  });
+  updateBoardRects();
+  fitAll(true);
+  saveLayout();
+}
+
+function updateBoardRects(){
+  for (const [id,r] of state.layout) {
+    const {el}=state.dom.get(id);
+    Object.assign(el.style,{
+      left:r.x+'px', top:r.y+'px',
+      width:r.w+'px', height:r.h+'px'
+    });
+  }
+  syncLayers();
   renderWorldStage();
   renderA4Overlay();
-  renderMinimap();
-  setTimeout(() => fitAll(true), 40);
 }
 
 /* ========================================================================
@@ -3005,20 +3336,26 @@ viewport.addEventListener('dblclick', (e) => {
   if (!e.target.closest('.board-card')) fitAll(true);
 });
 
+// Zoom around the pointer for wheel gestures and the viewport center for buttons.
+function zoomAt(factor, x, y, animate) {
+  if (!state.focus) state.fitted = false;
+  const {cam} = state;
+  const next = Math.max(cam.minScale, Math.min(cam.maxScale, cam.scale * factor));
+  const ratio = next / cam.scale;
+  cam.x = x - (x - cam.x) * ratio;
+  cam.y = y - (y - cam.y) * ratio;
+  cam.scale = next;
+  applyCamera(animate);
+}
+
 viewport.addEventListener('wheel', (e) => {
-  if(viewport.classList.contains('is-reading')) return;
+  if (viewport.classList.contains('is-reading')) return;
   e.preventDefault();
-  if(!state.focus) state.fitted=false;
-  const factor = e.deltaY < 0 ? 1.09 : 1 / 1.09;
-  const nextScale = Math.max(state.cam.minScale, Math.min(state.cam.maxScale, state.cam.scale * factor));
-  const ratio = nextScale / state.cam.scale;
-  state.cam.x = e.clientX - (e.clientX - state.cam.x) * ratio;
-  state.cam.y = e.clientY - (e.clientY - state.cam.y) * ratio;
-  state.cam.scale = nextScale;
-  applyCamera(false);
+  zoomAt(e.deltaY < 0 ? 1.09 : 1 / 1.09, e.clientX, e.clientY, false);
 }, { passive: false });
 
 window.addEventListener('keydown', (e) => {
+  if(detailsDialog.open) return;
   if (e.code === 'Space' && !e.repeat) {
     state.spacePressed = true;
     viewport.classList.add('is-panning');
@@ -3095,7 +3432,11 @@ document.addEventListener('click', (e) => {
 const layoutLock = document.getElementById('btnLayoutLock');
 layoutLock.addEventListener('click', () => {
   closeAllPopovers();
-  const locked = !state.layoutLocked;
+  setLayoutLocked(!state.layoutLocked);
+  saveLayout();
+});
+function setLayoutLocked(locked){
+  document.getElementById('btnResetLayout').hidden=locked;
   state.layoutLocked = locked;
   viewport.classList.toggle('is-layout-locked', locked);
   layoutLock.setAttribute('aria-pressed', String(locked));
@@ -3105,34 +3446,14 @@ layoutLock.addEventListener('click', () => {
   document.getElementById('btnPresetGallery').disabled = locked;
   document.getElementById('layoutPresetHeading').textContent = locked
     ? '排版已锁定，请先在底部解锁' : '智能排版预设';
-});
+}
 
 document.getElementById('hudTitlePill').addEventListener('click', () => fitAll(true));
 btnZoomFit.addEventListener('click', () => fitAll(true));
 
-document.getElementById('btnZoomIn').addEventListener('click', () => {
-  if(!state.focus) state.fitted=false;
-  const next = Math.min(state.cam.maxScale, state.cam.scale * 1.18);
-  const cx = window.innerWidth / 2;
-  const cy = window.innerHeight / 2;
-  const ratio = next / state.cam.scale;
-  state.cam.x = cx - (cx - state.cam.x) * ratio;
-  state.cam.y = cy - (cy - state.cam.y) * ratio;
-  state.cam.scale = next;
-  applyCamera(true);
-});
-
-document.getElementById('btnZoomOut').addEventListener('click', () => {
-  if(!state.focus) state.fitted=false;
-  const next = Math.max(state.cam.minScale, state.cam.scale / 1.18);
-  const cx = window.innerWidth / 2;
-  const cy = window.innerHeight / 2;
-  const ratio = next / state.cam.scale;
-  state.cam.x = cx - (cx - state.cam.x) * ratio;
-  state.cam.y = cy - (cy - state.cam.y) * ratio;
-  state.cam.scale = next;
-  applyCamera(true);
-});
+for (const [id, factor] of [['btnZoomIn', 1.18], ['btnZoomOut', 1 / 1.18]]) {
+  document.getElementById(id).addEventListener('click', () => zoomAt(factor, innerWidth / 2, innerHeight / 2, true));
+}
 
 document.getElementById('btnPresetEditorial').addEventListener('click', () => {
   closeAllPopovers();
@@ -3153,8 +3474,9 @@ document.getElementById('btnToggleA4Guides').addEventListener('click', (e) => {
 });
 
 function bindChoice(attribute,field,onChange){
-  const choices=document.querySelectorAll('[data-'+attribute+']');
+  const choices=document.querySelectorAll('button[data-'+attribute+']');
   function sync(){
+    if(field==='bgMode') gridLayer.dataset.bgMode=state.bgMode;
     for(const button of choices){
       const selected=button.getAttribute('data-'+attribute)===state[field];
       button.classList.toggle('is-selected',selected);
@@ -3167,10 +3489,11 @@ function bindChoice(attribute,field,onChange){
     onChange?.();
   });
   sync();
+  return sync;
 }
-bindChoice('bg-mode','bgMode',()=>{
-  gridLayer.setAttribute('data-bg-mode',state.bgMode);
+const syncBackground=bindChoice('bg-mode','bgMode',()=>{
   applyCamera(false);
+  saveLayout();
 });
 bindChoice('export-mode','exportMode');
 bindChoice('export-orient','exportOrient',renderA4Overlay);
@@ -3193,8 +3516,7 @@ minimapBox.addEventListener('pointerdown', (e) => {
   if (!e.isPrimary || e.button !== 0) return;
   e.stopPropagation();
   panFromMinimap(e);
-  const onMove = (ev) => panFromMinimap(ev);
-  trackPointer(e,onMove);
+  trackPointer(e,panFromMinimap);
 });
 
 const minimapWidget = document.getElementById('minimapWidget');
@@ -3208,11 +3530,11 @@ document.getElementById('btnExpandMinimap').addEventListener('click', () => {
 // Boot on DOMContentLoaded
 document.addEventListener('DOMContentLoaded', () => {
   closeAllPopovers();
+  initLayout();
   mountCanvas();
-  renderWorldStage();
+  updateBoardRects();
   state.dom.forEach(bindChart);
-  fitAll(false);
-  if(report.page.focusChart) focusBoard(report.page.focusChart);
+  openInitialView();
 });
 
 })();</script>

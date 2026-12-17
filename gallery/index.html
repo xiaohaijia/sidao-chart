@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>思岛图表 · 图表样例库</title>
-<style>:root{--s1:#1F3545;--s2:#7D9B84;--s3:#CFA974;--s4:#AF7160;--s5:#6489A3;--s6:#92829F;}
+<style id="sidao-style">:root{--s1:#1F3545;--s2:#7D9B84;--s3:#CFA974;--s4:#AF7160;--s5:#6489A3;--s6:#92829F;}
     /* ==========================================================================
        1. Design Tokens — Warm Architectural Editorial Paper
        ========================================================================== */
@@ -107,7 +107,7 @@ footer span {font:11px var(--font-mono);letter-spacing:.05em}
 <body>
 <main>
   <header>
-    <div class="heading">
+    <div>
       <p class="eyebrow"><i></i> SIDAO CHART <span>/</span> 图表库</p>
       <h1>图表样例库</h1>
       <p class="lead">共 <span id="sampleCount"></span> 种图表。点击标题查看全屏示例，或在画布上对照多张图表。</p>
@@ -119,7 +119,7 @@ footer span {font:11px var(--font-mono);letter-spacing:.05em}
     <a class="action" href="canvas.html"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor"><rect x="2" y="2" width="14" height="14" rx="2"/><path d="M2 8h14M9 8v8"/></svg>打开无限画布 <span>↗</span></a>
   </nav>
   <section id="library" aria-label="图表示例"></section>
-  <footer>示例数据仅供演示 <span>SIDAO CHART　/　1.3</span></footer>
+  <footer>示例数据仅供演示 <span>SIDAO CHART　/　1.4.0</span></footer>
 </main>
 <script id="sidao-data" type="application/json">{
   "schemaVersion": "1.0",
@@ -2048,7 +2048,7 @@ The following files embed [d3.js](https://github.com/d3/d3) BSD 3-Clause:
     `/src/util/number.ts`
 See `/licenses/LICENSE-d3` for details of the license.
 </template>
-<script>
+<script id="sidao-echarts">
 /*
 * Licensed to the Apache Software Foundation (ASF) under one
 * or more contributor license agreements.  See the NOTICE file
@@ -2687,7 +2687,7 @@ packages.set('waterfall',itemChart(({labels,values,e,grid,categoryAxis,numberAxi
 // Layout in measured text boxes, then draw as ECharts SVG text. No raster plugin.
 packages.set('wordcloud',itemChart(({labels,values,w,h,amount})=>{
   const measure=document.createElement('canvas').getContext('2d');
-  const order=values.map((v,i)=>i).sort((a,b)=>values[b]-values[a]);
+  const order=[...values.keys()].sort((a,b)=>values[b]-values[a]);
   const boxes=[], peak=values[order[0]];
   for(let scale=Math.min(w*.16,h*.19);boxes.length<labels.length && scale>=5;scale*=.88){
     boxes.length=0;

@@ -16,12 +16,5 @@ function downloadSvg(stage,title,background){
     svg.prepend(bg);
   }
   const data=new XMLSerializer().serializeToString(svg);
-  const url=URL.createObjectURL(new Blob([data],{type:'image/svg+xml;charset=utf-8'}));
-  const link=document.createElement('a');
-  link.download=title+'.svg';
-  link.href=url;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  downloadFile(title,'svg',new Blob([data],{type:'image/svg+xml;charset=utf-8'}));
 }

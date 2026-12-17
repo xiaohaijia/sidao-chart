@@ -1,0 +1,37 @@
+.data-dialog {
+  width:min(820px,calc(100vw - 28px));max-width:none;
+  max-height:88dvh;margin:auto;padding:clamp(16px,3vw,32px);overflow:auto;
+  border:1px solid #dedad0;border-radius:18px;
+  background:var(--bg-card);color:var(--ink-primary);
+  font:14px/1.55 var(--font-sans);user-select:text;overscroll-behavior:contain;
+  box-shadow:0 22px 80px #1f354526;
+}
+.data-dialog::backdrop {background:rgba(20,34,45,.32);backdrop-filter:blur(3px)}
+.data-heading,.data-footer {display:flex;align-items:center;gap:8px}
+.data-heading {justify-content:space-between}
+.data-eyebrow {font-size:12px;letter-spacing:.12em;color:var(--ink-secondary)}
+.data-eyebrow::before {content:"";display:inline-block;background:#cfa974;width:7px;height:7px;border-radius:50%;margin-right:9px}
+.data-dialog h2 {font-size:clamp(18px,3vw,24px);line-height:1.35;margin:6px 0;overflow-wrap:anywhere}
+#detailMeta {font-size:13px;color:var(--ink-secondary);overflow-wrap:anywhere}
+#detailMeta a {color:inherit}
+.data-scroll {margin:20px 0 16px;max-height:48dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #e2dfd5;border-radius:10px}
+.data-dialog table {width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;font-size:13px}
+.data-dialog th,.data-dialog td {text-align:left;padding:11px 15px;min-width:86px;max-width:330px;white-space:pre-wrap;overflow-wrap:anywhere}
+.data-dialog th {position:sticky;top:0;z-index:1;background:#eeebe4;font-weight:600}
+.data-dialog th span {display:inline-block;color:var(--ink-secondary);font-weight:500}
+.data-dialog td {border-top:1px solid #e9e6de}
+.data-dialog .numeric {text-align:right}
+.data-dialog td.numeric {white-space:nowrap}
+.data-dialog tr:hover td {background:#7d9b8411}
+.data-dialog button {border:1px solid #dedbd4;border-radius:8px;background:transparent;cursor:pointer;color:inherit;font:20px/1 var(--font-sans);height:34px;min-width:34px}
+.data-dialog button:disabled {opacity:.32;cursor:default}
+.data-dialog button:hover:enabled {background:#eae7df}
+.data-footer {flex-wrap:wrap;font-size:12px;color:var(--ink-secondary)}
+#detailRange {margin-right:auto}
+@media (max-width:440px){
+  .data-footer {gap:5px}
+  .data-dialog th,.data-dialog td {padding:10px 7px;min-width:68px}
+}
+@media print {
+  .data-dialog,.data-dialog::backdrop {display:none!important}
+}

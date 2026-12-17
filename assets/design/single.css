@@ -597,9 +597,12 @@ body.is-minimal .floating-dock.is-idle {
   }
 }
 
-@media (max-width: 340px) {
+@media (max-width: 440px) {
   .dock-btn { padding: 0 7px; }
   .kbd-hint { display: none; }
+}
+@media (max-width: 355px) {
+  .dock-btn { font-size: 11px; padding: 0 5px; }
 }
 @media (prefers-reduced-motion: reduce), print {
   *, *::before, *::after { transition: none !important; }

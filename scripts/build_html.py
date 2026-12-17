@@ -31,7 +31,11 @@ def render(doc, gallery=False):
     if mode != 'single':
         css = read('assets/design/tokens.css') + css
     colors = ''.join(f'--s{i}:{v};' for i, v in enumerate(theme['color'], 1))
-    styles = f'<style>:root{{{colors}}}\n{css}</style>'
+    template = read(f'assets/templates/{mode}.html')
+    if mode != 'gallery':
+        css += '\n' + read('assets/design/details.css')
+        template = template.replace('@@details@@', read('assets/templates/details.html'))
+    styles = f'<style id="sidao-style">:root{{{colors}}}\n{css}</style>'
     runtime = [f'const theme = {serialize(theme)};', read('assets/shared/renderer.js')]
     runtime.append(read('assets/shared/single-options.js' if mode == 'single' else 'assets/shared/cards.js'))
     if {'bar', 'grouped-bar'} & kinds:
@@ -41,19 +45,27 @@ def render(doc, gallery=False):
     runtime.extend(read(f'charts/{kind}/option.js') for kind in sorted(kinds))
     runtime.append('assignColors();')
     if mode != 'gallery':
-        runtime.append(read('assets/shared/svg.js'))
+        runtime.extend(read(f'assets/shared/{name}.js') for name in ('download', 'svg', 'details'))
     if mode == 'canvas':
-        runtime.append(read('assets/shared/export.js'))
+        # Keep an inert copy of the template shell. A shared file must never
+        # capture a live chart, user selection, browser extension or print DOM.
+        before, after = template.split('@@scripts@@')
+        head, body = before.split('@@styles@@')
+        frame = [head.replace('@@title@@', html.escape(doc['page']['title'])), body, after]
+        runtime.append(f'const canvasFrame = {serialize(frame)};')
+        runtime.extend(read(f'assets/shared/{name}.js') for name in ('layout', 'export'))
     runtime.append(read(f'assets/shared/{mode}.js'))
     license_text = read('assets/vendor/NOTICE') + '\n' + read('assets/vendor/LICENSE')
     scripts = [
         DATA_TAG + serialize(doc) + '</script>',
         '<template id="echarts-license">' + html.escape(license_text) + '</template>',
-        '<script>' + read('assets/vendor/echarts.min.js') + '</script>',
+        '<script id="sidao-echarts">' + read('assets/vendor/echarts.min.js') + '</script>',
         "<script>(()=>{\n'use strict';\n" + '\n'.join(runtime) + '\n})();</script>'
     ]
+    if mode == 'canvas':
+        scripts.insert(1, '<script id="sidao-layout" type="application/json">null</script>')
     slots = dict(title=html.escape(doc['page']['title']), styles=styles, scripts='\n'.join(scripts))
-    return re.sub(r'@@(title|styles|scripts)@@', lambda m: slots[m[1]], read(f'assets/templates/{mode}.html'))
+    return re.sub(r'@@(title|styles|scripts)@@', lambda m: slots[m[1]], template)
 
 
 def write_output(path, content, overwrite):

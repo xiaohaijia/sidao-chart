@@ -123,7 +123,6 @@ if(legend.length>1){
     const button=document.createElement('button');
     button.className='legend-btn';
     button.type='button';
-    button.dataset.series=name;
     const dot=document.createElement('span'), label=document.createElement('span');
     dot.className='legend-dot';
     dot.style.background=color;
@@ -248,12 +247,13 @@ a4.onclick=e=>{
 document.addEventListener('click',e=>{
   if(!e.target.closest('#exportPopover,#btnExportA4')) showMenu(false);
   if(!e.target.closest('.caption-source')) showSource(false);
-  if(state.pinned!==null && !e.target.closest('.legend-btn,.floating-dock,.export-popover,.caption-source')) pin(null);
+  if(state.pinned!==null && !e.target.closest('.data-dialog,.legend-btn,.floating-dock,.export-popover,.caption-source')) pin(null);
 });
 for(const event of ['pointermove','pointerdown','focusin']){
   window.addEventListener(event,()=>{if(state.minimal) wakeDock();});
 }
 window.addEventListener('keydown',e=>{
+  if(detailsDialog.open) return;
   if(e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   if(!e.isComposing && e.key.toLowerCase()==='m' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) minimal(!state.minimal);
   if(e.key==='Escape'){
@@ -266,6 +266,10 @@ window.addEventListener('keydown',e=>{
   }
 });
 
+byId('btnDetails').onclick=()=>{
+  hideTooltip();
+  showDetails(current);
+};
 byId('btnExportSvg').onclick=()=>downloadSvg(stage,title,paper);
 const printStyle=document.createElement('style');
 printStyle.id='dynamicA4PrintRule';

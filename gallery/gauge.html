@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>年度目标达成率</title>
-  <style>:root{--s1:#1F3545;--s2:#7D9B84;--s3:#CFA974;--s4:#AF7160;--s5:#6489A3;--s6:#92829F;}
+  <style id="sidao-style">:root{--s1:#1F3545;--s2:#7D9B84;--s3:#CFA974;--s4:#AF7160;--s5:#6489A3;--s6:#92829F;}
 /* Design Tokens — Gallery / Museum Warm Ivory Paper */
 :root {
   --bg-paper: #F9F7F2;
@@ -604,12 +604,53 @@ body.is-minimal .floating-dock.is-idle {
   }
 }
 
-@media (max-width: 340px) {
+@media (max-width: 440px) {
   .dock-btn { padding: 0 7px; }
   .kbd-hint { display: none; }
 }
+@media (max-width: 355px) {
+  .dock-btn { font-size: 11px; padding: 0 5px; }
+}
 @media (prefers-reduced-motion: reduce), print {
   *, *::before, *::after { transition: none !important; }
+}
+
+.data-dialog {
+  width:min(820px,calc(100vw - 28px));max-width:none;
+  max-height:88dvh;margin:auto;padding:clamp(16px,3vw,32px);overflow:auto;
+  border:1px solid #dedad0;border-radius:18px;
+  background:var(--bg-card);color:var(--ink-primary);
+  font:14px/1.55 var(--font-sans);user-select:text;overscroll-behavior:contain;
+  box-shadow:0 22px 80px #1f354526;
+}
+.data-dialog::backdrop {background:rgba(20,34,45,.32);backdrop-filter:blur(3px)}
+.data-heading,.data-footer {display:flex;align-items:center;gap:8px}
+.data-heading {justify-content:space-between}
+.data-eyebrow {font-size:12px;letter-spacing:.12em;color:var(--ink-secondary)}
+.data-eyebrow::before {content:"";display:inline-block;background:#cfa974;width:7px;height:7px;border-radius:50%;margin-right:9px}
+.data-dialog h2 {font-size:clamp(18px,3vw,24px);line-height:1.35;margin:6px 0;overflow-wrap:anywhere}
+#detailMeta {font-size:13px;color:var(--ink-secondary);overflow-wrap:anywhere}
+#detailMeta a {color:inherit}
+.data-scroll {margin:20px 0 16px;max-height:48dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #e2dfd5;border-radius:10px}
+.data-dialog table {width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;font-size:13px}
+.data-dialog th,.data-dialog td {text-align:left;padding:11px 15px;min-width:86px;max-width:330px;white-space:pre-wrap;overflow-wrap:anywhere}
+.data-dialog th {position:sticky;top:0;z-index:1;background:#eeebe4;font-weight:600}
+.data-dialog th span {display:inline-block;color:var(--ink-secondary);font-weight:500}
+.data-dialog td {border-top:1px solid #e9e6de}
+.data-dialog .numeric {text-align:right}
+.data-dialog td.numeric {white-space:nowrap}
+.data-dialog tr:hover td {background:#7d9b8411}
+.data-dialog button {border:1px solid #dedbd4;border-radius:8px;background:transparent;cursor:pointer;color:inherit;font:20px/1 var(--font-sans);height:34px;min-width:34px}
+.data-dialog button:disabled {opacity:.32;cursor:default}
+.data-dialog button:hover:enabled {background:#eae7df}
+.data-footer {flex-wrap:wrap;font-size:12px;color:var(--ink-secondary)}
+#detailRange {margin-right:auto}
+@media (max-width:440px){
+  .data-footer {gap:5px}
+  .data-dialog th,.data-dialog td {padding:10px 7px;min-width:68px}
+}
+@media print {
+  .data-dialog,.data-dialog::backdrop {display:none!important}
 }
 </style>
 </head>
@@ -663,11 +704,29 @@ body.is-minimal .floating-dock.is-idle {
       <span class="kbd-hint">M</span>
     </button>
     <span class="dock-sep" aria-hidden="true"></span>
+    <button id="btnDetails" class="dock-btn" type="button" aria-haspopup="dialog" title="查看数据明细">数据明细</button>
     <button id="btnExportSvg" class="dock-btn" type="button" title="下载独立矢量 SVG 文件">导出 SVG</button>
     <button id="btnExportA4" aria-controls="exportPopover" aria-expanded="false" class="dock-btn" type="button" title="打印或导出单页 A4 PDF">导出 A4 ▾</button>
   </nav>
 
   <div id="chartTooltip" class="chart-tooltip" role="tooltip"></div>
+
+  <dialog class="data-dialog" id="dataDialog" aria-labelledby="detailTitle">
+  <div class="data-heading">
+    <span class="data-eyebrow">数据明细</span>
+    <button type="button" id="closeDetails" aria-label="关闭数据明细" autofocus>×</button>
+  </div>
+  <h2 id="detailTitle"></h2>
+  <div id="detailMeta"></div>
+  <div class="data-scroll" tabindex="0" role="region" aria-label="明细表，可滚动">
+    <table aria-labelledby="detailTitle"><thead></thead><tbody></tbody></table>
+  </div>
+  <div class="data-footer">
+    <span id="detailRange" aria-live="polite"></span>
+    <button id="detailPrev" type="button" aria-label="上一页">‹</button>
+    <button id="detailNext" type="button" aria-label="下一页">›</button>
+  </div>
+</dialog>
 
   <script id="sidao-data" type="application/json">{
   "schemaVersion": "1.0",
@@ -950,7 +1009,7 @@ The following files embed [d3.js](https://github.com/d3/d3) BSD 3-Clause:
     `/src/util/number.ts`
 See `/licenses/LICENSE-d3` for details of the license.
 </template>
-<script>
+<script id="sidao-echarts">
 /*
 * Licensed to the Apache Software Foundation (ASF) under one
 * or more contributor license agreements.  See the NOTICE file
@@ -1262,6 +1321,17 @@ packages.set('gauge',itemChart(({labels,values,amount,e,unit,size,w,h})=>({
 })));
 
 assignColors();
+function downloadFile(title,extension,blob){
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.download=title.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,100)+'.'+extension;
+  link.href=url;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 // Serialize the live SVG through the DOM so CSS font quotes and report text
 // are escaped as XML attributes and text, including in standalone viewers.
 function downloadSvg(stage,title,background){
@@ -1280,15 +1350,102 @@ function downloadSvg(stage,title,background){
     svg.prepend(bg);
   }
   const data=new XMLSerializer().serializeToString(svg);
-  const url=URL.createObjectURL(new Blob([data],{type:'image/svg+xml;charset=utf-8'}));
-  const link=document.createElement('a');
-  link.download=title+'.svg';
-  link.href=url;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  downloadFile(title,'svg',new Blob([data],{type:'image/svg+xml;charset=utf-8'}));
 }
+
+// Show dataset rows in their original order, before chart transforms.
+const detailsDialog = document.getElementById('dataDialog');
+
+function chartTable(chart) {
+  const {encoding:e,metric,dimensionLabel,dataset}=chart;
+  const labels=new Map(), units=new Map();
+  const dims=dimensionLabel?.split(/\s*\/\s*/);
+  const tree=chart.type==='treemap' && e.group;
+  labels.set(e.category,(tree?dims?.[1]:dims?.[0]) || (tree?'子项':'分类'));
+  labels.set(e.group,(tree?dims?.[0]:dims?.[1]) || (tree?'上级分类':'分组'));
+  labels.set(e.label,dimensionLabel || '对象');
+  labels.set(e.start,'开始日期');
+  labels.set(e.end,'结束日期');
+  if(e.lower){
+    labels.set(e.lower,'下界');
+    labels.set(e.upper,'上界');
+    units.set(e.lower,e.binUnit);
+    units.set(e.upper,e.binUnit);
+  }
+  const measures=e.series || (e.x?[e.x,e.y]:[]);
+  for (const s of measures){
+    labels.set(s.field,s.name);
+    units.set(s.field,s.unit||metric.unit);
+  }
+  const columns=dataset.dimensions.map(field=>({
+    name:labels.get(field) || field, field, numeric:units.has(field),
+    suffix:units.has(field)?'（'+units.get(field)+'）':''
+  }));
+  return {columns,rows:dataset.source};
+}
+
+function showDetails(chart,model=chartTable(chart)) {
+  const get=selector=>detailsDialog.querySelector(selector);
+  const {columns,rows}=model;
+  const meta=get('#detailMeta');
+  get('#detailTitle').textContent=chart.title;
+  if(chart.provenance){
+    const {metric,provenance:p}=chart;
+    meta.textContent=[metric.name,metric.aggregation,p.period,p.source,p.note].filter(Boolean).join(' · ');
+    sourceLinks(meta,p);
+  }else{
+    meta.textContent='汇总指标 · 数值按卡片显示精度列出，计算依据见来源图表。';
+  }
+  const header=get('thead');
+  header.replaceChildren();
+  const tr=header.insertRow();
+  for(const c of columns){
+    const th=document.createElement('th');
+    th.scope='col';
+    th.textContent=c.name;
+    if(c.suffix){
+      const unit=document.createElement('span');
+      unit.textContent=c.suffix;
+      th.append(unit);
+    }
+    if(c.numeric) th.className='numeric';
+    if(c.field) th.title=c.field;
+    tr.append(th);
+  }
+  const prev=get('#detailPrev'),next=get('#detailNext'),body=get('tbody');
+  const size=50;
+  let start=0;
+  function paint(offset){
+    start=offset;
+    body.replaceChildren();
+    const end=Math.min(start+size,rows.length);
+    for(let i=start;i<end;i++){
+      const row=body.insertRow();
+      rows[i].forEach((value,j)=>{
+        const cell=row.insertCell();
+        if(columns[j].numeric) cell.className='numeric';
+        cell.textContent=value??'—';
+        if(value==null) cell.title='缺失值';
+      });
+    }
+    get('.data-scroll').scrollTo(0,0);
+    get('#detailRange').textContent=rows.length<=size?'共 '+end+' 行':(start+1)+'–'+end+' / '+rows.length+' 行';
+    prev.hidden=next.hidden=rows.length<=size;
+    prev.disabled=!start;
+    next.disabled=end===rows.length;
+  }
+  prev.onclick=()=>paint(start-size);
+  next.onclick=()=>paint(start+size);
+  detailsDialog.showModal();
+  paint(0);
+  detailsDialog.scrollTop=0;
+}
+detailsDialog.querySelector('#closeDetails').onclick=()=>detailsDialog.close();
+detailsDialog.addEventListener('click',e=>{
+  if(e.target!==detailsDialog) return;
+  const r=detailsDialog.getBoundingClientRect();
+  if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) detailsDialog.close();
+});
 
 const current=report.charts[0];
 const {title,subtitle,metric,encoding:axes,provenance,insight,dataset}=current;
@@ -1415,7 +1572,6 @@ if(legend.length>1){
     const button=document.createElement('button');
     button.className='legend-btn';
     button.type='button';
-    button.dataset.series=name;
     const dot=document.createElement('span'), label=document.createElement('span');
     dot.className='legend-dot';
     dot.style.background=color;
@@ -1540,12 +1696,13 @@ a4.onclick=e=>{
 document.addEventListener('click',e=>{
   if(!e.target.closest('#exportPopover,#btnExportA4')) showMenu(false);
   if(!e.target.closest('.caption-source')) showSource(false);
-  if(state.pinned!==null && !e.target.closest('.legend-btn,.floating-dock,.export-popover,.caption-source')) pin(null);
+  if(state.pinned!==null && !e.target.closest('.data-dialog,.legend-btn,.floating-dock,.export-popover,.caption-source')) pin(null);
 });
 for(const event of ['pointermove','pointerdown','focusin']){
   window.addEventListener(event,()=>{if(state.minimal) wakeDock();});
 }
 window.addEventListener('keydown',e=>{
+  if(detailsDialog.open) return;
   if(e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   if(!e.isComposing && e.key.toLowerCase()==='m' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) minimal(!state.minimal);
   if(e.key==='Escape'){
@@ -1558,6 +1715,10 @@ window.addEventListener('keydown',e=>{
   }
 });
 
+byId('btnDetails').onclick=()=>{
+  hideTooltip();
+  showDetails(current);
+};
 byId('btnExportSvg').onclick=()=>downloadSvg(stage,title,paper);
 const printStyle=document.createElement('style');
 printStyle.id='dynamicA4PrintRule';
