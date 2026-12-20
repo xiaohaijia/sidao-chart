@@ -1370,41 +1370,30 @@ function decimalSum(values,onSubtotal) {
   return total+'e-'+places;
 }
 
+// Align decimal scales before comparing or rounding a ratio, including subtotals.
+function decimalRatio(value,total) {
+  const [n,ns]=decimalParts(value),[d,ds]=decimalParts(total);
+  return [n*10n**BigInt(Math.max(0,ds-ns)),d*10n**BigInt(Math.max(0,ns-ds))];
+}
+
 function shareText(value,total) {
   if(!(total>0) || value==null || value<0) return '—';
-  const rounded=(value/total*100).toFixed(1);
-  if(value>0 && rounded==='0.0') return '<0.1%';
-  if(value<total && rounded==='100.0') return '>99.9%';
-  return rounded+'%';
+  const [n,d]=decimalRatio(value,total);
+  const tenths=(n*1000n+d/2n)/d;
+  if(n>0n && tenths===0n) return '<0.1%';
+  if(n<d && tenths===1000n) return '>99.9%';
+  return (tenths/10n)+'.'+(tenths%10n)+'%';
 }
 
 function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[x]);
 }
-function sourceLinks(el, p) {
-  (p.urls||[]).forEach((url,i)=>{
-    const a=document.createElement('a');
-    a.href=url; a.target='_blank'; a.rel='noopener noreferrer';
-    a.textContent=p.urls.length===1?' ↗':' '+(i+1)+'↗';
-    a.title=a.hostname;
-    a.setAttribute('aria-label','查看来源 '+(i+1)+' · '+a.hostname);
-    el.append(a);
-  });
-}
 function column(c, field) {
   const pos=c.dataset.dimensions.indexOf(field);
   return c.dataset.source.map(row=>row[pos]);
 }
-// Retain isolated observations when dense markers would otherwise be hidden.
-function lineMarkers(c,field,width,diameter){
-  const data=column(c,field);
-  const dense=width/data.length<=16;
-  const isolated=j=>data[j]!=null && data[j-1]==null && data[j+1]==null;
-  const keepPoints=dense && data.some((_,j)=>isolated(j));
-  return {
-    symbol:'circle',showSymbol:!dense||keepPoints,showAllSymbol:true,
-    symbolSize:keepPoints ? (_,p)=>(isolated(p.dataIndex)?diameter:0) : diameter
-  };
+function measuresFor(e) {
+  return e.series || [e.x,e.y,e.size].filter(Boolean);
 }
 function seriesFor(c) {
   if(packages.get(c.type).item) return [];
@@ -1443,35 +1432,6 @@ function chartContext(c,w,h,mode,size) {
     single:mode==='single',mini:mode==='gallery',narrow:w<480,
     base:{animation:false,color:colors,dataset:{...c.dataset,sourceHeader:false}}
   };
-}
-
-// Charts whose marks are observations, not comparable series, own their geometry.
-// Each package supplies plain tooltip lines. Escape source labels in one place.
-function itemChart(make) {
-  function build(ctx) {
-    const {c,e,unit}=ctx;
-    const field=key=>column(c,e[key]);
-    const labels=e.category?field('category'):[];
-    const vectors=(e.series||[]).map(s=>column(c,s.field));
-    const amount=v=>reading(v)+(v==null?'':unit);
-    const {detail,readAxis,...option}=make({...ctx,field,labels,vectors,amount,values:vectors[0]});
-    return {
-      animation:false,color:palette,...option,
-      tooltip:{...paperTooltip(),trigger:readAxis?'axis':'item',triggerOn:'mousemove|click',
-        ...(readAxis?{axisPointer:{axis:readAxis,type:'shadow'}}:{}),
-        formatter:params=>{
-          const p=Array.isArray(params)?params[0]:params;
-          return p?detail(p.dataIndex,p).map(esc).join('<br>'):'';
-        }}
-    };
-  }
-  build.item=true;
-  return build;
-}
-function paperTooltip() {
-  return {confine:true,transitionDuration:0,backgroundColor:'rgba(252,251,248,.97)',
-    borderColor:'rgba(31,53,69,.09)',padding:[11,15],textStyle:{fontSize:12,color:ink,fontFamily:font},
-    extraCssText:'border-radius:13px;line-height:1.75;box-shadow:0 12px 32px -8px #1f354524;pointer-events:none;'};
 }
 
 // The HTML header owns the legend. The full SVG viewport belongs to the plot.
@@ -1538,7 +1498,7 @@ function singleOptions(c,w,h,minimal,active) {
   const option=packages.get(c.type)({...ctx,grid,numberAxis,categoryAxis,labelFor,minimal,step,tickText});
   if(packages.get(c.type).item) return option;
   // Focus is visual only. Dataset, scale, missing values and denominators stay intact.
-  option.tooltip={show:false,trigger:'none'};
+  if(!nativeTip) option.tooltip={show:false,trigger:'none'};
   option.series.forEach((s,i)=>{
     if(s.type==='pie'){
       if(active!==null) s.color=ctx.colors.map((color,j)=>j===active?color:color+'38');
@@ -1548,9 +1508,40 @@ function singleOptions(c,w,h,minimal,active) {
     if(active===null || active===i) return;
     s.itemStyle={...s.itemStyle,opacity:.22};
     s.lineStyle={...s.lineStyle,opacity:.22};
+    if(s.areaStyle) s.areaStyle={...s.areaStyle,opacity:s.areaStyle.opacity*.22};
     s.label={...s.label,opacity:.22};
   });
   return option;
+}
+
+function paperTooltip() {
+  return {confine:true,transitionDuration:0,backgroundColor:'rgba(252,251,248,.97)',
+    borderColor:'rgba(31,53,69,.09)',padding:[11,15],textStyle:{fontSize:12,color:ink,fontFamily:font},
+    extraCssText:'border-radius:13px;line-height:1.75;box-shadow:0 12px 32px -8px #1f354524;pointer-events:none;'};
+}
+
+// Charts whose marks are observations, not comparable series, own their geometry.
+// Each package supplies plain tooltip lines. Escape source labels in one place.
+function itemChart(make) {
+  function build(ctx) {
+    const {c,e,unit}=ctx;
+    const field=key=>column(c,e[key]);
+    const labels=e.category?field('category'):[];
+    const vectors=(e.series||[]).map(s=>column(c,s.field));
+    const amount=v=>reading(v)+(v==null?'':unit);
+    const {detail,readAxis,...option}=make({...ctx,field,labels,vectors,amount,values:vectors[0]});
+    return {
+      animation:false,color:palette,...option,
+      tooltip:{...paperTooltip(),trigger:readAxis?'axis':'item',triggerOn:'mousemove|click',
+        ...(readAxis?{axisPointer:{axis:readAxis,type:'shadow'}}:{}),
+        formatter:params=>{
+          const p=Array.isArray(params)?params[0]:params;
+          return p?detail(p.dataIndex,p).map(esc).join('<br>'):'';
+        }}
+    };
+  }
+  build.item=true;
+  return build;
 }
 
 packages.set('histogram',itemChart(({field,values,e,unit,amount,categoryAxis,numberAxis,grid,w})=>{
@@ -1599,6 +1590,17 @@ function downloadSvg(stage,title,background){
 
 const detailsDialog=document.getElementById('dataDialog');
 
+function sourceLinks(el, p) {
+  (p.urls||[]).forEach((url,i)=>{
+    const a=document.createElement('a');
+    a.href=url; a.target='_blank'; a.rel='noopener noreferrer';
+    a.textContent=p.urls.length===1?' ↗':' '+(i+1)+'↗';
+    a.title=a.hostname;
+    a.setAttribute('aria-label','查看来源 '+(i+1)+' · '+a.hostname);
+    el.append(a);
+  });
+}
+
 // Keep provenance separate from the displayed row count (e.g. 200 orders in 8 bins).
 function sourceFacts(list,provenance,fields=[]){
   list.replaceChildren();
@@ -1624,6 +1626,11 @@ function chartTable(chart){
   if(e.category) labels.set(e.category,(tree?dims?.[1]:dims?.[0]) || (tree?'子项':'分类'));
   if(e.group) labels.set(e.group,(tree?dims?.[0]:dims?.[1]) || (tree?'上级分类':'分组'));
   if(e.label) labels.set(e.label,dimensionLabel || '对象');
+  if(e.path) e.path.forEach((field,i)=>labels.set(field,dims?.[i] || '第 '+(i+1)+' 层'));
+  if(e.source){
+    labels.set(e.source,dims?.[0] || '来源');
+    labels.set(e.target,dims?.[1] || '去向');
+  }
   if(e.start){
     labels.set(e.start,'开始日期');
     labels.set(e.end,'结束日期');
@@ -1634,7 +1641,7 @@ function chartTable(chart){
     units.set(e.lower,e.binUnit);
     units.set(e.upper,e.binUnit);
   }
-  const measures=e.series || (e.x?[e.x,e.y]:[]);
+  const measures=measuresFor(e);
   for(const s of measures){
     labels.set(s.field,s.name);
     units.set(s.field,s.unit||metric.unit);
@@ -1649,7 +1656,7 @@ function chartTable(chart){
   const commonUnit=distinctUnits.length===1?distinctUnits[0]:null;
   const columns=dataset.dimensions.map(field=>({
     name:labels.get(field) || field, field, numeric:units.has(field), color:colors.get(field),
-    date:field===e.start || field===e.end, slices:field===e.category?slices:null,
+    date:(chart.type==='calendar-heatmap' && field===e.category) || field===e.start || field===e.end, slices:field===e.category?slices:null,
     unit:commonUnit?null:units.get(field)
   }));
   const meta=[provenance.period,metric.name+' · '+metric.aggregation];
@@ -1744,10 +1751,11 @@ const byId=id=>document.getElementById(id);
 const stage=byId('chartStage'), legendBar=byId('legendBar'), tooltip=byId('chartTooltip');
 const meta=byId('elMeta'), detail=byId('sourceDetail'), caption=byId('elInsight');
 const legend=legendFor(current);
-const itemMode=packages.get(current.type).item;
+const chartPackage=packages.get(current.type);
+const nativeTip=chartPackage.item || current.type==='radar';
 const donut=current.type==='donut';
 const categories=axes.category?column(current,axes.category):[];
-const measures=axes.series || (axes.x?[axes.x,axes.y]:[]);
+const measures=measuresFor(axes);
 const values=measures.map(s=>column(current,s.field));
 const amount=(n,unit)=>n==null?'—':reading(n)+(unit==='%'?'':' ')+unit;
 const donutTotal=donut?decimalSum(values[0]):null;
@@ -1760,9 +1768,9 @@ const active=()=>state.hover??state.pinned;
 byId('elTitle').textContent=title;
 byId('elSubtitle').textContent=subtitle;
 stage.setAttribute('aria-label',title+'。'+insight.summary);
-const dimensions=axes.x?[axes.x.name,axes.y.name].join(' / '):current.dimensionLabel;
+const dimensions=axes.x?measures.map(s=>s.name).join(' / '):current.dimensionLabel;
 const units=[...new Set(measures.length?measures.map(s=>s.unit||metric.unit):[metric.unit])];
-meta.textContent=['单位：'+units.join(' / '),dimensions && '维度：'+dimensions,
+meta.textContent=[current.type!=='tree' && '单位：'+units.join(' / '),dimensions && '维度：'+dimensions,
   '有效记录 '+provenance.validRecords+'/'+provenance.totalRecords].filter(Boolean).join(' · ');
 sourceFacts(detail,provenance,[['指标',metric.name],['汇总',metric.aggregation],['时间范围',provenance.period]]);
 function showSource(open){
@@ -1796,8 +1804,8 @@ function updateInsight(){
     return setCaption(name+' · '+amount(n,metric.unit)+'，占总量的 '+shareText(n,donutTotal));
   }
   const list=values[i], unit=measures[i].unit||metric.unit;
-  if(current.type==='percent-stacked-bar'){
-    const {j,total,count}=peakShare(values,i);
+  if(chartPackage.peakShare){
+    const {j,total,count}=chartPackage.peakShare(values,i);
     const period=categories[j]+(count>1?' 等 '+count+' 项并列':' ');
     return setCaption(name+' · '+period+'占比最高，为 '+shareText(list[j],total));
   }
@@ -1890,7 +1898,7 @@ function tooltipContent(j){
   }else{
     if(quarters) heading=year+' '+heading;
     const group=values.map(list=>list[j]);
-    const stacked=['stacked-bar','percent-stacked-bar'].includes(current.type);
+    const stacked=['stacked-bar','percent-stacked-bar','stacked-area'].includes(current.type);
     const complete=(stacked || mayAdd('series')) && group.length>1 && !group.includes(null);
     const total=complete?decimalSum(group):null;
     const shares=total>0 && group.every(n=>n>=0);
@@ -1913,7 +1921,7 @@ function showTooltip(j,x,y){
   tooltip.style.top=Math.max(12,Math.min(innerHeight-height-12,y-height/2))+'px';
 }
 function hideTooltip(){
-  if(itemMode && lastLayout) plot.dispatchAction({type:'hideTip'});
+  if(nativeTip && lastLayout) plot.dispatchAction({type:'hideTip'});
   stage.classList.remove('is-hovered');
   tooltip.classList.remove('is-visible');
 }
@@ -1925,7 +1933,7 @@ if(donut || axes.x){
   plot.on('mousemove','series',itemTip);
   plot.on('click','series',itemTip);
   plot.on('mouseout',hideTooltip);
-}else if(!itemMode){
+}else if(!nativeTip){
   function categoryTip(e){
     const rect=stage.getBoundingClientRect(), x=e.clientX-rect.left, y=e.clientY-rect.top;
     const width=plot.getWidth()-layout.left-layout.right;

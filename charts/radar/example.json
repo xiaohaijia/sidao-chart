@@ -1,0 +1,79 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "两家门店的服务评分"
+  },
+  "charts": [
+    {
+      "id": "radar",
+      "type": "radar",
+      "title": "两家门店的服务评分",
+      "subtitle": "2025 年 12 月 · 各项满分 100 分，得分越高表现越好",
+      "dataset": {
+        "dimensions": [
+          "aspect",
+          "east",
+          "west"
+        ],
+        "source": [
+          [
+            "接待",
+            94,
+            56
+          ],
+          [
+            "响应",
+            67,
+            90
+          ],
+          [
+            "专业",
+            96,
+            59
+          ],
+          [
+            "售后",
+            75,
+            78
+          ],
+          [
+            "环境",
+            50,
+            92
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "aspect",
+        "series": [
+          {
+            "field": "east",
+            "name": "东店"
+          },
+          {
+            "field": "west",
+            "name": "西店"
+          }
+        ],
+        "min": 0,
+        "max": 100
+      },
+      "dimensionLabel": "评分项 / 门店",
+      "metric": {
+        "name": "服务评分",
+        "unit": "分",
+        "aggregation": "按项评分"
+      },
+      "insight": {
+        "summary": "东店的专业评分为 96 分，比西店高 37 分。西店的环境评分为 92 分，比东店高 42 分。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年 12 月",
+        "validRecords": 5,
+        "totalRecords": 5
+      }
+    }
+  ]
+}

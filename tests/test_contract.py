@@ -128,8 +128,8 @@ class Contract(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, '比率不能直接累加'):
                     validate(doc)
 
-    def test_stacks_use_raw_quantities(self):
-        for kind in ('stacked-bar', 'percent-stacked-bar'):
+    def test_stacks_and_pareto_use_raw_quantities(self):
+        for kind in ('stacked-bar', 'percent-stacked-bar', 'stacked-area', 'pareto'):
             doc = load(ROOT/'charts'/kind/'example.json')
             validate(doc)
             for unit in ('%', '％', '‰'):
@@ -157,6 +157,9 @@ class Contract(unittest.TestCase):
         # Supply one invalid input per package, starting from a valid example.
         invalid_rows = {
             'horizontal-bar': [['华东', None]],
+            'bubble': [['东', 1, 2, 0], ['西', 1, 2, 3]],
+            'pareto': [['甲', 0], ['乙', 0]],
+            'stacked-area': [['1月', 1, 2, 3], ['2月', 1, 2, None]],
             'stacked-bar': [['Q1', 12, -1, 6]],
             'percent-stacked-bar': [['Q1', 0, 0, 0]],
             'area': [['一月', 1], ['二月', None], ['三月', 3]],
@@ -203,11 +206,183 @@ class Contract(unittest.TestCase):
         rows = report['charts'][0]['dataset']['source']
         rows[0][-1], rows[1][-1] = 0, None
         validate(report)
-        for kind in ('stacked-bar', 'percent-stacked-bar'):
+        for kind in ('stacked-bar', 'percent-stacked-bar', 'stacked-area', 'pareto'):
             report = load(ROOT/'charts'/kind/'example.json')
             report['charts'][0]['metric']['aggregation'] = '平均值'
             with self.assertRaisesRegex(ValueError, '平均'):
                 validate(report)
+
+    def test_stacked_area_calendar(self):
+        doc = load(ROOT/'charts/stacked-area/example.json')
+        data = doc['charts'][0]['dataset']
+        for a, b in [('2024-02-28', '2024-02-29'), ('2025-12', '2026-01'),
+                     ('2025-Q4', '2026-Q1'), ('Q1', 'Q2'), ('2024', '2025')]:
+            data['source'] = [[a, 0, 0, 0], [b, 1, 2, 3]]
+            validate(doc)
+        for a, b in [('2月', '1月'), ('1月', '3月'), ('Q1', '2月'),
+                     ('2025-02-28', '2025-02-29'), ('2024', '2026')]:
+            data['source'] = [[a, 1, 2, 3], [b, 1, 2, 3]]
+            with self.assertRaises(ValueError):
+                validate(doc)
+
+    def test_bubble_size_and_units(self):
+        doc = load(ROOT/'charts/bubble/example.json')
+        c = doc['charts'][0]
+        c['metric']['additiveFields'] = ['sales']
+        doc['controls'] = [dict(chart='bubble', field='sales', op='sum',
+                                expected=sum(r[3] for r in c['dataset']['source']),
+                                unit='万元', source='模拟核对'),
+                           dict(chart='bubble', field='sales', op='value', category='门店 01',
+                                expected=10, unit='万元', source='门店报表')]
+        validate(doc)
+        for bad in [None, -1, 0, '2']:
+            c['dataset']['source'][0][3] = bad
+            with self.assertRaises(ValueError):
+                validate(doc)
+        c['dataset']['source'][0][3] = 10
+        c['metric']['unit'] = '万元'
+        with self.assertRaisesRegex(ValueError, '主指标'):
+            validate(doc)
+
+    def test_pareto_raw_totals(self):
+        doc = load(ROOT/'charts/pareto/example.json')
+        c = doc['charts'][0]
+        c['dataset']['source'] = [['乙', 0], ['甲', 5]]
+        validate(doc)
+        for bad in [-1, None]:
+            c['dataset']['source'][0][1] = bad
+            with self.assertRaises(ValueError):
+                validate(doc)
+
+    def test_calendar_days_and_bounds(self):
+        doc = load(ROOT/'charts/calendar-heatmap/example.json')
+        c = doc['charts'][0]
+        c['dataset']['source'] = [['2024-02-29', 0], ['2024-02-26', None]]
+        validate(doc)
+        for day in ['2024-02-30', '2024-04-01', '2023-12-31', '2024-02-29', '20240228']:
+            c['dataset']['source'][1][0] = day
+            with self.subTest(day=day), self.assertRaises(ValueError):
+                validate(doc)
+        c['dataset']['source'].pop()
+        for bounds in [['2024-03-01', '2024-02-01'], ['2024-01-01', '2025-01-01']]:
+            c['encoding']['range'] = bounds
+            with self.assertRaises(ValueError):
+                validate(doc)
+        del c['encoding']['range']
+        validate(doc)
+        c['dataset']['source'][0][0] = '2025-02-29'
+        with self.assertRaises(ValueError):
+            validate(doc)
+
+    def test_radar_scale_and_score(self):
+        doc = load(ROOT/'charts/radar/example.json')
+        c = doc['charts'][0]
+        row = c['dataset']['source'][0]
+        row[1:] = [0, 100]
+        validate(doc)
+        for v in [None, -1, 101]:
+            row[2] = v
+            with self.assertRaises(ValueError):
+                validate(doc)
+        row[2] = 0
+        c['encoding']['max'] = 0
+        with self.assertRaises(ValueError):
+            validate(doc)
+        c['encoding']['max'] = 100
+        c['metric']['additiveFields'] = ['east']
+        with self.assertRaises(ValueError):
+            validate(doc)
+        del c['metric']['additiveFields']
+        c['encoding']['series'][1]['unit'] = '元'
+        with self.assertRaises(ValueError):
+            validate(doc)
+
+    def test_tree_identity_and_root(self):
+        doc = load(ROOT/'charts/tree/example.json')
+        c = doc['charts'][0]
+        rows = c['dataset']['source']
+        rows[-1][-1] = rows[0][-1]
+        validate(doc)
+        for row in [rows[0], ['外部', '零售部', '新组'], ['总部', None, '组'],
+                    ['总部', '零售部 ', '组'], ['总部', '', '组']]:
+            rows[-1] = row
+            with self.assertRaises(ValueError):
+                validate(doc)
+
+    def test_sunburst_paths_and_totals(self):
+        doc = load(ROOT/'charts/sunburst/example.json')
+        c = doc['charts'][0]
+        rows = c['dataset']['source']
+        rows[-1][-2] = rows[0][-2]
+        validate(doc)
+        for row in [rows[0], ['家具', '桌类', '合计', 21], ['家具', '椅类', '', 10],
+                    ['灯具', '台灯', '新款', 0], ['灯具', '台灯', '新款', -1]]:
+            rows[-1] = row
+            with self.assertRaises(ValueError):
+                validate(doc)
+
+    def test_sankey_two_sets_of_nodes(self):
+        doc = load(ROOT/'charts/sankey/example.json')
+        c = doc['charts'][0]
+        c['dataset']['source'] = [['甲', '甲', 2], ['甲', '乙', 3], ['乙', '甲', 5]]
+        validate(doc)
+        for row in [['甲', '甲', 8], ['甲', '', 5], [None, '甲', 5],
+                    ['乙', '乙', 0], ['乙', '乙', -1], ['乙', '乙', None]]:
+            c['dataset']['source'][-1] = row
+            with self.assertRaises(ValueError):
+                validate(doc)
+        for kind in ['sankey', 'sunburst']:
+            doc = load(ROOT/'charts'/kind/'example.json')
+            doc['charts'][0]['metric']['unit'] = '%'
+            with self.assertRaisesRegex(ValueError, '比率'):
+                validate(doc)
+
+    def test_choropleth_regions_and_embedding(self):
+        doc = load(ROOT/'charts/choropleth/example.json')
+        c = doc['charts'][0]
+        self.assertEqual(len(c['dataset']['source']), 51)
+        c['dataset']['source'] = [['US-CA', 0], ['US-NY', None]]
+        self.assertIn('US-WY', render(doc))
+        c['dataset']['source'] = [['US-XX', 1], ['US-CA', 2], ['US-CA', 3]]
+        with self.assertRaisesRegex(ValueError, 'US-XX.*US-CA'):
+            validate(doc)
+        c['dataset']['source'] = [['US-CA', 2]]
+        c['encoding']['map'] = '../external'
+        with self.assertRaises(ValueError):
+            validate(doc)
+
+    def test_map_codes_match_boundary_file_and_spec(self):
+        folder = ROOT/'charts/choropleth'
+        features = load(folder/'us-states.geojson')['features']
+        regions = [f['properties'] for f in features]
+        codes = [r['name'] for r in regions]
+        self.assertEqual(len(set(codes)), 51)
+        self.assertTrue(all(f['geometry']['coordinates'] for f in features))
+        sample = load(folder/'example.json')['charts'][0]
+        column = sample['dataset']['dimensions'].index(sample['encoding']['category'])
+        self.assertCountEqual(codes, [row[column] for row in sample['dataset']['source']])
+        spec = (folder/'SPEC.md').read_text(encoding='utf-8')
+        for region in regions:
+            self.assertIn(f"{region['name']} {region['label']}", spec)
+
+    def test_shared_modules_only_embedded_when_used(self):
+        # Compare each generated page with its actual factory calls, independent of the builder's registry.
+        helpers = ('columns', 'lineMarkers', 'stacks', 'hierarchy', 'points', 'itemChart')
+        for path in ROOT.glob('charts/*/option.js'):
+            kind = path.parent.name
+            factory = path.read_text(encoding='utf-8')
+            page = (ROOT/'gallery'/f'{kind}.html').read_text(encoding='utf-8')
+            with self.subTest(kind=kind):
+                for helper in helpers:
+                    uses = re.search(rf'\b{helper}\s*\(|packages\.set\([^,]+,\s*{helper}\s*\)', factory) is not None
+                    self.assertEqual(page.count(f'function {helper}('), int(uses), helper)
+                self.assertEqual(page.count('const stateBoundaries = '), int(kind == 'choropleth'))
+                needs_tip = 'itemChart(' in factory or 'paperTooltip(' in factory
+                self.assertEqual(page.count('function paperTooltip('), int(needs_tip))
+        library = (ROOT/'gallery/index.html').read_text(encoding='utf-8')
+        for helper in helpers:
+            self.assertEqual(library.count(f'function {helper}('), 1, helper)
+        self.assertNotIn('function sourceLinks(', library)
 
     def test_dimension_mapping_by_name(self):
         for path in (ROOT/'charts').glob('*/example.json'):

@@ -8,10 +8,8 @@ function createSvgEl(tag, attrs) {
 
 // Round the exact decimal totals once, in hundredths of a percentage point.
 function ratioText(values, denominators) {
-  const [n, ns] = decimalParts(decimalSum(values));
-  const [d, ds] = decimalParts(decimalSum(denominators));
-  const numerator = (n < 0n ? -n : n) * 10n ** BigInt(ds);
-  const denominator = d * 10n ** BigInt(ns);
+  const [n, denominator] = decimalRatio(decimalSum(values), decimalSum(denominators));
+  const numerator = n < 0n ? -n : n;
   const rounded = (numerator * 10000n + denominator / 2n) / denominator;
   if (rounded === 0n && n !== 0n) return n < 0n ? '>-0.01' : '<0.01';
   if (rounded === 10000n && n > 0n && numerator !== denominator) {
@@ -32,7 +30,7 @@ function kpi(metric) {
     count:()=>values.length, max:()=>values.reduce((a,b)=>Math.max(a,b)),
     min:()=>values.reduce((a,b)=>Math.min(a,b))
   })[metric.op]();
-  const axis=(c.encoding.series||[c.encoding.x,c.encoding.y]).find(s=>s.field===metric.field);
+  const axis=measuresFor(c.encoding).find(s=>s.field===metric.field);
   const unit=metric.op==='count'?'项':axis.unit||c.metric.unit;
   return {...metric,unit,value:fmt(value)};
 }
@@ -45,10 +43,10 @@ const canvasBoards = report.charts.map(c => {
     return {...c, span:2, defaultW:fullWidth, defaultH:190, minW:Math.max(420,c.metrics.length*206),
       minH:170, metrics:c.metrics.map(kpi)};
   }
-  const span = c.span || (['bar','combo','grouped-bar','stacked-bar','percent-stacked-bar','gantt','heatmap','waterfall'].includes(c.type) ? 2 : 1);
+  const span = c.span || (['bar','combo','pareto','stacked-area','grouped-bar','stacked-bar','percent-stacked-bar','gantt','heatmap','calendar-heatmap','tree','choropleth','sankey','waterfall'].includes(c.type) ? 2 : 1);
   const legend = c.type === 'donut' || seriesFor(c).length < 2 ? [] : legendFor(c);
   const rows=c.dataset.source.length;
-  const rowHeight={'horizontal-bar':26,bullet:32,gantt:24}[c.type];
+  const rowHeight={tree:28,'horizontal-bar':26,bullet:32,gantt:24}[c.type];
   const minH=rowHeight?Math.max(340,210+rows*rowHeight):340;
   return {...c, legend, span, defaultW:span === 2 ? fullWidth : halfWidth,
     defaultH:Math.max(minH,span === 2 ? 440 : 380), minW:420, minH};
@@ -500,7 +498,7 @@ function kpiTable(board){
   }
   const rows=board.metrics.map((m,i)=>{
     const {title,encoding:e,provenance:p}=sources[i];
-    const label=field=>(e.series || [e.x,e.y]).find(x=>x.field===field).name;
+    const label=field=>measuresFor(e).find(x=>x.field===field).name;
     const calc=m.op==='ratio'
       ? label(m.field)+'合计 ÷ '+label(m.denominator)+'合计 × 100'
       : label(m.field)+' · '+operations[m.op];
@@ -629,6 +627,10 @@ function createBoardElement(board) {
     stageEl.className = 'board-stage';
     const n=board.dataset.source.length;
     if(board.type==='gantt')stageEl.style.setProperty('--reading-width','560px');
+    if(board.type==='tree'){
+      stageEl.style.setProperty('--reading-width',board.encoding.path.length*120+'px');
+      stageEl.style.setProperty('--reading-height',Math.max(210,n*28)+'px');
+    }
     if(board.type==='heatmap'){
       const cols=new Set(column(board,board.encoding.category)).size;
       const rows=new Set(column(board,board.encoding.group)).size;

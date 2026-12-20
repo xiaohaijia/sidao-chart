@@ -10,18 +10,37 @@ module.exports=async function library(page,dir,open,checkSvg,checkSinglePrint){
     'horizontal-bar':[0,'986万元'],boxplot:[0,'中位数　12分钟'],heatmap:[0,'24人次'],
     waterfall:[6,'660万元'],funnel:[4,'20.0%'],treemap:[2,'家居 / 桌椅'],
     gauge:[0,'87.5%'],bullet:[0,'目标 900万元'],gantt:[0,'5 天'],
+    'calendar-heatmap':[0,'2024-01-01'],tree:[3,'总部 / 零售部 / 门店组'],radar:[0,'96分'],
+    sunburst:[3,'占上级 57.1%'],sankey:[0,'合计 40笔'],choropleth:[4,'加利福尼亚州 · US-CA'],
+    pareto:[2,'累计 82件　82.0%'],
     histogram:[3,'64笔'],'kpi-card':[11,'38万人'],wordcloud:[0,'186次']
   };
-  const axes={'grouped-bar':'260 笔','stacked-bar':'合计 600 万元','percent-stacked-bar':'53.3%',area:'32 万次'};
+  const axes={'grouped-bar':'260 笔','stacked-bar':'合计 600 万元','percent-stacked-bar':'53.3%',area:'32 万次','stacked-area':'合计 26 万件'};
   const stage=page.locator('#chartStage');
   await page.emulateMedia({reducedMotion:'reduce'});
-  for(const name of [...Object.keys(items),...Object.keys(axes)]){
+  for(const name of [...Object.keys(items),...Object.keys(axes),'bubble']){
     await page.setViewportSize({width:1200,height:820});
     await open(name);
     const svg=stage.locator('svg');
     assert.equal(await svg.count(),1,name);
     assert(!/NaN|Infinity/.test(await svg.innerHTML()),name);
-    if(items[name]){
+    if(name==='bubble'){
+      const {x,y,ratio}=await stage.evaluate(el=>{
+        const chart=echarts.getInstanceByDom(el);
+        const [x,y]=chart.convertToPixel({seriesIndex:0},[2200,400]);
+        const data=chart.getModel().getSeriesByIndex(0).getData();
+        const diameter=i=>data.getItemVisual(i,'symbolSize');
+        return {x,y,ratio:diameter(6)/diameter(0)};
+      });
+      assert(Math.abs(ratio-2)<1e-8,'four times the value should double the diameter');
+      await stage.hover({position:{x,y}});
+      const tip=await page.locator('#chartTooltip.is-visible').innerText();
+      for(const value of ['门店 01','2,200 人次','400 笔','10 万元'])assert(tip.includes(value),tip);
+      await page.click('#btnDetails');
+      assert.deepEqual(await page.locator('#dataDialog th').allTextContents(),
+        ['门店','客流（人次）','订单量（笔）','销售额（万元）']);
+      await page.click('#closeDetails');
+    }else if(items[name]){
       const [dataIndex,expected]=items[name];
       await stage.evaluate((el,dataIndex)=>{
         echarts.getInstanceByDom(el).dispatchAction({type:'showTip',seriesIndex:0,dataIndex});
@@ -47,11 +66,73 @@ module.exports=async function library(page,dir,open,checkSvg,checkSinglePrint){
           const caption=await page.locator('#elInsight').innerText();
           assert(caption.includes('Q2')&&caption.includes('54.3%'),caption);
         }
+        if(name==='stacked-area'){
+          await stage.hover({position:{x,y:90}});
+          assert((await page.locator('#chartTooltip.is-visible').innerText()).includes('合计 26 万件'));
+          assert((await page.locator('#elInsight').innerText()).includes('32 万件'));
+        }
         await first.click();
       }
     }
+    if(name==='sunburst'){
+      const text=await stage.innerText();
+      assert(text.includes('家具 / 桌类 / 餐桌')&&text.includes('占整体 12.0%'));
+      await stage.evaluate(el=>echarts.getInstanceByDom(el).dispatchAction({type:'showTip',seriesIndex:0,dataIndex:2}));
+      await page.waitForFunction(()=>document.getElementById('chartStage').innerText.includes('21万元'));
+      await page.click('#btnDetails');
+      assert.deepEqual(await page.locator('#dataDialog th').allTextContents(),['品类','子类','单品','销售额']);
+      await page.click('#closeDetails');
+    }
+    if(name==='sankey'){
+      const {width,height}=await stage.boundingBox();
+      await stage.hover({position:{x:width/2,y:height*.2}});
+      await page.waitForFunction(()=>document.getElementById('chartStage').innerText.includes('搜索 → 到店自取'));
+      const text=await stage.innerText();
+      for(const part of ['28笔','占来源 70.0%','占去向 80.0%'])assert(text.includes(part),text);
+      await page.click('#btnDetails');
+      assert.deepEqual(await page.locator('#dataDialog th').allTextContents(),['获客渠道','履约方式','订单数']);
+      await page.click('#closeDetails');
+    }
+    if(name==='choropleth'){
+      assert.equal(await svg.locator('path[fill="#dedbd3" i]').count(),1);
+      await stage.evaluate(el=>echarts.getInstanceByDom(el).dispatchAction({type:'showTip',seriesIndex:0,dataIndex:50}));
+      await page.waitForFunction(()=>document.getElementById('chartStage').innerText.includes('怀俄明州 · US-WY'));
+      assert((await stage.innerText()).trim().endsWith('未报'));
+    }
+    if(name==='calendar-heatmap'){
+      for(const [seriesIndex,dataIndex,day,reading] of [
+        [1,27,'2024-02-29','328人次'],[2,0,'2024-02-13','未报'],[1,12,'2024-02-14','0人次']
+      ]){
+        await stage.evaluate((el,p)=>echarts.getInstanceByDom(el).dispatchAction(p),
+          {type:'showTip',seriesIndex,dataIndex});
+        await page.waitForFunction(([date,value])=>{
+          const text=document.getElementById('chartStage').innerText;
+          return text.includes(date)&&text.includes(value);
+        },[day,reading]);
+      }
+    }
+    if(name==='tree'){
+      assert(!(await page.locator('#elMeta').innerText()).includes('无量纲'));
+      await page.click('#btnDetails');
+      assert.deepEqual(await page.locator('#dataDialog th').allTextContents(),['机构','部门','小组']);
+      await page.click('#closeDetails');
+    }
+    if(name==='radar'){
+      const first=page.locator('.legend-btn').first();
+      await first.click();
+      assert((await page.locator('#elInsight').innerText()).includes('96 分'));
+      const axes=await stage.evaluate(el=>echarts.getInstanceByDom(el).getOption().radar[0].indicator);
+      assert(axes.length===5 && axes.every(a=>a.min===0 && a.max===100));
+      await first.click();
+    }
     await page.mouse.move(4,4);
     const xml=await checkSvg(page.locator('#btnExportSvg'),name);
+    if(name==='choropleth')assert(xml.includes('DC')&&xml.includes('灰色 未报')&&xml.includes('#dedbd3'));
+    if(name==='sankey')assert(xml.includes('快递')&&xml.includes('搜索'));
+    if(name==='sunburst')assert(xml.includes('桌类')&&xml.includes('餐桌'));
+    if(name==='tree')for(const label of ['总部','零售部','运营部','门店组','电商组','会员组','采购组','仓储组'])assert(xml.includes(label));
+    if(name==='radar')assert(xml.includes('专业')&&xml.includes('100 分'));
+    if(name==='calendar-heatmap')assert(xml.includes('灰格 未报')&&xml.includes('3 月'));
     if(name==='wordcloud')assert(xml.includes('体验'));
     if(name==='kpi-card')assert(xml.includes('38万人'));
     await page.setViewportSize({width:390,height:820});
@@ -72,11 +153,31 @@ module.exports=async function library(page,dir,open,checkSvg,checkSinglePrint){
   await page.goto(pathToFileURL(out).href);
   assert.equal(await page.locator('.board-stage svg').count(),charts.length);
   assert(await page.locator('.board-stage svg').evaluateAll(svgs=>svgs.every(svg=>!svg.innerHTML.includes('NaN'))));
+  for(const [kind,expected,index=0] of [
+    ['sunburst','占上级 57.1%',3],['sankey','合计 40笔'],['choropleth','加利福尼亚州 · US-CA',4],
+    ['tree','总部 / 零售部 / 门店组',3],['calendar-heatmap','2024-01-01'],['radar','96分'],
+    ['bubble','10万元'],['pareto','42.0%'],['stacked-area','合计 26万件']
+  ]){
+    const card=page.locator('.board-stage').nth(charts.findIndex(c=>c.type===kind));
+    await card.evaluate((el,dataIndex)=>echarts.getInstanceByDom(el).dispatchAction({type:'showTip',seriesIndex:0,dataIndex}),index);
+    await page.waitForFunction(([i,text])=>document.querySelectorAll('.board-stage')[i].innerText.includes(text),
+      [charts.findIndex(c=>c.type===kind),expected]);
+  }
   await page.click('#btnLayoutLock');
   await page.click('#btnDockNav');
   await page.locator('#navList button').last().click();
   assert.equal(await page.locator('.board-focus-btn[aria-pressed=true]').count(),1);
   await page.keyboard.press('Escape');
+  await page.click('#btnDockLayout');
+  const [file]=await Promise.all([page.waitForEvent('download'),page.click('#btnSaveBoard')]);
+  const copy=path.join(dir,'library-copy.html');
+  await file.saveAs(copy);
+  await page.goto(pathToFileURL(copy).href);
+  assert.equal(await page.locator('.board-stage svg').count(),charts.length);
+  const map=page.locator('.board-stage').nth(charts.findIndex(c=>c.type==='choropleth'));
+  assert.equal(await map.locator('path[fill="#dedbd3" i]').count(),1);
+  await map.evaluate(el=>echarts.getInstanceByDom(el).dispatchAction({type:'showTip',seriesIndex:0,dataIndex:4}));
+  await page.waitForFunction(()=>document.body.innerText.includes('加利福尼亚州 · US-CA'));
   console.log('Mixed canvas',charts.length,'boards verified');
   await checkBoardReading(page,dir,charts,python);
 };

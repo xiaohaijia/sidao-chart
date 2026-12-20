@@ -42,41 +42,30 @@ function decimalSum(values,onSubtotal) {
   return total+'e-'+places;
 }
 
+// Align decimal scales before comparing or rounding a ratio, including subtotals.
+function decimalRatio(value,total) {
+  const [n,ns]=decimalParts(value),[d,ds]=decimalParts(total);
+  return [n*10n**BigInt(Math.max(0,ds-ns)),d*10n**BigInt(Math.max(0,ns-ds))];
+}
+
 function shareText(value,total) {
   if(!(total>0) || value==null || value<0) return '—';
-  const rounded=(value/total*100).toFixed(1);
-  if(value>0 && rounded==='0.0') return '<0.1%';
-  if(value<total && rounded==='100.0') return '>99.9%';
-  return rounded+'%';
+  const [n,d]=decimalRatio(value,total);
+  const tenths=(n*1000n+d/2n)/d;
+  if(n>0n && tenths===0n) return '<0.1%';
+  if(n<d && tenths===1000n) return '>99.9%';
+  return (tenths/10n)+'.'+(tenths%10n)+'%';
 }
 
 function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[x]);
 }
-function sourceLinks(el, p) {
-  (p.urls||[]).forEach((url,i)=>{
-    const a=document.createElement('a');
-    a.href=url; a.target='_blank'; a.rel='noopener noreferrer';
-    a.textContent=p.urls.length===1?' ↗':' '+(i+1)+'↗';
-    a.title=a.hostname;
-    a.setAttribute('aria-label','查看来源 '+(i+1)+' · '+a.hostname);
-    el.append(a);
-  });
-}
 function column(c, field) {
   const pos=c.dataset.dimensions.indexOf(field);
   return c.dataset.source.map(row=>row[pos]);
 }
-// Retain isolated observations when dense markers would otherwise be hidden.
-function lineMarkers(c,field,width,diameter){
-  const data=column(c,field);
-  const dense=width/data.length<=16;
-  const isolated=j=>data[j]!=null && data[j-1]==null && data[j+1]==null;
-  const keepPoints=dense && data.some((_,j)=>isolated(j));
-  return {
-    symbol:'circle',showSymbol:!dense||keepPoints,showAllSymbol:true,
-    symbolSize:keepPoints ? (_,p)=>(isolated(p.dataIndex)?diameter:0) : diameter
-  };
+function measuresFor(e) {
+  return e.series || [e.x,e.y,e.size].filter(Boolean);
 }
 function seriesFor(c) {
   if(packages.get(c.type).item) return [];
@@ -115,33 +104,4 @@ function chartContext(c,w,h,mode,size) {
     single:mode==='single',mini:mode==='gallery',narrow:w<480,
     base:{animation:false,color:colors,dataset:{...c.dataset,sourceHeader:false}}
   };
-}
-
-// Charts whose marks are observations, not comparable series, own their geometry.
-// Each package supplies plain tooltip lines. Escape source labels in one place.
-function itemChart(make) {
-  function build(ctx) {
-    const {c,e,unit}=ctx;
-    const field=key=>column(c,e[key]);
-    const labels=e.category?field('category'):[];
-    const vectors=(e.series||[]).map(s=>column(c,s.field));
-    const amount=v=>reading(v)+(v==null?'':unit);
-    const {detail,readAxis,...option}=make({...ctx,field,labels,vectors,amount,values:vectors[0]});
-    return {
-      animation:false,color:palette,...option,
-      tooltip:{...paperTooltip(),trigger:readAxis?'axis':'item',triggerOn:'mousemove|click',
-        ...(readAxis?{axisPointer:{axis:readAxis,type:'shadow'}}:{}),
-        formatter:params=>{
-          const p=Array.isArray(params)?params[0]:params;
-          return p?detail(p.dataIndex,p).map(esc).join('<br>'):'';
-        }}
-    };
-  }
-  build.item=true;
-  return build;
-}
-function paperTooltip() {
-  return {confine:true,transitionDuration:0,backgroundColor:'rgba(252,251,248,.97)',
-    borderColor:'rgba(31,53,69,.09)',padding:[11,15],textStyle:{fontSize:12,color:ink,fontFamily:font},
-    extraCssText:'border-radius:13px;line-height:1.75;box-shadow:0 12px 32px -8px #1f354524;pointer-events:none;'};
 }

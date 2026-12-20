@@ -4,10 +4,11 @@ const byId=id=>document.getElementById(id);
 const stage=byId('chartStage'), legendBar=byId('legendBar'), tooltip=byId('chartTooltip');
 const meta=byId('elMeta'), detail=byId('sourceDetail'), caption=byId('elInsight');
 const legend=legendFor(current);
-const itemMode=packages.get(current.type).item;
+const chartPackage=packages.get(current.type);
+const nativeTip=chartPackage.item || current.type==='radar';
 const donut=current.type==='donut';
 const categories=axes.category?column(current,axes.category):[];
-const measures=axes.series || (axes.x?[axes.x,axes.y]:[]);
+const measures=measuresFor(axes);
 const values=measures.map(s=>column(current,s.field));
 const amount=(n,unit)=>n==null?'—':reading(n)+(unit==='%'?'':' ')+unit;
 const donutTotal=donut?decimalSum(values[0]):null;
@@ -20,9 +21,9 @@ const active=()=>state.hover??state.pinned;
 byId('elTitle').textContent=title;
 byId('elSubtitle').textContent=subtitle;
 stage.setAttribute('aria-label',title+'。'+insight.summary);
-const dimensions=axes.x?[axes.x.name,axes.y.name].join(' / '):current.dimensionLabel;
+const dimensions=axes.x?measures.map(s=>s.name).join(' / '):current.dimensionLabel;
 const units=[...new Set(measures.length?measures.map(s=>s.unit||metric.unit):[metric.unit])];
-meta.textContent=['单位：'+units.join(' / '),dimensions && '维度：'+dimensions,
+meta.textContent=[current.type!=='tree' && '单位：'+units.join(' / '),dimensions && '维度：'+dimensions,
   '有效记录 '+provenance.validRecords+'/'+provenance.totalRecords].filter(Boolean).join(' · ');
 sourceFacts(detail,provenance,[['指标',metric.name],['汇总',metric.aggregation],['时间范围',provenance.period]]);
 function showSource(open){
@@ -56,8 +57,8 @@ function updateInsight(){
     return setCaption(name+' · '+amount(n,metric.unit)+'，占总量的 '+shareText(n,donutTotal));
   }
   const list=values[i], unit=measures[i].unit||metric.unit;
-  if(current.type==='percent-stacked-bar'){
-    const {j,total,count}=peakShare(values,i);
+  if(chartPackage.peakShare){
+    const {j,total,count}=chartPackage.peakShare(values,i);
     const period=categories[j]+(count>1?' 等 '+count+' 项并列':' ');
     return setCaption(name+' · '+period+'占比最高，为 '+shareText(list[j],total));
   }
@@ -150,7 +151,7 @@ function tooltipContent(j){
   }else{
     if(quarters) heading=year+' '+heading;
     const group=values.map(list=>list[j]);
-    const stacked=['stacked-bar','percent-stacked-bar'].includes(current.type);
+    const stacked=['stacked-bar','percent-stacked-bar','stacked-area'].includes(current.type);
     const complete=(stacked || mayAdd('series')) && group.length>1 && !group.includes(null);
     const total=complete?decimalSum(group):null;
     const shares=total>0 && group.every(n=>n>=0);
@@ -173,7 +174,7 @@ function showTooltip(j,x,y){
   tooltip.style.top=Math.max(12,Math.min(innerHeight-height-12,y-height/2))+'px';
 }
 function hideTooltip(){
-  if(itemMode && lastLayout) plot.dispatchAction({type:'hideTip'});
+  if(nativeTip && lastLayout) plot.dispatchAction({type:'hideTip'});
   stage.classList.remove('is-hovered');
   tooltip.classList.remove('is-visible');
 }
@@ -185,7 +186,7 @@ if(donut || axes.x){
   plot.on('mousemove','series',itemTip);
   plot.on('click','series',itemTip);
   plot.on('mouseout',hideTooltip);
-}else if(!itemMode){
+}else if(!nativeTip){
   function categoryTip(e){
     const rect=stage.getBoundingClientRect(), x=e.clientX-rect.left, y=e.clientY-rect.top;
     const width=plot.getWidth()-layout.left-layout.right;

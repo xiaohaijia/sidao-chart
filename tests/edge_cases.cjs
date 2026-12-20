@@ -48,9 +48,10 @@ module.exports=async function edgeCases(page,dir){
   const summary=await caption.innerText();
   assert(summary.includes('已知记录') && !summary.includes('合计'));
 
-  await openCase('bar',[['一',1,9999,0],['二',1,1,1]]);
+  await openCase('bar',[['一',1,9999,0],['二',3,1997,0]]);
   const tiny=await read(0);
   assert(tiny.includes('<0.1%') && tiny.includes('>99.9%') && tiny.includes('0.0%'));
+  assert((await read(1)).includes('0.2%'),'0.15% rounds up once');
 
   await openCase('bar',[['甲',-100,-100,0],['乙',-100,0,0]],c=>{
     delete c.metric.additiveAcross;
@@ -101,6 +102,79 @@ module.exports=async function edgeCases(page,dir){
     await stage.hover({position:pos});
     await page.waitForFunction(text=>document.querySelector('#chartStage').innerText.includes(text),expected);
   }
+  await openCase('choropleth',[['US-CA',0],['US-NY',null]]);
+  const regions=await stage.evaluate(el=>{
+    const data=echarts.getInstanceByDom(el).getOption().series[0].data;
+    return [data.length,data.filter(d=>d.value===null).length,data.find(d=>d.name==='US-CA').value];
+  });
+  assert.deepEqual(regions,[51,50,0]);
+  assert.equal(await stage.locator('svg path[fill="#dedbd3" i]').count(),50);
+  await stage.evaluate(el=>echarts.getInstanceByDom(el).dispatchAction({type:'showTip',seriesIndex:0,dataIndex:4}));
+  await page.waitForFunction(()=>document.querySelector('#chartStage').innerText.includes('加利福尼亚州 · US-CA'));
+  assert((await stage.innerText()).trim().endsWith('0%'));
+  await openCase('sankey',[['甲','甲',1],['乙','甲',2],['甲','乙',3]]);
+  const flow=await stage.evaluate(el=>{
+    const {data,links}=echarts.getInstanceByDom(el).getOption().series[0];
+    return [data.length,new Set(data.map(n=>n.name)).size,links.every(edge=>edge.source!==edge.target)];
+  });
+  assert.deepEqual(flow,[4,4,true]);
+  await openCase('sankey',[[10000,'自取','搜索'],[1e-14,'快递','广告']],c=>{
+    c.dataset.dimensions=['orders','delivery','channel'];
+  });
+  await stage.evaluate(el=>echarts.getInstanceByDom(el).dispatchAction({type:'showTip',seriesIndex:0,dataIndex:0}));
+  await page.waitForFunction(()=>document.querySelector('#chartStage').innerText.includes('占整体 >99.9%'));
+  assert((await stage.innerText()).includes('获客渠道 · 搜索'));
+  await openCase('sunburst',[[.1,'同名','桌','家具'],[.2,'同名','椅','家具']],c=>{
+    c.dataset.dimensions=['sales','product','group','category'];
+  });
+  const rootNode=await stage.evaluate(el=>echarts.getInstanceByDom(el).getOption().series[0].data[0]);
+  assert.equal(rootNode.value,.3);
+  assert.equal(rootNode.children.length,2);
+  await openCase('sunburst',[['家具','桌','餐桌',10000],['家具','桌','书桌',1e-14]]);
+  await stage.evaluate(el=>echarts.getInstanceByDom(el).dispatchAction({type:'showTip',seriesIndex:0,dataIndex:3}));
+  await page.waitForFunction(()=>document.querySelector('#chartStage').innerText.includes('占上级 >99.9%'));
+  assert((await stage.innerText()).includes('占整体 >99.9%'));
+  await openCase('calendar-heatmap',[['2024-02-29',0],['2024-01-31',0]],c=>{
+    c.encoding.range=['2024-01-31','2024-03-01'];
+  });
+  const calendarData=await stage.evaluate(el=>{
+    const {calendar,series}=echarts.getInstanceByDom(el).getOption();
+    return {months:calendar.length,days:series.flatMap(s=>s.data).sort()};
+  });
+  assert.equal(calendarData.months,3);
+  assert.equal(calendarData.days.length,31);
+  assert.deepEqual(calendarData.days[0],['2024-01-31',0]);
+  assert.deepEqual(calendarData.days.at(-1),['2024-03-01']);
+  assert((await stage.innerText()).includes('实测值均为 0人次'));
+  await openCase('tree',[['一组','总部','甲部'],['一组','总部','乙部']],c=>{
+    c.dataset.dimensions=['team','org','department'];
+  });
+  const paths=await stage.evaluate(el=>echarts.getInstanceByDom(el).getOption().series[0].data[0]
+    .children.map(d=>d.children[0].path));
+  assert.deepEqual(paths,[['总部','甲部','一组'],['总部','乙部','一组']]);
+  await page.click('#btnDetails');
+  assert.deepEqual(await page.locator('#dataDialog th').allTextContents(),['小组','机构','部门']);
+  await page.click('#closeDetails');
+  await openCase('radar',[['服务',0,100],['接待',100,0],['售后',45,70]]);
+  await stage.evaluate(el=>echarts.getInstanceByDom(el).dispatchAction({type:'showTip',seriesIndex:0,dataIndex:0}));
+  await page.waitForFunction(()=>document.querySelector('#chartStage').innerText.includes('服务　0分'));
+  assert((await stage.innerText()).includes('接待　100分'));
+  await openCase('pareto',[['乙',.1],['丙',.3],['甲',.1],['丁',0]]);
+  const pareto=await stage.evaluate(el=>{
+    const {xAxis,series}=echarts.getInstanceByDom(el).getOption();
+    return [xAxis[0].data,series[1].data];
+  });
+  assert.deepEqual(pareto,[['丙','乙','甲','丁'],[60,80,100,100]]);
+  await readBand('x',3,'累计 0.5件');
+  await page.click('#btnDetails');
+  assert.equal(await page.locator('#dataDialog tbody td').first().innerText(),'乙');
+  await page.click('#closeDetails');
+  await openCase('pareto',[['主要',10000],['余项',.00000000000001]]);
+  await readBand('x',0,'>99.9%');
+  await readBand('x',1,'100.0%');
+  await openCase('stacked-area',[['1月',0,0,0],['2月',.1,.2,0]]);
+  assert(!(await read(0)).includes('%'));
+  assert((await read(1)).includes('合计 0.3 万件'));
   await openCase('horizontal-bar',[['东区',0],['西区',null],['南区',-5],['北区',8]]);
   const labels=await stage.locator('svg text').allTextContents();
   assert(labels.includes('东区 · 0') && labels.includes('西区 · —'));
@@ -124,5 +198,5 @@ module.exports=async function edgeCases(page,dir){
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!document.getElementById('chartStage').innerText.includes('实际值 / 目标值'));
   await page.emulateMedia({reducedMotion:'no-preference'});
-  console.log('PASS decimal amounts, nulls, ties, text, keyboard and isolated line points');
+  console.log('PASS decimals, shares, missing values, ties, keyboard, isolated points, paths, flows and maps');
 };

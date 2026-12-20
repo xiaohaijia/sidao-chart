@@ -4,7 +4,7 @@
 
 思岛图表是基于 Apache ECharts 的 Agent Skill。告诉 Agent 你想回答的问题，选择单图或看板，它会核对数据、选择图表，按统一的配色和版式出图。比如只给今年销售额却要求计算同比，它会先指出缺少去年同期数据。
 
-[浏览 21 种图表](#图表库) · [安装](#安装) · [试用示例](#试用示例) · [查看与分享](#查看与分享)
+[浏览 30 种图表](#图表库) · [安装](#安装) · [试用示例](#试用示例) · [查看与分享](#查看与分享)
 
 | 单图表页面 · 讲清一个重点 | 无限画布看板 · 对照多个指标 |
 | :---: | :---: |
@@ -14,7 +14,7 @@
 
 ## 图表库
 
-以下是 21 种图表的极简模式截图，使用演示数据。点击图片可放大，点击图表名称可查看适用场景、数据要求和示例。每种图都能单独展示，也能组合成看板。
+以下是 30 种图表的极简模式截图，使用演示数据。点击图片可放大，点击图表名称可查看适用场景、数据要求和示例。每种图都能单独展示，也能组合成看板。
 
 ### 比较与排名
 
@@ -50,6 +50,29 @@
 | :---: | :---: | :---: |
 | [![直方图示例，不同配送时长区间的订单数](docs/images/charts/histogram.jpg)](docs/images/charts/histogram.jpg) | [![箱线图示例，各门店服务时长的中位数与分布范围](docs/images/charts/boxplot.jpg)](docs/images/charts/boxplot.jpg) | [![散点图示例，十二家门店的客流量与订单量配对观测](docs/images/charts/scatter.jpg)](docs/images/charts/scatter.jpg) |
 | 配送用时最集中在哪个区间？ | 哪家门店的服务时长波动更大？ | 客流量高的门店订单也多吗？ |
+
+### 经营分析
+
+| [堆叠面积图](charts/stacked-area/SPEC.md) | [帕累托图](charts/pareto/SPEC.md) | [气泡图](charts/bubble/SPEC.md) |
+| :---: | :---: | :---: |
+| [![堆叠面积图示例，门店、电商与团购的月度销量](docs/images/charts/stacked-area.jpg)](docs/images/charts/stacked-area.jpg) | [![帕累托图示例，各类投诉件数及累计占比](docs/images/charts/pareto.jpg)](docs/images/charts/pareto.jpg) | [![气泡图示例，客流与订单量对应的圆面积表示销售额](docs/images/charts/bubble.jpg)](docs/images/charts/bubble.jpg) |
+| 哪些渠道推动了销量增长？ | 哪几类原因合计占到八成投诉？ | 客流和订单量相近时，哪家店销售额更高？ |
+
+### 日历、评分与层级
+
+| [日历热力图](charts/calendar-heatmap/SPEC.md) | [雷达图](charts/radar/SPEC.md) | [树形图](charts/tree/SPEC.md) |
+| :---: | :---: | :---: |
+| [![日历热力图示例，一季度每日到店人次](docs/images/charts/calendar-heatmap.jpg)](docs/images/charts/calendar-heatmap.jpg) | [![雷达图示例，两家门店的五项服务评分](docs/images/charts/radar.jpg)](docs/images/charts/radar.jpg) | [![树形图示例，总部、部门与业务小组的隶属关系](docs/images/charts/tree.jpg)](docs/images/charts/tree.jpg) |
+| 哪些日期客流最高，哪天未报？ | 两家店各自的服务强项是什么？ | 每个小组归哪个部门管理？ |
+
+### 多层构成、流向与地图
+
+| [旭日图](charts/sunburst/SPEC.md) | [桑基图](charts/sankey/SPEC.md) | [分区设色地图](charts/choropleth/SPEC.md) |
+| :---: | :---: | :---: |
+| [![旭日图示例，品类、子类与单品的三级销售额](docs/images/charts/sunburst.jpg)](docs/images/charts/sunburst.jpg) | [![桑基图示例，获客渠道与订单履约方式](docs/images/charts/sankey.jpg)](docs/images/charts/sankey.jpg) | [![分区设色地图示例，美国各州和华盛顿特区的模拟配送准时率](docs/images/charts/choropleth.jpg)](docs/images/charts/choropleth.jpg) |
+| 哪些单品在本类中贡献较大？ | 搜索带来的订单有多少选择了到店自取？ | 哪些地区的准时率较高？ |
+
+地图首版内置美国 50 州和华盛顿特区的 [Natural Earth 边界](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-1-states-provinces/)，使用 [US-XX 编码](charts/choropleth/SPEC.md#边界来源与编码)匹配。只在使用地图时嵌入边界，可断网查看和分享。
 
 ### 业绩与目标
 
@@ -217,4 +240,4 @@ $python = Join-Path $skill ".venv/Scripts/python.exe"
 
 ## 进一步了解
 
-[产品需求与版本范围](PRD.md) · [Skill 工作规范](SKILL.md) · [图表选型](references/chart-selection.md) · [报表数据结构](references/data-contract.md) · [新增图表指南](references/chart-authoring.md)
+[产品需求与版本范围](PRD.md) · [从 21 种扩展到 30 种的验收记录](docs/chart-roadmap-30.md#最终复核) · [Skill 工作规范](SKILL.md) · [图表选型](references/chart-selection.md) · [报表数据结构](references/data-contract.md) · [新增图表指南](references/chart-authoring.md)

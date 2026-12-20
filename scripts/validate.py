@@ -1,4 +1,5 @@
 """Check a Sidao document before rendering. No data inference or network I/O."""
+import re
 import sys
 from datetime import date
 from decimal import Decimal, localcontext
@@ -60,11 +61,80 @@ def check_shape(value, path, label):
         raise ValueError(f"{label} {err.json_path}: {err.message[:350]}")
 
 
+STACKS = ('stacked-bar', 'percent-stacked-bar', 'stacked-area')
+TOTAL_LABELS = {'总计', '合计', '小计', '汇总', '全部合计', 'total', 'subtotal', 'grand total'}
+
+
+def period_index(label):
+    """Use calendar ordinals so a missing period never becomes an interpolated stack."""
+    if re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', label):
+        return 'day', date.fromisoformat(label).toordinal()
+    if re.fullmatch(r'[0-9]{4}-[0-9]{2}', label):
+        month = date.fromisoformat(label + '-01')
+        return 'month', month.year * 12 + month.month
+    if re.fullmatch(r'(0?[1-9]|1[0-2])月', label):
+        return 'month-only', int(label[:-1])
+    q = re.fullmatch(r'(?:((?!0000)[0-9]{4})-)?Q([1-4])', label)
+    if q:
+        return ('quarter' if q[1] else 'quarter-only'), int(q[1] or 0) * 4 + int(q[2])
+    if re.fullmatch(r'(?!0000)[0-9]{4}年?', label):
+        return 'year', int(label[:4])
+    raise ValueError('无效期间')
+
+
+def measures(enc):
+    if 'x' in enc:
+        return [enc[k] for k in ('x', 'y', 'size') if k in enc]
+    return enc.get('series', [])
+
+
+@lru_cache(maxsize=1)
+def state_boundaries():
+    # Resource paths are fixed by the package, never resolved from a report.
+    return load(ROOT / 'charts/choropleth/us-states.geojson')
+
+
 def check_special(kind, cid, enc, metric, rows, dims, vectors):
     """Validate relationships between columns that JSON Schema cannot express."""
     def col(role):
-        return [row[dims.index(enc[role])] for row in rows]
+        index = dims.index(enc[role])
+        return [row[index] for row in rows]
 
+    if kind == 'choropleth':
+        codes = {feature['properties']['name'] for feature in state_boundaries()['features']}
+        seen, issues = set(), []
+        for i, code in enumerate(col('category'), 1):
+            if code not in codes:
+                issues.append(f'第 {i} 行未知区域 {code}')
+            if code in seen:
+                issues.append(f'第 {i} 行重复区域 {code}')
+            seen.add(code)
+        require(not issues, f'{cid} ' + '，'.join(issues))
+        return
+    if kind == 'tree':
+        root = dims.index(enc['path'][0])
+        roots = {row[root] for row in rows}
+        require(len(roots) == 1, f'{cid} 树形图只能有一个根节点')
+        return
+    if kind == 'calendar-heatmap':
+        labels = col('category')
+        bounds = enc.get('range', [])
+        for day in [*bounds, *labels]:
+            try:
+                require(date.fromisoformat(day).isoformat() == day, '日期格式不正确')
+            except ValueError as exc:
+                raise ValueError(f'{cid} {day} 需为真实的 YYYY-MM-DD 日期') from exc
+        first, last = min(labels), max(labels)
+        start, end = bounds or (first, last)
+        require(start <= end and start[:4] == end[:4], f'{cid} 日历起止日期须在同一年且按先后排列')
+        require(start <= first and last <= end, f'{cid} 存在超出日历范围的日期')
+        return
+    if kind == 'radar':
+        lo, hi = enc['min'], enc['max']
+        require(is_number(lo) and is_number(hi) and lo < hi, f'{cid} 雷达图量程必须递增')
+        require(all(lo <= v <= hi for vector in vectors for v in vector), f'{cid} 评分超出统一量程')
+        require('additiveFields' not in metric, f'{cid} 雷达图不同评分项不支持直接相加')
+        return
     if kind == 'gantt':
         require(metric['unit'] == '天', f'{cid} 甘特图按日历天计算')
         for i, (start, end) in enumerate(zip(col('start'), col('end')), 1):
@@ -88,12 +158,25 @@ def check_special(kind, cid, enc, metric, rows, dims, vectors):
     elif kind == 'boxplot':
         for i, stats in enumerate(zip(*vectors), 1):
             require(list(stats) == sorted(stats), f'{cid} 第 {i} 行须按下须、Q1、中位数、Q3、上须排列')
-    elif kind in ('stacked-bar', 'percent-stacked-bar'):
+    elif kind == 'bubble':
+        require(min(vectors[2]) > 0, f'{cid} 气泡规模须为正值，含零或负值时请核实或改用散点图')
+    elif kind == 'pareto':
+        require(min(values) >= 0 and any(values), f'{cid} 帕累托图要求非负原值且总量为正')
+    elif kind in STACKS:
+        if kind == 'stacked-area':
+            try:
+                periods = [period_index(label) for label in col('category')]
+            except ValueError as exc:
+                raise ValueError(f'{cid} 期间请使用有效的年、季、月或日标签，格式见堆叠面积图规范') from exc
+            require(all(a == b and j == i + 1 for (a, i), (b, j) in zip(periods, periods[1:])),
+                    f'{cid} 期间必须同粒度且连续递增，缺期请补齐数据或改用断点折线')
         for i, group in enumerate(zip(*vectors), 1):
             require(min(group) >= 0, f'{cid} 第 {i} 行包含负数，构成项应非负')
             if kind == 'percent-stacked-bar':
                 require(any(group), f'{cid} 第 {i} 行合计为零，无法计算占比')
-    elif kind in ('treemap', 'wordcloud'):
+    elif kind == 'sankey':
+        require(min(values) > 0, f'{cid} 流量必须为正值')
+    elif kind in ('treemap', 'wordcloud', 'sunburst'):
         require(min(values) > 0, f'{cid} 权重必须为正值')
     elif kind == 'funnel':
         require(values[0] > 0 and min(values) >= 0 and values == sorted(values, reverse=True),
@@ -139,55 +222,60 @@ def chart_columns(chart):
             valid = False
         require(valid, f"{cid} 来源链接缺少有效主机名、端口无效或包含登录信息")
     dims, rows = data['dimensions'], data['source']
-    scatter = 'x' in enc
-    keys = [enc['x'], enc['y']] if scatter else enc.get('series', [])
-    label = enc.get('label') if scatter else enc.get('category')
-    labels = [field for field in (label, enc.get('group')) if field]
+    keys = measures(enc)
+    labels = enc.get('path') or [enc[k] for k in ('category', 'group', 'label', 'source', 'target') if k in enc]
     fields = [s['field'] for s in keys] + labels
     fields.extend(enc[k] for k in ('start', 'end', 'lower', 'upper') if k in enc)
     require(len(fields) == len(set(fields)) and set(fields) == set(dims),
             f"{cid} 映射字段 {fields} 与列 {dims} 不一一对应")
     require(len({s['name'].strip() for s in keys}) == len(keys), f"{cid} 系列重名")
     if 'additiveAcross' in metric:
-        require(kind in ('bar', 'line', 'grouped-bar', 'area', 'stacked-bar', 'percent-stacked-bar'), f"{cid} 该图表不支持声明跨维度汇总")
+        require(kind in ('bar', 'line', 'grouped-bar', 'area', *STACKS), f"{cid} 该图表不支持声明跨维度汇总")
     if 'additiveFields' in metric:
         require(set(metric['additiveFields']) <= {s['field'] for s in keys},
                 f"{cid} additiveFields 只能引用已映射的数值字段")
-    # Stacks always sum each row, even without an explicit aggregation request.
-    sums_all_series = 'additiveAcross' in metric or kind in ('stacked-bar', 'percent-stacked-bar')
-    if sums_all_series or 'additiveFields' in metric:
+    # These charts calculate totals even without a separate KPI.
+    requires_addition = 'additiveAcross' in metric or kind in STACKS or kind in ('pareto', 'sunburst', 'sankey')
+    if requires_addition or 'additiveFields' in metric:
         require(metric['aggregation'].strip() not in {'平均', '平均值', '均值', '加权平均', '加权平均值'},
                 f"{cid} 不能直接累加平均值，请核对原始分子和权重")
     units = [s.get('unit', metric['unit']) for s in keys]
     for key, unit in zip(keys, units):
-        if sums_all_series or key['field'] in metric.get('additiveFields', []):
+        if requires_addition or key['field'] in metric.get('additiveFields', []):
             require_additive_unit(cid, key['field'], unit)
     if keys:
-        require(units[-1 if scatter else 0] == metric['unit'], f"{cid} 主指标单位不符")
-        if kind not in ('combo', 'scatter'):
+        require(units[1 if 'x' in enc else 0] == metric['unit'], f"{cid} 主指标单位不符")
+        if kind != 'combo' and 'x' not in enc:
             require(len(set(units)) == 1, f"{cid} 同轴不能混用单位")
     if kind == 'combo':
         require(units[0] != units[1], f"{cid} 双轴单位相同，请考虑同轴对比")
+    label_indices = [dims.index(field) for field in labels]
     seen = set()
     for i, row in enumerate(rows, 1):
         require(len(row) == len(dims), f"{cid} 第 {i} 行列数错误")
-        if labels:
-            parts = [row[dims.index(field)] for field in labels]
+        if label_indices:
+            parts = tuple(row[index] for index in label_indices)
             require(all(isinstance(v, str) and v.strip() for v in parts),
                     f"{cid} 第 {i} 行标签必须为非空字符串")
+            # The map reports all duplicate and unknown codes together, with row numbers.
+            if kind in ('scatter', 'choropleth'):
+                continue
             key = tuple(v.strip() for v in parts)
-            if 'group' in enc:
-                require(key == tuple(parts), f"{cid} 第 {i} 行分组或分类含首尾空白，会产生额外分组，请核实")
-            require(scatter or key not in seen, f"{cid} 出现重复分类 {' / '.join(key)}，请核实统计口径")
+            if len(key) > 1:
+                require(key == parts, f"{cid} 第 {i} 行分组或分类含首尾空白，会产生额外分组，请核实")
+            if kind == 'sunburst':
+                require(not any(v.lower() in TOTAL_LABELS for v in key), f'{cid} 第 {i} 行请移除汇总行，只输入叶节点明细')
+            require(key not in seen, f"{cid} 出现重复分类 {' / '.join(key)}，请核实统计口径")
             seen.add(key)
     columns = {}
     for key, unit in zip(keys, units):
         f = key['field']
-        values = [r[dims.index(f)] for r in rows]
+        index = dims.index(f)
+        values = [r[index] for r in rows]
         real = [x for x in values if x is not None]
         require(real and all(is_number(x) for x in real),
                 f"{cid}.{f} 没有有效数字、含非数值或超出安全范围")
-        if kind not in ('bar', 'line', 'grouped-bar', 'area', 'combo', 'horizontal-bar', 'heatmap'):
+        if kind not in ('bar', 'line', 'grouped-bar', 'area', 'combo', 'horizontal-bar', 'heatmap', 'calendar-heatmap', 'choropleth'):
             require(len(real) == len(values), f"{cid}.{f} 不能有空值")
         if kind == 'donut':
             require(min(real) >= 0 and max(real) > 0, f"{cid} 构成值需非负且总和大于零")
@@ -235,7 +323,7 @@ def decimal_text(number):
 def field_label(charts, key):
     cid, field = key
     enc = charts[cid]['encoding']
-    series = [enc['x'], enc['y']] if 'x' in enc else enc['series']
+    series = measures(enc)
     name = next(s['name'] for s in series if s['field'] == field)
     return f"{name}（{cid}.{field}）"
 
@@ -254,6 +342,7 @@ def check_totals(doc, cols):
     @lru_cache(maxsize=None)
     def column_total(key):
         values, unit = cols[key]
+        require(charts[key[0]]['type'] != 'radar', '雷达图不同评分项不支持直接相加')
         require_additive_unit(*key, unit)
         # Compare the original decimal inputs exactly, without a floating point reduction.
         return sum(Fraction(str(n)) for n in values)
@@ -324,6 +413,8 @@ def check_controls(controls, charts, cols, resolve, column_total):
         else:
             chart = charts[cid]
             data, category = chart['dataset'], chart['encoding'].get('category')
+            if chart['type'] == 'bubble':
+                category = chart['encoding']['label']
             require(category, f"{cid} 没有分类字段")
             idx = data['dimensions'].index(category)
             hits = [i for i, row in enumerate(data['source']) if row[idx] == rule['category']]

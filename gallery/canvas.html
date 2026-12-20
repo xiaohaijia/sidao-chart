@@ -2159,41 +2159,30 @@ function decimalSum(values,onSubtotal) {
   return total+'e-'+places;
 }
 
+// Align decimal scales before comparing or rounding a ratio, including subtotals.
+function decimalRatio(value,total) {
+  const [n,ns]=decimalParts(value),[d,ds]=decimalParts(total);
+  return [n*10n**BigInt(Math.max(0,ds-ns)),d*10n**BigInt(Math.max(0,ns-ds))];
+}
+
 function shareText(value,total) {
   if(!(total>0) || value==null || value<0) return '—';
-  const rounded=(value/total*100).toFixed(1);
-  if(value>0 && rounded==='0.0') return '<0.1%';
-  if(value<total && rounded==='100.0') return '>99.9%';
-  return rounded+'%';
+  const [n,d]=decimalRatio(value,total);
+  const tenths=(n*1000n+d/2n)/d;
+  if(n>0n && tenths===0n) return '<0.1%';
+  if(n<d && tenths===1000n) return '>99.9%';
+  return (tenths/10n)+'.'+(tenths%10n)+'%';
 }
 
 function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[x]);
 }
-function sourceLinks(el, p) {
-  (p.urls||[]).forEach((url,i)=>{
-    const a=document.createElement('a');
-    a.href=url; a.target='_blank'; a.rel='noopener noreferrer';
-    a.textContent=p.urls.length===1?' ↗':' '+(i+1)+'↗';
-    a.title=a.hostname;
-    a.setAttribute('aria-label','查看来源 '+(i+1)+' · '+a.hostname);
-    el.append(a);
-  });
-}
 function column(c, field) {
   const pos=c.dataset.dimensions.indexOf(field);
   return c.dataset.source.map(row=>row[pos]);
 }
-// Retain isolated observations when dense markers would otherwise be hidden.
-function lineMarkers(c,field,width,diameter){
-  const data=column(c,field);
-  const dense=width/data.length<=16;
-  const isolated=j=>data[j]!=null && data[j-1]==null && data[j+1]==null;
-  const keepPoints=dense && data.some((_,j)=>isolated(j));
-  return {
-    symbol:'circle',showSymbol:!dense||keepPoints,showAllSymbol:true,
-    symbolSize:keepPoints ? (_,p)=>(isolated(p.dataIndex)?diameter:0) : diameter
-  };
+function measuresFor(e) {
+  return e.series || [e.x,e.y,e.size].filter(Boolean);
 }
 function seriesFor(c) {
   if(packages.get(c.type).item) return [];
@@ -2232,35 +2221,6 @@ function chartContext(c,w,h,mode,size) {
     single:mode==='single',mini:mode==='gallery',narrow:w<480,
     base:{animation:false,color:colors,dataset:{...c.dataset,sourceHeader:false}}
   };
-}
-
-// Charts whose marks are observations, not comparable series, own their geometry.
-// Each package supplies plain tooltip lines. Escape source labels in one place.
-function itemChart(make) {
-  function build(ctx) {
-    const {c,e,unit}=ctx;
-    const field=key=>column(c,e[key]);
-    const labels=e.category?field('category'):[];
-    const vectors=(e.series||[]).map(s=>column(c,s.field));
-    const amount=v=>reading(v)+(v==null?'':unit);
-    const {detail,readAxis,...option}=make({...ctx,field,labels,vectors,amount,values:vectors[0]});
-    return {
-      animation:false,color:palette,...option,
-      tooltip:{...paperTooltip(),trigger:readAxis?'axis':'item',triggerOn:'mousemove|click',
-        ...(readAxis?{axisPointer:{axis:readAxis,type:'shadow'}}:{}),
-        formatter:params=>{
-          const p=Array.isArray(params)?params[0]:params;
-          return p?detail(p.dataIndex,p).map(esc).join('<br>'):'';
-        }}
-    };
-  }
-  build.item=true;
-  return build;
-}
-function paperTooltip() {
-  return {confine:true,transitionDuration:0,backgroundColor:'rgba(252,251,248,.97)',
-    borderColor:'rgba(31,53,69,.09)',padding:[11,15],textStyle:{fontSize:12,color:ink,fontFamily:font},
-    extraCssText:'border-radius:13px;line-height:1.75;box-shadow:0 12px 32px -8px #1f354524;pointer-events:none;'};
 }
 
 // Compact chart areas used by the canvas and the sample library.
@@ -2312,6 +2272,12 @@ function mount(el,c,mode) {
   return chart;
 }
 
+function paperTooltip() {
+  return {confine:true,transitionDuration:0,backgroundColor:'rgba(252,251,248,.97)',
+    borderColor:'rgba(31,53,69,.09)',padding:[11,15],textStyle:{fontSize:12,color:ink,fontFamily:font},
+    extraCssText:'border-radius:13px;line-height:1.75;box-shadow:0 12px 32px -8px #1f354524;pointer-events:none;'};
+}
+
 function columns({base,c,e,grid,numberAxis,categoryAxis,unit,size,labelFor,colors,w,rows,single,step,minimal}) {
   const negative=e.series.some(s=>column(c,s.field).some(v=>v<0));
   const count=e.series.length;
@@ -2332,6 +2298,18 @@ function columns({base,c,e,grid,numberAxis,categoryAxis,unit,size,labelFor,color
       label:{...labelFor(s),position:'outside'},labelLayout:{hideOverlap:true},
       emphasis:{focus:'series'}
     }))};
+}
+
+// Retain isolated observations when dense markers would otherwise be hidden.
+function lineMarkers(c,field,width,diameter){
+  const data=column(c,field);
+  const dense=width/data.length<=16;
+  const isolated=j=>data[j]!=null && data[j-1]==null && data[j+1]==null;
+  const keepPoints=dense && data.some((_,j)=>isolated(j));
+  return {
+    symbol:'circle',showSymbol:!dense||keepPoints,showAllSymbol:true,
+    symbolSize:keepPoints ? (_,p)=>(isolated(p.dataIndex)?diameter:0) : diameter
+  };
 }
 
 packages.set('bar', columns);
@@ -2449,6 +2427,17 @@ function downloadSvg(stage,title,background){
 
 const detailsDialog=document.getElementById('dataDialog');
 
+function sourceLinks(el, p) {
+  (p.urls||[]).forEach((url,i)=>{
+    const a=document.createElement('a');
+    a.href=url; a.target='_blank'; a.rel='noopener noreferrer';
+    a.textContent=p.urls.length===1?' ↗':' '+(i+1)+'↗';
+    a.title=a.hostname;
+    a.setAttribute('aria-label','查看来源 '+(i+1)+' · '+a.hostname);
+    el.append(a);
+  });
+}
+
 // Keep provenance separate from the displayed row count (e.g. 200 orders in 8 bins).
 function sourceFacts(list,provenance,fields=[]){
   list.replaceChildren();
@@ -2474,6 +2463,11 @@ function chartTable(chart){
   if(e.category) labels.set(e.category,(tree?dims?.[1]:dims?.[0]) || (tree?'子项':'分类'));
   if(e.group) labels.set(e.group,(tree?dims?.[0]:dims?.[1]) || (tree?'上级分类':'分组'));
   if(e.label) labels.set(e.label,dimensionLabel || '对象');
+  if(e.path) e.path.forEach((field,i)=>labels.set(field,dims?.[i] || '第 '+(i+1)+' 层'));
+  if(e.source){
+    labels.set(e.source,dims?.[0] || '来源');
+    labels.set(e.target,dims?.[1] || '去向');
+  }
   if(e.start){
     labels.set(e.start,'开始日期');
     labels.set(e.end,'结束日期');
@@ -2484,7 +2478,7 @@ function chartTable(chart){
     units.set(e.lower,e.binUnit);
     units.set(e.upper,e.binUnit);
   }
-  const measures=e.series || (e.x?[e.x,e.y]:[]);
+  const measures=measuresFor(e);
   for(const s of measures){
     labels.set(s.field,s.name);
     units.set(s.field,s.unit||metric.unit);
@@ -2499,7 +2493,7 @@ function chartTable(chart){
   const commonUnit=distinctUnits.length===1?distinctUnits[0]:null;
   const columns=dataset.dimensions.map(field=>({
     name:labels.get(field) || field, field, numeric:units.has(field), color:colors.get(field),
-    date:field===e.start || field===e.end, slices:field===e.category?slices:null,
+    date:(chart.type==='calendar-heatmap' && field===e.category) || field===e.start || field===e.end, slices:field===e.category?slices:null,
     unit:commonUnit?null:units.get(field)
   }));
   const meta=[provenance.period,metric.name+' · '+metric.aggregation];
@@ -2811,10 +2805,8 @@ function createSvgEl(tag, attrs) {
 
 // Round the exact decimal totals once, in hundredths of a percentage point.
 function ratioText(values, denominators) {
-  const [n, ns] = decimalParts(decimalSum(values));
-  const [d, ds] = decimalParts(decimalSum(denominators));
-  const numerator = (n < 0n ? -n : n) * 10n ** BigInt(ds);
-  const denominator = d * 10n ** BigInt(ns);
+  const [n, denominator] = decimalRatio(decimalSum(values), decimalSum(denominators));
+  const numerator = n < 0n ? -n : n;
   const rounded = (numerator * 10000n + denominator / 2n) / denominator;
   if (rounded === 0n && n !== 0n) return n < 0n ? '>-0.01' : '<0.01';
   if (rounded === 10000n && n > 0n && numerator !== denominator) {
@@ -2835,7 +2827,7 @@ function kpi(metric) {
     count:()=>values.length, max:()=>values.reduce((a,b)=>Math.max(a,b)),
     min:()=>values.reduce((a,b)=>Math.min(a,b))
   })[metric.op]();
-  const axis=(c.encoding.series||[c.encoding.x,c.encoding.y]).find(s=>s.field===metric.field);
+  const axis=measuresFor(c.encoding).find(s=>s.field===metric.field);
   const unit=metric.op==='count'?'项':axis.unit||c.metric.unit;
   return {...metric,unit,value:fmt(value)};
 }
@@ -2848,10 +2840,10 @@ const canvasBoards = report.charts.map(c => {
     return {...c, span:2, defaultW:fullWidth, defaultH:190, minW:Math.max(420,c.metrics.length*206),
       minH:170, metrics:c.metrics.map(kpi)};
   }
-  const span = c.span || (['bar','combo','grouped-bar','stacked-bar','percent-stacked-bar','gantt','heatmap','waterfall'].includes(c.type) ? 2 : 1);
+  const span = c.span || (['bar','combo','pareto','stacked-area','grouped-bar','stacked-bar','percent-stacked-bar','gantt','heatmap','calendar-heatmap','tree','choropleth','sankey','waterfall'].includes(c.type) ? 2 : 1);
   const legend = c.type === 'donut' || seriesFor(c).length < 2 ? [] : legendFor(c);
   const rows=c.dataset.source.length;
-  const rowHeight={'horizontal-bar':26,bullet:32,gantt:24}[c.type];
+  const rowHeight={tree:28,'horizontal-bar':26,bullet:32,gantt:24}[c.type];
   const minH=rowHeight?Math.max(340,210+rows*rowHeight):340;
   return {...c, legend, span, defaultW:span === 2 ? fullWidth : halfWidth,
     defaultH:Math.max(minH,span === 2 ? 440 : 380), minW:420, minH};
@@ -3303,7 +3295,7 @@ function kpiTable(board){
   }
   const rows=board.metrics.map((m,i)=>{
     const {title,encoding:e,provenance:p}=sources[i];
-    const label=field=>(e.series || [e.x,e.y]).find(x=>x.field===field).name;
+    const label=field=>measuresFor(e).find(x=>x.field===field).name;
     const calc=m.op==='ratio'
       ? label(m.field)+'合计 ÷ '+label(m.denominator)+'合计 × 100'
       : label(m.field)+' · '+operations[m.op];
@@ -3432,6 +3424,10 @@ function createBoardElement(board) {
     stageEl.className = 'board-stage';
     const n=board.dataset.source.length;
     if(board.type==='gantt')stageEl.style.setProperty('--reading-width','560px');
+    if(board.type==='tree'){
+      stageEl.style.setProperty('--reading-width',board.encoding.path.length*120+'px');
+      stageEl.style.setProperty('--reading-height',Math.max(210,n*28)+'px');
+    }
     if(board.type==='heatmap'){
       const cols=new Set(column(board,board.encoding.category)).size;
       const rows=new Set(column(board,board.encoding.group)).size;

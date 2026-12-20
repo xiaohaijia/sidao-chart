@@ -1,0 +1,253 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "美国各州配送准时率"
+  },
+  "charts": [
+    {
+      "id": "choropleth",
+      "type": "choropleth",
+      "title": "美国各州配送准时率",
+      "subtitle": "2025 年第四季度 · 50 州和华盛顿特区",
+      "dataset": {
+        "dimensions": [
+          "region",
+          "rate"
+        ],
+        "source": [
+          [
+            "US-AK",
+            84
+          ],
+          [
+            "US-AL",
+            94
+          ],
+          [
+            "US-AR",
+            86
+          ],
+          [
+            "US-AZ",
+            84
+          ],
+          [
+            "US-CA",
+            98
+          ],
+          [
+            "US-CO",
+            86
+          ],
+          [
+            "US-CT",
+            90
+          ],
+          [
+            "US-DC",
+            88
+          ],
+          [
+            "US-DE",
+            92
+          ],
+          [
+            "US-FL",
+            90
+          ],
+          [
+            "US-GA",
+            94
+          ],
+          [
+            "US-HI",
+            92
+          ],
+          [
+            "US-IA",
+            84
+          ],
+          [
+            "US-ID",
+            94
+          ],
+          [
+            "US-IL",
+            86
+          ],
+          [
+            "US-IN",
+            84
+          ],
+          [
+            "US-KS",
+            88
+          ],
+          [
+            "US-KY",
+            86
+          ],
+          [
+            "US-LA",
+            90
+          ],
+          [
+            "US-MA",
+            88
+          ],
+          [
+            "US-MD",
+            92
+          ],
+          [
+            "US-ME",
+            82
+          ],
+          [
+            "US-MI",
+            94
+          ],
+          [
+            "US-MN",
+            92
+          ],
+          [
+            "US-MO",
+            84
+          ],
+          [
+            "US-MS",
+            94
+          ],
+          [
+            "US-MT",
+            86
+          ],
+          [
+            "US-NC",
+            84
+          ],
+          [
+            "US-ND",
+            88
+          ],
+          [
+            "US-NE",
+            86
+          ],
+          [
+            "US-NH",
+            90
+          ],
+          [
+            "US-NJ",
+            88
+          ],
+          [
+            "US-NM",
+            92
+          ],
+          [
+            "US-NV",
+            84
+          ],
+          [
+            "US-NY",
+            96
+          ],
+          [
+            "US-OH",
+            92
+          ],
+          [
+            "US-OK",
+            84
+          ],
+          [
+            "US-OR",
+            94
+          ],
+          [
+            "US-PA",
+            86
+          ],
+          [
+            "US-RI",
+            84
+          ],
+          [
+            "US-SC",
+            88
+          ],
+          [
+            "US-SD",
+            86
+          ],
+          [
+            "US-TN",
+            90
+          ],
+          [
+            "US-TX",
+            88
+          ],
+          [
+            "US-UT",
+            92
+          ],
+          [
+            "US-VA",
+            90
+          ],
+          [
+            "US-VT",
+            94
+          ],
+          [
+            "US-WA",
+            95
+          ],
+          [
+            "US-WI",
+            84
+          ],
+          [
+            "US-WV",
+            94
+          ],
+          [
+            "US-WY",
+            null
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "region",
+        "map": "us-states",
+        "series": [
+          {
+            "field": "rate",
+            "name": "准时率"
+          }
+        ]
+      },
+      "dimensionLabel": "区域编码",
+      "metric": {
+        "name": "配送准时率",
+        "unit": "%",
+        "aggregation": "按区域计算"
+      },
+      "insight": {
+        "summary": "已报地区中，加利福尼亚州以 98% 居首，比缅因州高 16 个百分点。怀俄明州未报。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年第四季度",
+        "validRecords": 50,
+        "totalRecords": 51,
+        "note": "怀俄明州未报。边界来自 Natural Earth 5.1.1，阿拉斯加与夏威夷使用插图，不按原位置和比例绘制。业务指标均为模拟数据。"
+      }
+    }
+  ]
+}

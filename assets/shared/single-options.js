@@ -62,7 +62,7 @@ function singleOptions(c,w,h,minimal,active) {
   const option=packages.get(c.type)({...ctx,grid,numberAxis,categoryAxis,labelFor,minimal,step,tickText});
   if(packages.get(c.type).item) return option;
   // Focus is visual only. Dataset, scale, missing values and denominators stay intact.
-  option.tooltip={show:false,trigger:'none'};
+  if(!nativeTip) option.tooltip={show:false,trigger:'none'};
   option.series.forEach((s,i)=>{
     if(s.type==='pie'){
       if(active!==null) s.color=ctx.colors.map((color,j)=>j===active?color:color+'38');
@@ -72,6 +72,7 @@ function singleOptions(c,w,h,minimal,active) {
     if(active===null || active===i) return;
     s.itemStyle={...s.itemStyle,opacity:.22};
     s.lineStyle={...s.lineStyle,opacity:.22};
+    if(s.areaStyle) s.areaStyle={...s.areaStyle,opacity:s.areaStyle.opacity*.22};
     s.label={...s.label,opacity:.22};
   });
   return option;

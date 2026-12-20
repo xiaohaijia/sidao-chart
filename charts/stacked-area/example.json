@@ -1,0 +1,129 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "三条渠道的月度销量"
+  },
+  "charts": [
+    {
+      "id": "stacked-area",
+      "type": "stacked-area",
+      "title": "三条渠道的月度销量",
+      "subtitle": "2025 年 · 色带厚度表示各渠道销量，顶边表示总销量",
+      "dataset": {
+        "dimensions": [
+          "label",
+          "shop",
+          "web",
+          "partner"
+        ],
+        "source": [
+          [
+            "1月",
+            13,
+            9,
+            4
+          ],
+          [
+            "2月",
+            15,
+            11,
+            5
+          ],
+          [
+            "3月",
+            20,
+            10,
+            6
+          ],
+          [
+            "4月",
+            18,
+            10,
+            6
+          ],
+          [
+            "5月",
+            16,
+            14,
+            7
+          ],
+          [
+            "6月",
+            19,
+            19,
+            9
+          ],
+          [
+            "7月",
+            22,
+            18,
+            11
+          ],
+          [
+            "8月",
+            23,
+            22,
+            14
+          ],
+          [
+            "9月",
+            20,
+            20,
+            12
+          ],
+          [
+            "10月",
+            25,
+            20,
+            13
+          ],
+          [
+            "11月",
+            26,
+            24,
+            16
+          ],
+          [
+            "12月",
+            32,
+            30,
+            18
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "label",
+        "series": [
+          {
+            "field": "shop",
+            "name": "门店"
+          },
+          {
+            "field": "web",
+            "name": "电商"
+          },
+          {
+            "field": "partner",
+            "name": "团购"
+          }
+        ]
+      },
+      "metric": {
+        "name": "销量",
+        "unit": "万件",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "12 月销量达到全年最高的 80 万件，比 1 月多 54 万件。其中电商销量从 9 万件增至 30 万件。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 12,
+        "totalRecords": 12
+      },
+      "dimensionLabel": "月份 / 渠道"
+    }
+  ]
+}

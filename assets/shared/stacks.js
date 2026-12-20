@@ -1,4 +1,4 @@
-function stacks({base,c,e,grid,categoryAxis,numberAxis,colors,unit,rows,single},percent){
+function stacks({base,c,e,grid,categoryAxis,numberAxis,colors,unit,rows,single},percent,makeSeries){
   const categories=column(c,e.category);
   const data=e.series.map(s=>column(c,s.field));
   const totals=rows.map((_,i)=>decimalSum(data.map(v=>v[i])));
@@ -15,10 +15,12 @@ function stacks({base,c,e,grid,categoryAxis,numberAxis,colors,unit,rows,single},
         })].join('<br>');
     }},
     series:e.series.map((s,i)=>({
-      type:'bar',name:s.name,stack:'total',barMaxWidth:single?72:42,barCategoryGap:'36%',
-      data:data[i].map((v,j)=>percent?v/totals[j]*100:v),
-      itemStyle:{color:colors[i],borderRadius:i===data.length-1?[4,4,0,0]:0},
-      emphasis:{focus:'series'}
+      name:s.name,stack:'total',emphasis:{focus:'series'},
+      data:percent?data[i].map((v,j)=>v/totals[j]*100):data[i],
+      ...(makeSeries?makeSeries(colors[i]):{
+        type:'bar',barMaxWidth:single?72:42,barCategoryGap:'36%',
+        itemStyle:{color:colors[i],borderRadius:i===data.length-1?[4,4,0,0]:0}
+      })
     }))
   };
 }

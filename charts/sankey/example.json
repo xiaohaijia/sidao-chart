@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "获客渠道与订单履约方式"
+  },
+  "charts": [
+    {
+      "id": "sankey",
+      "type": "sankey",
+      "title": "获客渠道与订单履约方式",
+      "subtitle": "2025 年第四季度 · 连线越宽，订单越多",
+      "dataset": {
+        "dimensions": [
+          "channel",
+          "delivery",
+          "orders"
+        ],
+        "source": [
+          [
+            "搜索",
+            "到店自取",
+            28
+          ],
+          [
+            "搜索",
+            "快递",
+            12
+          ],
+          [
+            "推荐",
+            "到店自取",
+            7
+          ],
+          [
+            "推荐",
+            "快递",
+            22
+          ],
+          [
+            "推荐",
+            "同城配送",
+            6
+          ],
+          [
+            "广告",
+            "快递",
+            6
+          ],
+          [
+            "广告",
+            "同城配送",
+            19
+          ]
+        ]
+      },
+      "encoding": {
+        "source": "channel",
+        "target": "delivery",
+        "series": [
+          {
+            "field": "orders",
+            "name": "订单数"
+          }
+        ]
+      },
+      "dimensionLabel": "获客渠道 / 履约方式",
+      "metric": {
+        "name": "订单数",
+        "unit": "笔",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "100 笔订单中，搜索带来 40 笔，其中 28 笔选择到店自取，占搜索订单的 70%。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年第四季度",
+        "validRecords": 7,
+        "totalRecords": 7
+      }
+    }
+  ]
+}

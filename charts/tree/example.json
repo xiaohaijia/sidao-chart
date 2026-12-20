@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "总部与业务小组的隶属关系"
+  },
+  "charts": [
+    {
+      "id": "tree",
+      "type": "tree",
+      "title": "总部与业务小组的隶属关系",
+      "subtitle": "2025 年末 · 从左到右依次为总部、部门和小组",
+      "dataset": {
+        "dimensions": [
+          "org",
+          "department",
+          "team"
+        ],
+        "source": [
+          [
+            "总部",
+            "零售部",
+            "门店组"
+          ],
+          [
+            "总部",
+            "零售部",
+            "电商组"
+          ],
+          [
+            "总部",
+            "零售部",
+            "会员组"
+          ],
+          [
+            "总部",
+            "运营部",
+            "采购组"
+          ],
+          [
+            "总部",
+            "运营部",
+            "仓储组"
+          ]
+        ]
+      },
+      "encoding": {
+        "path": [
+          "org",
+          "department",
+          "team"
+        ]
+      },
+      "dimensionLabel": "机构 / 部门 / 小组",
+      "metric": {
+        "name": "组织层级",
+        "unit": "无量纲",
+        "aggregation": "无汇总"
+      },
+      "insight": {
+        "summary": "总部下设两个部门。零售部管理门店、电商和会员三个小组，运营部管理采购和仓储两个小组。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年末",
+        "validRecords": 5,
+        "totalRecords": 5
+      }
+    }
+  ]
+}

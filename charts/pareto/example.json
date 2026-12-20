@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "1.0",
+  "page": {
+    "type": "single",
+    "title": "客户投诉原因与累计占比"
+  },
+  "charts": [
+    {
+      "id": "pareto",
+      "type": "pareto",
+      "title": "客户投诉原因与累计占比",
+      "subtitle": "2025 年 · 每件投诉按主要原因归类，折线表示累计占比",
+      "dataset": {
+        "dimensions": [
+          "reason",
+          "cases"
+        ],
+        "source": [
+          [
+            "物流",
+            42
+          ],
+          [
+            "质量",
+            25
+          ],
+          [
+            "服务",
+            15
+          ],
+          [
+            "包装",
+            10
+          ],
+          [
+            "价格",
+            5
+          ],
+          [
+            "其他",
+            3
+          ]
+        ]
+      },
+      "encoding": {
+        "category": "reason",
+        "series": [
+          {
+            "field": "cases",
+            "name": "投诉量"
+          }
+        ]
+      },
+      "metric": {
+        "name": "投诉量",
+        "unit": "件",
+        "aggregation": "合计"
+      },
+      "insight": {
+        "summary": "物流、质量和服务三类投诉共 82 件，占全年投诉的 82%。其中物流投诉最多，共 42 件。"
+      },
+      "provenance": {
+        "source": "思岛图表 · 模拟数据，仅供演示",
+        "period": "2025 年",
+        "validRecords": 6,
+        "totalRecords": 6
+      },
+      "dimensionLabel": "投诉原因"
+    }
+  ]
+}

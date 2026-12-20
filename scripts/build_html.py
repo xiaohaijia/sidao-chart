@@ -11,15 +11,31 @@ if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     sys.stderr.reconfigure(encoding='utf-8', errors='backslashreplace')
 
-from validate import DATA_TAG, ROOT, load, validate
+from validate import DATA_TAG, ROOT, STACKS, load, state_boundaries, validate
+
+
+SHARED_MODULES = {
+    'items': {
+        'boxplot', 'bullet', 'calendar-heatmap', 'choropleth', 'funnel', 'gantt', 'gauge',
+        'heatmap', 'histogram', 'horizontal-bar', 'kpi-card', 'pareto', 'sankey', 'sunburst',
+        'tree', 'treemap', 'waterfall', 'wordcloud',
+    },
+    'columns': {'bar', 'grouped-bar'},
+    'line-markers': {'line', 'area', 'combo'},
+    'stacks': STACKS,
+    'hierarchy': {'tree', 'sunburst'},
+    'points': {'scatter', 'bubble'},
+}
 
 
 def read(rel):
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
-def serialize(value):
-    return json.dumps(value, ensure_ascii=False, allow_nan=False, indent=2).replace('<', r'\u003c').replace('>', r'\u003e').replace('&', r'\u0026')
+def serialize(value, *, compact=False):
+    layout = {'separators': (',', ':')} if compact else {'indent': 2}
+    raw = json.dumps(value, ensure_ascii=False, allow_nan=False, **layout)
+    return raw.replace('<', r'\u003c').replace('>', r'\u003e').replace('&', r'\u0026')
 
 
 def render(doc, gallery=False):
@@ -38,10 +54,13 @@ def render(doc, gallery=False):
     styles = f'<style id="sidao-style">:root{{{colors}}}\n{css}</style>'
     runtime = [f'const theme = {serialize(theme)};', read('assets/shared/renderer.js')]
     runtime.append(read('assets/shared/single-options.js' if mode == 'single' else 'assets/shared/cards.js'))
-    if {'bar', 'grouped-bar'} & kinds:
-        runtime.append(read('assets/shared/columns.js'))
-    if {'stacked-bar', 'percent-stacked-bar'} & kinds:
-        runtime.append(read('assets/shared/stacks.js'))
+    if mode != 'single' or 'radar' in kinds or not kinds.isdisjoint(SHARED_MODULES['items']):
+        runtime.append(read('assets/shared/tooltip.js'))
+    for name, users in SHARED_MODULES.items():
+        if not kinds.isdisjoint(users):
+            runtime.append(read(f'assets/shared/{name}.js'))
+    if 'choropleth' in kinds:
+        runtime.append('const stateBoundaries = ' + serialize(state_boundaries(), compact=True) + ';')
     runtime.extend(read(f'charts/{kind}/option.js') for kind in sorted(kinds))
     runtime.append('assignColors();')
     if mode != 'gallery':
