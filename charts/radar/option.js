@@ -12,7 +12,7 @@ packages.set('radar',({c,e,colors,w,h,size,mini,unit})=>{
       indicator:labels.map(name=>({name,min:e.min,max:e.max})),
       axisName:{color:ink,fontSize:size+1,width:textWidth,overflow:'truncate'},
       axisLine:{lineStyle:{color:'#d7d8d0'}},splitLine:{lineStyle:{color:'#d7d8d0'}},
-      splitArea:{areaStyle:{color:['#7d9b8407','#7d9b8410']}}
+      splitArea:{areaStyle:{color:[palette[1]+'07',palette[1]+'10']}}
     },
     tooltip:{...paperTooltip(),trigger:'item',triggerOn:'mousemove|click',formatter:p=>
       [esc(p.seriesName),...labels.map((label,j)=>esc(label)+'　'+reading(p.value[j])+esc(unit))].join('<br>')},

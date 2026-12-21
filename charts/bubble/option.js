@@ -12,7 +12,7 @@ packages.set('bubble',ctx=>{
   }
   option.series[0].itemStyle.opacity=.68;
   option.series[0].emphasis.scale=false;
-  option.graphic={type:'text',right:3,top:0,silent:true,style:{
+  option.graphic={type:'text',right:3,top:5,silent:true,style:{
     text:'圆面积 · '+e.size.name+'（'+e.size.unit+'）',fill:muted,
     font:size+'px '+font,width:w*.5,overflow:'truncate'
   }};

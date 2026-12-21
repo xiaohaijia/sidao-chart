@@ -25,6 +25,7 @@ SHARED_MODULES = {
     'stacks': STACKS,
     'hierarchy': {'tree', 'sunburst'},
     'points': {'scatter', 'bubble'},
+    'value-scale': {'heatmap', 'calendar-heatmap', 'choropleth'},
 }
 
 

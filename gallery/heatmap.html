@@ -404,12 +404,12 @@ body.is-minimal .floating-dock.is-idle {
 
 .dock-btn.is-active {
   background-color: var(--s1);
-  color: #F9F7F2;
+  color: var(--bg-paper);
 }
 
 .dock-btn.is-active:hover {
   background-color: #2A465B;
-  color: #F9F7F2;
+  color: var(--bg-paper);
 }
 
 .kbd-hint {
@@ -424,7 +424,7 @@ body.is-minimal .floating-dock.is-idle {
 
 .dock-btn.is-active .kbd-hint {
   background: rgba(249, 247, 242, 0.18);
-  color: #F9F7F2;
+  color: var(--bg-paper);
 }
 
 .dock-sep {
@@ -579,7 +579,7 @@ body.is-minimal .floating-dock.is-idle {
 /* Print / Single-Page A4 Export */
 @media print {
   html, body {
-    background: #F9F7F2 !important;
+    background: var(--bg-paper) !important;
     height: 100% !important;
     min-height: 100% !important;
     overflow: visible !important;
@@ -1678,25 +1678,47 @@ function itemChart(make) {
   return build;
 }
 
+// Only observed values define the range. An observed zero belongs on the scale.
+function valueScale(values,unit,width){
+  let min=Infinity,max=-Infinity;
+  for(const value of values){
+    if(value==null)continue;
+    min=Math.min(min,value);
+    max=Math.max(max,value);
+  }
+  const constant=min===max;
+  // Compact rounding must not give two distinct ends of a gradient the same label.
+  const format=fmt(min)===fmt(max)?reading:fmt;
+  const text=[format(max)+unit,format(min)+unit];
+  const labelWidth=text.reduce((w,t)=>w+echarts.format.getTextRect(t,'11px '+font).width,0);
+  // Keep space for the end labels, padding and the missing-data key on narrow cards.
+  const barWidth=Math.max(24,Math.min(144,width*.3,width-labelWidth-100));
+  const colors=constant?[palette[1]]:['#c1ddcf',palette[1],palette[0]];
+  const visualMap={
+    show:!constant,min,max,orient:'horizontal',left:'center',bottom:0,
+    itemWidth:10,itemHeight:barWidth,calculable:false,
+    text,textStyle:{fontSize:11,color:muted},
+    inRange:{color:colors}
+  };
+  return {visualMap,min,constant,format,missingColor:'#dedbd3',
+    dark:value=>value!=null && value>min+.61*(max-min)};
+}
+
 packages.set('heatmap',itemChart(({labels,field,values,amount,categoryAxis,w,h,unit,mini,size})=>{
   const groups=field('group'),xs=[...new Set(labels)],ys=[...new Set(groups)];
   const indexByName=names=>new Map(names.map((name,i)=>[name,i]));
   const xIndex=indexByName(xs),yIndex=indexByName(ys);
-  const valid=values.filter(v=>v!=null);
-  const min=valid.reduce((a,b)=>Math.min(a,b)),max=valid.reduce((a,b)=>Math.max(a,b));
+  const {visualMap,min,constant,format}=valueScale(values,unit,w);
   const axis=data=>({...categoryAxis,data,axisLine:{show:false},splitArea:{show:false},
     axisLabel:{color:muted,fontSize:size,hideOverlap:true,overflow:'truncate',width:66}});
-  const constant=min===max;
   return {grid:{left:72,right:6,top:8,bottom:75,outerBoundsMode:'none'},
     xAxis:axis(xs),yAxis:{...axis(ys),inverse:true},
     graphic:constant?[{type:'text',left:'center',bottom:8,silent:true,
       style:{text:'全部实测值均为 '+amount(min),fill:muted,font:size+'px '+font}}]:[],
-    visualMap:{show:!constant,min,max,dimension:2,orient:'horizontal',bottom:0,left:'center',itemHeight:Math.min(w*.35,140),
-      itemWidth:9,calculable:false,text:[fmt(max)+unit,fmt(min)],textStyle:{color:muted,fontSize:11},
-      inRange:{color:['#E7EDE5',palette[1],palette[0]]}},
+    visualMap:{...visualMap,dimension:2},
     series:[{type:'heatmap',data:values.map((v,i)=>[xIndex.get(labels[i]),yIndex.get(groups[i]),v]),
       itemStyle:{borderColor:paper,borderWidth:3,borderRadius:5},
-      label:{show:!mini&&(w-78)/xs.length>35&&(h-83)/ys.length>18,fontSize:size,formatter:p=>fmt(p.value[2])}}],
+      label:{show:!mini&&(w-78)/xs.length>35&&(h-83)/ys.length>18,fontSize:size,formatter:p=>format(p.value[2])}}],
     detail:i=>[labels[i]+' · '+groups[i],amount(values[i])]};
 }));
 

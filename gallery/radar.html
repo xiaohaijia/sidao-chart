@@ -404,12 +404,12 @@ body.is-minimal .floating-dock.is-idle {
 
 .dock-btn.is-active {
   background-color: var(--s1);
-  color: #F9F7F2;
+  color: var(--bg-paper);
 }
 
 .dock-btn.is-active:hover {
   background-color: #2A465B;
-  color: #F9F7F2;
+  color: var(--bg-paper);
 }
 
 .kbd-hint {
@@ -424,7 +424,7 @@ body.is-minimal .floating-dock.is-idle {
 
 .dock-btn.is-active .kbd-hint {
   background: rgba(249, 247, 242, 0.18);
-  color: #F9F7F2;
+  color: var(--bg-paper);
 }
 
 .dock-sep {
@@ -579,7 +579,7 @@ body.is-minimal .floating-dock.is-idle {
 /* Print / Single-Page A4 Export */
 @media print {
   html, body {
-    background: #F9F7F2 !important;
+    background: var(--bg-paper) !important;
     height: 100% !important;
     min-height: 100% !important;
     overflow: visible !important;
@@ -1523,7 +1523,7 @@ packages.set('radar',({c,e,colors,w,h,size,mini,unit})=>{
       indicator:labels.map(name=>({name,min:e.min,max:e.max})),
       axisName:{color:ink,fontSize:size+1,width:textWidth,overflow:'truncate'},
       axisLine:{lineStyle:{color:'#d7d8d0'}},splitLine:{lineStyle:{color:'#d7d8d0'}},
-      splitArea:{areaStyle:{color:['#7d9b8407','#7d9b8410']}}
+      splitArea:{areaStyle:{color:[palette[1]+'07',palette[1]+'10']}}
     },
     tooltip:{...paperTooltip(),trigger:'item',triggerOn:'mousemove|click',formatter:p=>
       [esc(p.seriesName),...labels.map((label,j)=>esc(label)+'　'+reading(p.value[j])+esc(unit))].join('<br>')},

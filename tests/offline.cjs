@@ -16,8 +16,14 @@ const errors=[];
   const click=sel=>page.locator(sel).first().click();
   const open=async name=>{
    await page.goto(pathToFileURL(path.resolve(__dirname,'../gallery',name+'.html')).href);
-   await page.waitForTimeout(80);
+   await page.evaluate(()=>document.fonts.ready);
    if(name!=='canvas' && name!=='index'){
+     const stage=page.locator('#chartStage');
+     assert.equal(await stage.locator('svg').count(),1,name);
+     assert.equal(await page.locator('.emboss-watermark circle').count(),2,name);
+     assert.equal(await page.locator('.paper-grain').count(),1,name);
+     assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(249, 247, 242)',name);
+     assert.equal(await page.locator('h1').evaluate(el=>getComputedStyle(el).textAlign),'center',name);
      await click('#btnDetails');
      const {dataset,title,provenance}=JSON.parse(await page.locator('#sidao-data').textContent()).charts[0];
      assert.equal(await page.textContent('#detailTitle'),title);
@@ -50,7 +56,24 @@ const errors=[];
     },xml),name+' exported SVG is not independently readable');
     return xml;
   }
-  async function checkSinglePrint(name){
+  const checked=[];
+  async function checkSingleLayoutAndPrint(name){
+    // Use the same layout checks for every chart, regardless of its tooltip implementation.
+    for(const [width,height] of [[1440,800],[792,859],[390,844]]){
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(()=>{
+        const el=document.getElementById('chartStage'),svg=el.querySelector('svg');
+        const expected=Math.min(1020,innerWidth*(innerWidth<=720 ? .92 : .86));
+        return Math.abs(el.clientWidth-expected)<=1 && +svg.getAttribute('width')===el.clientWidth
+          && +svg.getAttribute('height')===el.clientHeight;
+      });
+      const view=await page.locator('#chartStage').evaluate(el=>({
+        height:el.clientHeight,overflow:document.body.scrollWidth>innerWidth+1,
+        invalid:/NaN|Infinity/.test(el.querySelector('svg').innerHTML)
+      }));
+      assert(!view.overflow && !view.invalid && view.height>=230 && view.height<=440,name+' at '+width);
+    }
+    checked.push(name+'.html');
     await page.evaluate(()=>{window.print=()=>window.didPrint=true});
     for(const orientation of ['Landscape','Portrait']){
       await click('#btnExportA4');
@@ -112,6 +135,7 @@ const errors=[];
   await click('a[href="line.html"]');
   await page.waitForURL('**/line.html');
   for(const name of ['bar','line','combo','scatter','donut']){
+    await page.setViewportSize({width:1280,height:860});
     await open(name);
     const stage=page.locator('#chartStage');
     const svg=stage.locator('svg');
@@ -119,15 +143,11 @@ const errors=[];
     const summary=await caption.innerText();
     if(name==='bar'){
       assert.equal(await caption.locator('strong').count(),2);
-      assert.equal(await page.locator('.emboss-watermark circle').count(),2);
       assert.equal(await stage.evaluate(el=>el.clientWidth),1020);
       assert.equal(await stage.evaluate(el=>el.clientHeight),440);
-      assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(249, 247, 242)');
     }
     const legends=page.locator('.legend-btn');
-    assert.equal(await svg.count(),1);
     assert(await svg.locator('path').count()>=3,name+' has no plot');
-    assert(!(await svg.innerHTML()).includes('NaN'),name+' has NaN');
     assert.equal(await legends.count(),name==='scatter'?0:name==='combo'?2:3);
     await click('#elMeta');
     assert((await page.locator('#sourceDetail').innerText()).includes('来源'));
@@ -190,18 +210,10 @@ const errors=[];
     assert(await page.locator('h1').isVisible());
     const xml=await checkSvg(page.locator('#btnExportSvg'),'single-'+name);
     assert(xml.includes('#F9F7F2'));
-    await checkSinglePrint(name);
-    for(const width of [390,1440]){
-      await page.setViewportSize({width,height:800});
-      await page.waitForTimeout(460);
-      const {svg,plot,body}=await page.evaluate(()=>({
-        svg:document.querySelector('#chartStage svg').getBoundingClientRect().width,
-        plot:document.querySelector('#chartStage').clientWidth,body:document.body.scrollWidth}));
-      assert(Math.abs(svg-plot)<=1 && body<=width+1,name+' reflow');
-      assert((await stage.boundingBox()).height>=230);
-    }
+    await checkSingleLayoutAndPrint(name);
     console.log(name,'responsive, tooltip, legend, minimal mode, offline SVG and single-sheet A4');
   }
+  await page.setViewportSize({width:1440,height:800});
   await open('canvas');
   assert.equal(await page.locator('.board-card').count(),5);
   assert.equal(await page.locator('.board-stage svg').count(),4);
@@ -335,7 +347,8 @@ const errors=[];
     assert(pdf.length>12000);
   }
   await require('./edge_cases.cjs')(page,dir);
-  await require('./library.cjs')(page,dir,open,checkSvg,checkSinglePrint);
+  await require('./library.cjs')(page,dir,open,checkSvg,checkSingleLayoutAndPrint);
+  assert.deepEqual(checked.sort(),samples.filter(f=>f!=='canvas.html'),'Missing or repeated single chart checks');
   await require('./layout-details.cjs')(page,dir);
   assert.deepEqual(errors,[]);
   console.log('PASS');

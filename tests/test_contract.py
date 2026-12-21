@@ -128,10 +128,12 @@ class Contract(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, '比率不能直接累加'):
                     validate(doc)
 
-    def test_stacks_and_pareto_use_raw_quantities(self):
-        for kind in ('stacked-bar', 'percent-stacked-bar', 'stacked-area', 'pareto'):
+    def test_charts_with_totals_reject_rates_and_averages(self):
+        for kind in ('stacked-bar', 'percent-stacked-bar', 'stacked-area', 'pareto', 'sankey', 'sunburst'):
             doc = load(ROOT/'charts'/kind/'example.json')
-            validate(doc)
+            doc['charts'][0]['metric']['aggregation'] = '平均值'
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, '平均'):
+                validate(doc)
             for unit in ('%', '％', '‰'):
                 with self.subTest(kind=kind, unit=unit):
                     doc['charts'][0]['metric'].update(name='转化率', unit=unit, aggregation='原值')
@@ -154,11 +156,8 @@ class Contract(unittest.TestCase):
             validate(doc)
 
     def test_extended_chart_constraints(self):
-        # Supply one invalid input per package, starting from a valid example.
         invalid_rows = {
             'horizontal-bar': [['华东', None]],
-            'bubble': [['东', 1, 2, 0], ['西', 1, 2, 3]],
-            'pareto': [['甲', 0], ['乙', 0]],
             'stacked-area': [['1月', 1, 2, 3], ['2月', 1, 2, None]],
             'stacked-bar': [['Q1', 12, -1, 6]],
             'percent-stacked-bar': [['Q1', 0, 0, 0]],
@@ -206,11 +205,6 @@ class Contract(unittest.TestCase):
         rows = report['charts'][0]['dataset']['source']
         rows[0][-1], rows[1][-1] = 0, None
         validate(report)
-        for kind in ('stacked-bar', 'percent-stacked-bar', 'stacked-area', 'pareto'):
-            report = load(ROOT/'charts'/kind/'example.json')
-            report['charts'][0]['metric']['aggregation'] = '平均值'
-            with self.assertRaisesRegex(ValueError, '平均'):
-                validate(report)
 
     def test_stacked_area_calendar(self):
         doc = load(ROOT/'charts/stacked-area/example.json')
@@ -249,8 +243,8 @@ class Contract(unittest.TestCase):
         c = doc['charts'][0]
         c['dataset']['source'] = [['乙', 0], ['甲', 5]]
         validate(doc)
-        for bad in [-1, None]:
-            c['dataset']['source'][0][1] = bad
+        for bad in [0, -1, None]:
+            c['dataset']['source'][1][1] = bad
             with self.assertRaises(ValueError):
                 validate(doc)
 
@@ -331,11 +325,6 @@ class Contract(unittest.TestCase):
             c['dataset']['source'][-1] = row
             with self.assertRaises(ValueError):
                 validate(doc)
-        for kind in ['sankey', 'sunburst']:
-            doc = load(ROOT/'charts'/kind/'example.json')
-            doc['charts'][0]['metric']['unit'] = '%'
-            with self.assertRaisesRegex(ValueError, '比率'):
-                validate(doc)
 
     def test_choropleth_regions_and_embedding(self):
         doc = load(ROOT/'charts/choropleth/example.json')
@@ -367,7 +356,7 @@ class Contract(unittest.TestCase):
 
     def test_shared_modules_only_embedded_when_used(self):
         # Compare each generated page with its actual factory calls, independent of the builder's registry.
-        helpers = ('columns', 'lineMarkers', 'stacks', 'hierarchy', 'points', 'itemChart')
+        helpers = ('columns', 'lineMarkers', 'stacks', 'hierarchy', 'points', 'itemChart', 'valueScale')
         for path in ROOT.glob('charts/*/option.js'):
             kind = path.parent.name
             factory = path.read_text(encoding='utf-8')

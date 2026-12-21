@@ -403,19 +403,14 @@ function renderA4Overlay() {
 
 function renderSmartGuides(guides) {
   guidesLayer.innerHTML = '';
-  guides.forEach((g) => {
-    if (g.type === 'v') {
-      guidesLayer.appendChild(createSvgEl('line', {
-        x1: g.pos, y1: g.from, x2: g.pos, y2: g.to,
-        stroke: '#CFA974', 'stroke-width': 1.25, 'stroke-dasharray': '4 3'
-      }));
-    } else {
-      guidesLayer.appendChild(createSvgEl('line', {
-        x1: g.from, y1: g.pos, x2: g.to, y2: g.pos,
-        stroke: '#CFA974', 'stroke-width': 1.25, 'stroke-dasharray': '4 3'
-      }));
-    }
-  });
+  for(const g of guides){
+    const line=g.type==='v'
+      ? {x1:g.pos,y1:g.from,x2:g.pos,y2:g.to}
+      : {x1:g.from,y1:g.pos,x2:g.to,y2:g.pos};
+    guidesLayer.appendChild(createSvgEl('line',{
+      ...line,stroke:palette[2],'stroke-width':1.25,'stroke-dasharray':'4 3'
+    }));
+  }
 }
 
 function renderMinimap() {
@@ -448,14 +443,14 @@ function renderMinimap() {
     const ry = offY + (r.y - uMinY) * scale;
     const rw = Math.max(3, r.w * scale);
     const rh = Math.max(2, r.h * scale);
-    html += `<rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${rw.toFixed(1)}" height="${rh.toFixed(1)}" rx="1.5" fill="#FAF9F6" stroke="rgba(31,53,69,0.28)" stroke-width="0.75"/>`;
+    html += `<rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${rw.toFixed(1)}" height="${rh.toFixed(1)}" rx="1.5" fill="${paper}" stroke="rgba(31,53,69,0.28)" stroke-width="0.75"/>`;
   });
 
   const vx = offX + (vpLeft - uMinX) * scale;
   const vy = offY + (vpTop - uMinY) * scale;
   const vw = Math.max(6, vpW * scale);
   const vh = Math.max(6, vpH * scale);
-  html += `<rect x="${vx.toFixed(1)}" y="${vy.toFixed(1)}" width="${vw.toFixed(1)}" height="${vh.toFixed(1)}" rx="2" fill="rgba(31,53,69,0.08)" stroke="#1F3545" stroke-width="1.15"/>`;
+  html += `<rect x="${vx.toFixed(1)}" y="${vy.toFixed(1)}" width="${vw.toFixed(1)}" height="${vh.toFixed(1)}" rx="2" fill="rgba(31,53,69,0.08)" stroke="${ink}" stroke-width="1.15"/>`;
 
   minimapSvg.innerHTML = html;
   const cx = Math.round(vpLeft + vpW / 2 - (bbox.minX + bbox.width / 2));

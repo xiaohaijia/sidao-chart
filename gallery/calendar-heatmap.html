@@ -404,12 +404,12 @@ body.is-minimal .floating-dock.is-idle {
 
 .dock-btn.is-active {
   background-color: var(--s1);
-  color: #F9F7F2;
+  color: var(--bg-paper);
 }
 
 .dock-btn.is-active:hover {
   background-color: #2A465B;
-  color: #F9F7F2;
+  color: var(--bg-paper);
 }
 
 .kbd-hint {
@@ -424,7 +424,7 @@ body.is-minimal .floating-dock.is-idle {
 
 .dock-btn.is-active .kbd-hint {
   background: rgba(249, 247, 242, 0.18);
-  color: #F9F7F2;
+  color: var(--bg-paper);
 }
 
 .dock-sep {
@@ -579,7 +579,7 @@ body.is-minimal .floating-dock.is-idle {
 /* Print / Single-Page A4 Export */
 @media print {
   html, body {
-    background: #F9F7F2 !important;
+    background: var(--bg-paper) !important;
     height: 100% !important;
     min-height: 100% !important;
     overflow: visible !important;
@@ -1870,14 +1870,39 @@ function itemChart(make) {
   return build;
 }
 
+// Only observed values define the range. An observed zero belongs on the scale.
+function valueScale(values,unit,width){
+  let min=Infinity,max=-Infinity;
+  for(const value of values){
+    if(value==null)continue;
+    min=Math.min(min,value);
+    max=Math.max(max,value);
+  }
+  const constant=min===max;
+  // Compact rounding must not give two distinct ends of a gradient the same label.
+  const format=fmt(min)===fmt(max)?reading:fmt;
+  const text=[format(max)+unit,format(min)+unit];
+  const labelWidth=text.reduce((w,t)=>w+echarts.format.getTextRect(t,'11px '+font).width,0);
+  // Keep space for the end labels, padding and the missing-data key on narrow cards.
+  const barWidth=Math.max(24,Math.min(144,width*.3,width-labelWidth-100));
+  const colors=constant?[palette[1]]:['#c1ddcf',palette[1],palette[0]];
+  const visualMap={
+    show:!constant,min,max,orient:'horizontal',left:'center',bottom:0,
+    itemWidth:10,itemHeight:barWidth,calculable:false,
+    text,textStyle:{fontSize:11,color:muted},
+    inRange:{color:colors}
+  };
+  return {visualMap,min,constant,format,missingColor:'#dedbd3',
+    dark:value=>value!=null && value>min+.61*(max-min)};
+}
+
 packages.set('calendar-heatmap',itemChart(({labels,values,e,amount,w,h,unit,size})=>{
   const byDay=new Map(labels.map((day,i)=>[day,values[i]]));
-  const sorted=[...labels].sort();
-  const [first,last]=e.range||[sorted[0],sorted[sorted.length-1]];
+  const sorted=e.range||[...labels].sort();
+  const first=sorted[0],last=sorted[sorted.length-1];
   const year=first.slice(0,4),start=+first.slice(5,7),months=+last.slice(5,7)-start+1;
-  const valid=values.filter(v=>v!=null),min=Math.min(...valid),max=Math.max(...valid);
+  const {visualMap,min,constant,missingColor,dark}=valueScale(values,unit,w);
   const calendar=[],series=[],graphic=[],measured=[];
-  const colors=['#cfe2d5',palette[1],palette[0]];
   // Fit complete months into equal boxes. The legend and the scale are shared.
   const available=h-38;
   let cols=1,cell=0;
@@ -1921,22 +1946,19 @@ packages.set('calendar-heatmap',itemChart(({labels,values,e,amount,w,h,unit,size
         rich:{light:{color:paper,fontSize:size-1}},
         formatter:p=>{
           const day=+p.value[0].slice(8);
-          return p.value[1]>min+.61*(max-min)?'{light|'+day+'}':String(day);
+          return dark(p.value[1])?'{light|'+day+'}':String(day);
         }}});
     if(missing.length) series.push({...position,type:'scatter',data:missing,
-      symbol:'roundRect',symbolSize:cell-2,itemStyle:{color:'#ddd9d0',opacity:1},
+      symbol:'roundRect',symbolSize:cell-2,itemStyle:{color:missingColor,opacity:1},
       label:{show:cell>=21,color:muted,fontSize:size-1,formatter:p=>String(+p.value[0].slice(8))}});
   }
-  const constant=min===max;
+  const hasMissing=series.length>months;
   if(constant) graphic.push({type:'text',left:8,bottom:8,silent:true,
     style:{text:'实测值均为 '+amount(min),fill:muted,font:size+'px '+font}});
-  if(series.length>months) graphic.push({type:'text',right:5,bottom:13,silent:true,
+  if(hasMissing) graphic.push({type:'text',right:5,bottom:13,silent:true,
     style:{text:'灰格 未报',fill:muted,font:size+'px '+font}});
   return {calendar,graphic,series,
-    visualMap:{show:!constant,seriesIndex:measured,dimension:1,min,max,
-      orient:'horizontal',left:series.length>months?0:'center',bottom:0,itemWidth:9,itemHeight:Math.min(144,w*.3),
-      text:[fmt(max)+unit,fmt(min)],textStyle:{fontSize:11,color:muted},
-      inRange:{color:constant?[palette[1]]:colors}},
+    visualMap:{...visualMap,seriesIndex:measured,dimension:1,left:hasMissing?0:'center'},
     detail:(_,p)=>{
       const day=p.data[0],value=byDay.get(day);
       return [day,value==null?'未报':amount(value)];

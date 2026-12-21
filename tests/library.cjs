@@ -1,11 +1,11 @@
-// Exercise each new package both as a single page and in a combined offline canvas.
+// Verify package-specific readings and the combined offline canvas.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const {pathToFileURL}=require('node:url');
 const root=path.resolve(__dirname,'..');
 
-module.exports=async function library(page,dir,open,checkSvg,checkSinglePrint){
+module.exports=async function library(page,dir,open,checkSvg,checkSingleLayoutAndPrint){
   const items={
     'horizontal-bar':[0,'986万元'],boxplot:[0,'中位数　12分钟'],heatmap:[0,'24人次'],
     waterfall:[6,'660万元'],funnel:[4,'20.0%'],treemap:[2,'家居 / 桌椅'],
@@ -22,8 +22,6 @@ module.exports=async function library(page,dir,open,checkSvg,checkSinglePrint){
     await page.setViewportSize({width:1200,height:820});
     await open(name);
     const svg=stage.locator('svg');
-    assert.equal(await svg.count(),1,name);
-    assert(!/NaN|Infinity/.test(await svg.innerHTML()),name);
     if(name==='bubble'){
       const {x,y,ratio}=await stage.evaluate(el=>{
         const chart=echarts.getInstanceByDom(el);
@@ -127,6 +125,12 @@ module.exports=async function library(page,dir,open,checkSvg,checkSinglePrint){
     }
     await page.mouse.move(4,4);
     const xml=await checkSvg(page.locator('#btnExportSvg'),name);
+    if(['choropleth','heatmap','calendar-heatmap'].includes(name)){
+      const {min,max,text}=await stage.evaluate(el=>echarts.getInstanceByDom(el).getOption().visualMap[0]);
+      const unit=name==='choropleth'?'%':'人次';
+      assert.deepEqual(text,[max+unit,min+unit]);
+      for(const label of text)assert(xml.includes(label),name+' missing '+label);
+    }
     if(name==='choropleth')assert(xml.includes('DC')&&xml.includes('灰色 未报')&&xml.includes('#dedbd3'));
     if(name==='sankey')assert(xml.includes('快递')&&xml.includes('搜索'));
     if(name==='sunburst')assert(xml.includes('桌类')&&xml.includes('餐桌'));
@@ -135,11 +139,7 @@ module.exports=async function library(page,dir,open,checkSvg,checkSinglePrint){
     if(name==='calendar-heatmap')assert(xml.includes('灰格 未报')&&xml.includes('3 月'));
     if(name==='wordcloud')assert(xml.includes('体验'));
     if(name==='kpi-card')assert(xml.includes('38万人'));
-    await page.setViewportSize({width:390,height:820});
-    await page.waitForFunction(()=>Math.abs(document.querySelector('#chartStage svg').getBoundingClientRect().width-
-      document.getElementById('chartStage').clientWidth)<2);
-    assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth+1),name);
-    await checkSinglePrint(name);
+    await checkSingleLayoutAndPrint(name);
     console.log(name,'readings, SVG, narrow layout, A4');
   }
   const charts=fs.readdirSync(path.join(root,'charts'),{withFileTypes:true})

@@ -102,6 +102,18 @@ module.exports=async function edgeCases(page,dir){
     await stage.hover({position:pos});
     await page.waitForFunction(text=>document.querySelector('#chartStage').innerText.includes(text),expected);
   }
+  // Both endpoints round to 0.000001 in compact mode. Check the actual SVG on a phone.
+  const low=0.0000012,high=0.0000013;
+  for(const [kind,rows] of [
+    ['heatmap',[['一','东',low],['二','西',high]]],
+    ['calendar-heatmap',[['2024-01-01',low],['2024-01-02',high]]],
+    ['choropleth',[['US-CA',low],['US-NY',high]]]
+  ]){
+    await openCase(kind,rows,c=>{c.metric.unit='克';});
+    const labels=await stage.locator('svg text').allTextContents();
+    assert(labels.includes('0.0000012克') && labels.includes('0.0000013克'),kind);
+    if(kind==='heatmap')assert(labels.includes('0.0000012') && labels.includes('0.0000013'));
+  }
   await openCase('choropleth',[['US-CA',0],['US-NY',null]]);
   const regions=await stage.evaluate(el=>{
     const data=echarts.getInstanceByDom(el).getOption().series[0].data;

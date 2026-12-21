@@ -555,14 +555,14 @@
 
 .dock-btn-primary {
   background: var(--ink-primary);
-  color: #FAF9F6;
+  color: var(--bg-card);
   padding: 0 14px;
 }
 
 .dock-btn-primary:hover,
 .dock-btn-primary.is-open {
   background: #2A4559;
-  color: #FAF9F6;
+  color: var(--bg-card);
 }
 
 .layout-lock {
@@ -686,7 +686,7 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #FAF9F6;
+  background: var(--bg-card);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
   transition: transform 0.18s var(--ease-out);
 }
@@ -726,7 +726,7 @@
 }
 
 .seg-btn.is-selected {
-  background: #FAF9F6;
+  background: var(--bg-card);
   color: var(--ink-primary);
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(24, 36, 44, 0.09);
@@ -747,7 +747,7 @@
   padding: 10px 14px;
   border-radius: 10px;
   background: var(--ink-primary);
-  color: #FAF9F6;
+  color: var(--bg-card);
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;

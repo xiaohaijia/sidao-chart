@@ -6,15 +6,14 @@ echarts.registerMap('us-states',stateBoundaries,{
 });
 packages.set('choropleth',itemChart(({w,h,mini,size,labels,values,unit,amount})=>{
   const observed=new Map(labels.map((code,i)=>[code,values[i]]));
-  const real=values.filter(v=>v!=null),min=Math.min(...real),max=Math.max(...real);
-  const constant=min===max,missing='#dedbd3',colors=['#c1ddcf','#69978a','#1f3545'];
+  const {visualMap,min,constant,missingColor,dark}=valueScale(values,unit,w);
   const small=['US-VT','US-NH','US-MA','US-CT','US-RI','US-NJ','US-DE','US-MD','US-DC'];
   const data=Array.from(stateNames.keys(),name=>{
     const value=observed.get(name)??null;
     // A flat visualMap domain can also paint missing regions. Color constants explicitly.
-    return {name,value,itemStyle:{areaColor:value==null?missing:colors[0]},
+    return {name,value,itemStyle:{areaColor:value==null?missingColor:palette[1]},
       label:{show:!mini&&w>550&&h>270&&!small.includes(name),
-        color:value!=null&&value>min+.48*(max-min)?paper:ink}};
+        color:dark(value)?paper:ink}};
   });
   const below=!mini&&w<530&&h>310;
   const graphic=[],right=mini||below?4:Math.min(w*.27,134);
@@ -35,13 +34,11 @@ packages.set('choropleth',itemChart(({w,h,mini,size,labels,values,unit,amount})=
   if(hasMissing)text('灰色 未报',{left:w-60,bottom:12},60);
   if(constant)text('实测值均为 '+amount(min),{left:4,bottom:12},w-70);
   return {graphic,
-    visualMap:constant?[]:{min,max,orient:'horizontal',left:hasMissing?0:'center',bottom:0,
-      itemHeight:Math.min(w*.29,155),itemWidth:10,calculable:false,text:[fmt(max)+unit,fmt(min)],
-      textStyle:{fontSize:11,color:muted},inRange:{color:colors},outOfRange:{color:missing}},
+    visualMap:constant?[]:{...visualMap,left:hasMissing?0:'center',outOfRange:{color:missingColor}},
     series:[{type:'map',map:'us-states',data,roam:false,selectedMode:false,aspectScale:.78,
       layoutCenter:[(w-right)/2,mapHeight/2+5],layoutSize:Math.min(w-right-6,mapHeight*1.74),
       label:{formatter:p=>p.name.slice(3),fontSize:10},labelLayout:{hideOverlap:true},
-      itemStyle:{areaColor:missing,borderColor:paper,borderWidth:mini?0.6:1},
+      itemStyle:{areaColor:missingColor,borderColor:paper,borderWidth:mini?0.6:1},
       emphasis:{label:{show:false},itemStyle:{areaColor:palette[2],borderColor:ink}}}],
     detail:(_,p)=>[stateNames.get(p.name)+' · '+p.name,
       observed.get(p.name)==null?'未报':amount(observed.get(p.name))]};

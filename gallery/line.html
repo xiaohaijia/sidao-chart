@@ -404,12 +404,12 @@ body.is-minimal .floating-dock.is-idle {
 
 .dock-btn.is-active {
   background-color: var(--s1);
-  color: #F9F7F2;
+  color: var(--bg-paper);
 }
 
 .dock-btn.is-active:hover {
   background-color: #2A465B;
-  color: #F9F7F2;
+  color: var(--bg-paper);
 }
 
 .kbd-hint {
@@ -424,7 +424,7 @@ body.is-minimal .floating-dock.is-idle {
 
 .dock-btn.is-active .kbd-hint {
   background: rgba(249, 247, 242, 0.18);
-  color: #F9F7F2;
+  color: var(--bg-paper);
 }
 
 .dock-sep {
@@ -579,7 +579,7 @@ body.is-minimal .floating-dock.is-idle {
 /* Print / Single-Page A4 Export */
 @media print {
   html, body {
-    background: #F9F7F2 !important;
+    background: var(--bg-paper) !important;
     height: 100% !important;
     min-height: 100% !important;
     overflow: visible !important;
