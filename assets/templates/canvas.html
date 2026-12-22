@@ -104,7 +104,7 @@
 
   <!-- Bottom-Center macOS Frosted Glass Dock -->
   <nav class="floating-dock" aria-label="画布控制栏">
-    <button id="btnDockNav" class="dock-btn" type="button">画板 ▾</button>
+    <button id="btnDockNav" aria-controls="popoverNav" class="dock-btn" type="button"><span id="dockBoardCount"></span>画板 ▾</button>
     <span class="dock-sep" aria-hidden="true"></span>
     <button id="btnZoomOut" class="dock-btn dock-btn-icon" type="button" title="缩小">−</button>
     <button id="btnZoomFit" class="dock-btn dock-btn-zoom" type="button" title="点击适应全部画板 (快捷键 0)">100%</button>
@@ -121,8 +121,9 @@
       </svg>
       <span>锁定</span>
     </button>
-    <button id="btnDockLayout" class="dock-btn" type="button">排版 ▾</button>
-    <button id="btnDockExport" class="dock-btn dock-btn-primary" type="button">导出 A4 ▾</button>
+    <button id="btnDockLayout" aria-controls="popoverLayout" class="dock-btn" type="button">排版 ▾</button>
+    <button id="btnDockExport" aria-controls="popoverExport" class="dock-btn dock-btn-primary" type="button">导出 A4 ▾</button>
+    @@author@@
   </nav>
 
   <div id="layoutWarning" role="status" hidden></div>

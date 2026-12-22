@@ -1,0 +1,79 @@
+/* Blur the dock separately so the panel can filter the chart behind it. */
+.floating-dock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* Match the page's popover surface and anchor it to the end of the dock. */
+#btnAuthor { justify-content: center; padding: 0 10px; gap: 5px; }
+.author-panel {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  width: min(242px, calc(100vw - 24px));
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ink-primary);
+  transform: translateY(6px);
+}
+.author-panel.is-open { transform: translateY(0); }
+.author-profile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 5px 4px;
+  padding: 6px 0 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+.author-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(207, 169, 116, 0.22);
+  color: var(--s1);
+  font: 600 13px/1 var(--font-sans);
+}
+.author-profile strong { font: 600 14px/1.4 var(--font-sans); }
+.author-panel a {
+  gap: 8px;
+  min-height: 36px;
+  padding-inline: 10px 8px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.author-panel a:focus-visible { outline: 2px solid var(--s1); outline-offset: -2px; }
+.author-panel svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.author-panel svg:first-child { margin-right: 3px; }
+.author-panel small {
+  margin-left: auto;
+  color: var(--ink-secondary);
+  font: 400 11px/1.4 var(--font-mono);
+}
+.author-panel .author-arrow {
+  width: 13px;
+  height: 13px;
+  color: var(--ink-secondary);
+  stroke-linecap: round;
+}
+@media (max-width: 610px) {
+  #btnAuthor { width: 30px; padding: 0; }
+  #btnAuthor span { display: none; }
+  .floating-dock .dock-sep { margin: 0; }
+}
+@media (pointer: coarse) {
+  .author-panel a { min-height: 44px; }
+}

@@ -37,6 +37,35 @@ const errors=[];
      await click('#closeDetails');
    }
   };
+  async function checkAuthor(exportButton){
+    const author=page.locator('#btnAuthor');
+    const panel=page.locator('#authorPanel');
+    const links=panel.locator('a');
+    assert(await panel.evaluate(el=>el.inert));
+    await click(exportButton);
+    await author.press('Enter');
+    assert.equal(await page.getAttribute(exportButton,'aria-expanded'),'false');
+    assert.equal(await author.getAttribute('aria-expanded'),'true');
+    assert.equal(await panel.locator('.author-profile strong').innerText(),'陈思岛');
+    assert(await links.evaluateAll(items=>items.every(a=>a.scrollWidth<=a.clientWidth)),
+      'author links must fit on narrow screens');
+    assert(await links.first().evaluate(el=>el===document.activeElement));
+    assert.deepEqual(await links.evaluateAll(items=>items.map(a=>a.href)),
+      ['https://github.com/xiaohaijia/sidao-chart','https://chenip.cn/']);
+    assert(await links.evaluateAll(items=>items.every(a=>a.target==='_blank' &&
+      a.relList.contains('noopener') && a.relList.contains('noreferrer'))));
+    await page.keyboard.press('Escape');
+    assert(await author.evaluate(el=>el===document.activeElement));
+    assert(await panel.evaluate(el=>el.inert));
+    await author.click();
+    const dock=await page.locator('.floating-dock').boundingBox();
+    const card=await panel.boundingBox();
+    const {width}=page.viewportSize();
+    assert(dock.x>=0 && dock.x+dock.width<=width,'toolbar must fit narrow screens');
+    assert(card.x>=0 && card.x+card.width<=width && card.y+card.height<=dock.y,'author card must fit above dock');
+    await page.mouse.click(6,6);
+    assert.equal(await author.getAttribute('aria-expanded'),'false');
+  }
   async function checkSvg(button,name){
     const file=path.join(dir,name+'.svg');
     const download=page.waitForEvent('download');
@@ -203,6 +232,10 @@ const errors=[];
       await page.waitForSelector('#floatingDock.is-idle',{state:'attached'});
       await page.mouse.move(100,80);
       assert.equal(await page.locator('#floatingDock.is-idle').count(),0);
+      await page.setViewportSize({width:320,height:790});
+      await checkAuthor('#btnExportA4');
+      assert(await page.locator('body.is-minimal').count());
+      await page.setViewportSize({width:1280,height:860});
     }
     await page.keyboard.press('Escape');
     await page.waitForTimeout(430);
@@ -246,9 +279,9 @@ const errors=[];
   await click('#btnZoomFit');
   await page.waitForTimeout(520);
   await board.locator('.board-focus-btn').click();
+  await page.setViewportSize({width:320,height:790});
+  await checkAuthor('#btnDockExport');
   await page.setViewportSize({width:390,height:790});
-  const dock=await page.locator('.floating-dock').boundingBox();
-  assert(dock.x>=0 && dock.x+dock.width<=390,'toolbar must fit narrow screens');
   await page.waitForFunction(()=>document.querySelectorAll('.board-card')[1].getBoundingClientRect().right<=innerWidth);
   await page.waitForSelector('.reading-card');
   assert(await board.evaluate(el=>Math.abs(el.getBoundingClientRect().width-el.offsetWidth)<1));

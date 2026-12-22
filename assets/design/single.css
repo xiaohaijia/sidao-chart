@@ -356,13 +356,16 @@ body.is-minimal .caption-bar {
   align-items: center;
   gap: 3px;
   padding: 0 5px;
-  background: var(--dock-bg);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid var(--dock-border);
   border-radius: 999px;
   box-shadow: var(--dock-shadow);
   transition: opacity 0.38s var(--ease-out), transform 0.38s var(--ease-out);
+}
+
+.floating-dock::before {
+  background: var(--dock-bg);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
 }
 
 body.is-minimal .floating-dock.is-idle {
@@ -434,6 +437,9 @@ body.is-minimal .floating-dock.is-idle {
   transform: translateX(-50%) translateY(6px);
   z-index: 105;
   width: 242px;
+}
+
+.export-popover, .author-panel {
   padding: 5px;
   background: rgba(255, 253, 249, 0.96);
   backdrop-filter: blur(20px) saturate(165%);
@@ -446,11 +452,12 @@ body.is-minimal .floating-dock.is-idle {
   transition: opacity 0.16s ease, transform 0.18s var(--ease-out);
 }
 
-.export-popover.is-open {
+.export-popover.is-open, .author-panel.is-open {
   opacity: 1;
   pointer-events: auto;
-  transform: translateX(-50%) translateY(0);
 }
+
+.export-popover.is-open { transform: translateX(-50%) translateY(0); }
 
 .popover-item {
   appearance: none;

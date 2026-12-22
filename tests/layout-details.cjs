@@ -115,8 +115,11 @@ module.exports=async function checkLayoutAndDetails(page,dir) {
   await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}}));
   await go(shared);
   await checkRestored();
+  await click('#btnAuthor');
+  assert.equal(await page.locator('#authorPanel.is-open a').count(),2);
   assert.match(await page.textContent('#layoutStatus'),/无法/);
   await click('#btnDockLayout');
+  assert(await page.locator('#authorPanel').evaluate(el=>el.inert));
   const second=await download('#btnSaveBoard','shared-again.html');
   assert(Math.abs(fs.statSync(shared).size-fs.statSync(second).size)<1000);
   await go(second);

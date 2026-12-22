@@ -733,7 +733,7 @@ function createBoardElement(board) {
 }
 
 function mountCanvas() {
-  document.getElementById('btnDockNav').textContent=canvasBoards.length+' 画板 ▾';
+  document.getElementById('dockBoardCount').textContent=canvasBoards.length;
   document.getElementById('hudTitleText').textContent = report.page.title;
   document.getElementById('hudTitleDate').textContent = report.page.date || '';
 
@@ -838,8 +838,6 @@ window.addEventListener('keydown', (e) => {
     fitAll(true);
   }
   if (e.key === 'Escape') {
-    popovers.find(p=>!p.el.inert)?.btn.focus();
-    closeAllPopovers();
     clearBoardFocus(true);
   }
 });
@@ -866,41 +864,7 @@ window.addEventListener('blur',()=>{
   viewport.classList.remove('is-panning');
 });
 
-// Popovers
-const popovers = [
-  { btn: document.getElementById('btnDockNav'), el: document.getElementById('popoverNav') },
-  { btn: document.getElementById('btnDockLayout'), el: document.getElementById('popoverLayout') },
-  { btn: document.getElementById('btnDockExport'), el: document.getElementById('popoverExport') }
-];
-
-function closeAllPopovers() {
-  popovers.forEach((p) => {
-    p.btn.classList.remove('is-open');
-    p.el.classList.remove('is-open');
-    p.el.inert=true;
-    p.btn.setAttribute('aria-expanded','false');
-  });
-}
-
-popovers.forEach((p) => {
-  p.btn.setAttribute('aria-controls',p.el.id);
-  p.btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const wasOpen = p.el.classList.contains('is-open');
-    closeAllPopovers();
-    if (!wasOpen) {
-      p.btn.classList.add('is-open');
-      p.el.classList.add('is-open');
-      p.el.inert=false;
-      p.btn.setAttribute('aria-expanded','true');
-      if(e.detail===0) p.el.querySelector('button:enabled')?.focus();
-    }
-  });
-});
-
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('.dock-popover, .floating-dock')) closeAllPopovers();
-});
+const closeAllPopovers = setupDock();
 
 // Dock & Title Pill Buttons
 const layoutLock = document.getElementById('btnLayoutLock');
@@ -1003,7 +967,6 @@ document.getElementById('btnExpandMinimap').addEventListener('click', () => {
 
 // Boot on DOMContentLoaded
 document.addEventListener('DOMContentLoaded', () => {
-  closeAllPopovers();
   initLayout();
   mountCanvas();
   updateBoardRects();

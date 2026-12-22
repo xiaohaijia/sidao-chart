@@ -50,8 +50,9 @@ def render(doc, gallery=False):
     colors = ''.join(f'--s{i}:{v};' for i, v in enumerate(theme['color'], 1))
     template = read(f'assets/templates/{mode}.html')
     if mode != 'gallery':
-        css += '\n' + read('assets/design/details.css')
-        template = template.replace('@@details@@', read('assets/templates/details.html'))
+        for name in ('details', 'author'):
+            css += '\n' + read(f'assets/design/{name}.css')
+            template = template.replace(f'@@{name}@@', read(f'assets/templates/{name}.html').strip())
     styles = f'<style id="sidao-style">:root{{{colors}}}\n{css}</style>'
     runtime = [f'const theme = {serialize(theme)};', read('assets/shared/renderer.js')]
     runtime.append(read('assets/shared/single-options.js' if mode == 'single' else 'assets/shared/cards.js'))
@@ -65,7 +66,7 @@ def render(doc, gallery=False):
     runtime.extend(read(f'charts/{kind}/option.js') for kind in sorted(kinds))
     runtime.append('assignColors();')
     if mode != 'gallery':
-        runtime.extend(read(f'assets/shared/{name}.js') for name in ('download', 'svg', 'details'))
+        runtime.extend(read(f'assets/shared/{name}.js') for name in ('download', 'svg', 'details', 'dock'))
     if mode == 'canvas':
         # Keep an inert copy of the template shell. A shared file must never
         # capture a live chart, user selection, browser extension or print DOM.

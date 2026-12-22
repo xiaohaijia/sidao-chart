@@ -506,12 +506,15 @@
   align-items: center;
   gap: 4px;
   padding: 6px 8px;
-  background: var(--hud-bg);
-  backdrop-filter: blur(20px) saturate(170%);
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
   border: 1px solid var(--hud-border);
   border-radius: 999px;
   box-shadow: var(--hud-shadow);
+}
+
+.floating-dock::before {
+  background: var(--hud-bg);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
 }
 
 .dock-btn {
@@ -598,6 +601,9 @@
   left: 50%;
   transform: translateX(-50%) translateY(6px);
   z-index: 105;
+}
+
+.dock-popover, .author-panel {
   background: rgba(252, 251, 248, 0.94);
   backdrop-filter: blur(22px) saturate(170%);
   -webkit-backdrop-filter: blur(22px) saturate(170%);
@@ -610,11 +616,12 @@
   transition: opacity 0.16s ease, transform 0.18s var(--ease-out);
 }
 
-.dock-popover.is-open {
+.dock-popover.is-open, .author-panel.is-open {
   opacity: 1;
   pointer-events: auto;
-  transform: translateX(-50%) translateY(0);
 }
+
+.dock-popover.is-open { transform: translateX(-50%) translateY(0); }
 
 .popover-nav { width: min(300px, calc(100vw - 32px)); }
 .popover-layout { width: min(292px, calc(100vw - 32px)); }
@@ -652,7 +659,7 @@
   cursor: not-allowed;
 }
 
-.popover-item:enabled:hover {
+.popover-item:enabled:hover, a.popover-item:hover {
   background: rgba(31, 53, 69, 0.06);
 }
 
@@ -962,8 +969,9 @@
   .board-footer {gap:8px}
   .board-source {font-size:10px}
 }
-@media (max-width:520px) {
+@media (max-width:540px) {
  .floating-dock{gap:1px;padding:5px}
+ #btnDockExport + .dock-sep {visibility:hidden; width:3px}
  .dock-btn {font-size:12px; padding:0 7px;min-width:26px}
  .dock-btn-icon {width:26px}
  .dock-btn-zoom {width:44px}
@@ -971,10 +979,14 @@
  .layout-lock {width:34px;padding:0}
  .layout-lock span {display:none}
 }
-@media (max-width:360px) {
- .dock-sep {margin:0}
- .floating-dock .dock-btn {padding:0 4px}
- .floating-dock .dock-btn-icon {padding:0}
+@media (max-width:380px) {
+ .floating-dock .dock-btn {font-size:11px; padding:0 3px}
+ .floating-dock .dock-btn-icon {font-size:15px; padding:0}
+ .dock-btn-zoom {width:40px}
+ .layout-lock {width:28px}
+}
+@media (max-width:350px) {
+ #dockBoardCount {display:none}
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }

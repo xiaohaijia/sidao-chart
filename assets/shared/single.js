@@ -208,30 +208,24 @@ stage.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch') hideToolti
 document.addEventListener('pointerdown',hideTooltip);
 window.addEventListener('scroll',hideTooltip,{passive:true});
 
-// The dock remains available while a print option is open or keyboard focus is inside it.
+// The dock remains available while a panel is open or keyboard focus is inside it.
 const dock=byId('floatingDock'), minimalButton=byId('btnMinimal');
-const popover=byId('exportPopover'), a4=byId('btnExportA4');
+const closeAllPopovers=setupDock(wakeDock);
 let idleTimer;
 function wakeDock(){
   dock.classList.remove('is-idle');
   clearTimeout(idleTimer);
-  if(state.minimal && popover.inert){
+  if(state.minimal && !dock.querySelector('.is-open')){
     idleTimer=setTimeout(()=>{
       if(!dock.querySelector(':focus-visible')) dock.classList.add('is-idle');
     },1800);
   }
 }
-function showMenu(open){
-  popover.inert=!open;
-  popover.classList.toggle('is-open',open);
-  a4.classList.toggle('is-open',open);
-  a4.setAttribute('aria-expanded',String(open));
-  wakeDock();
-}
 function minimal(enabled){
   state.minimal=enabled;
   showSource(false);
-  showMenu(false);
+  closeAllPopovers();
+  wakeDock();
   document.body.classList.toggle('is-minimal',enabled);
   minimalButton.classList.toggle('is-active',enabled);
   minimalButton.setAttribute('aria-pressed',String(enabled));
@@ -239,12 +233,7 @@ function minimal(enabled){
   requestAnimationFrame(render);
 }
 minimalButton.onclick=()=>minimal(!state.minimal);
-a4.onclick=e=>{
-  showMenu(popover.inert);
-  if(!popover.inert && e.detail===0) byId('btnPrintLandscape').focus();
-};
 document.addEventListener('click',e=>{
-  if(!e.target.closest('#exportPopover,#btnExportA4')) showMenu(false);
   if(!e.target.closest('.caption-source')) showSource(false);
   if(state.pinned!==null && !e.target.closest('.data-dialog,.legend-btn,.floating-dock,.export-popover,.caption-source')) pin(null);
 });
@@ -256,9 +245,7 @@ window.addEventListener('keydown',e=>{
   if(e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   if(!e.isComposing && e.key.toLowerCase()==='m' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) minimal(!state.minimal);
   if(e.key==='Escape'){
-    if(!popover.inert) a4.focus();
-    else if(!detail.hidden) meta.focus();
-    showMenu(false);
+    if(!detail.hidden) meta.focus();
     showSource(false);
     hideTooltip();
     if(state.minimal) minimal(false);
@@ -280,7 +267,7 @@ function setPaper(orientation){
 }
 setPaper('landscape');
 function printA4(orientation){
-  showMenu(false);
+  closeAllPopovers();
   setPaper(orientation);
   window.print();
 }

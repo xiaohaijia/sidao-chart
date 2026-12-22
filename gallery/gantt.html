@@ -363,13 +363,16 @@ body.is-minimal .caption-bar {
   align-items: center;
   gap: 3px;
   padding: 0 5px;
-  background: var(--dock-bg);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid var(--dock-border);
   border-radius: 999px;
   box-shadow: var(--dock-shadow);
   transition: opacity 0.38s var(--ease-out), transform 0.38s var(--ease-out);
+}
+
+.floating-dock::before {
+  background: var(--dock-bg);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
 }
 
 body.is-minimal .floating-dock.is-idle {
@@ -441,6 +444,9 @@ body.is-minimal .floating-dock.is-idle {
   transform: translateX(-50%) translateY(6px);
   z-index: 105;
   width: 242px;
+}
+
+.export-popover, .author-panel {
   padding: 5px;
   background: rgba(255, 253, 249, 0.96);
   backdrop-filter: blur(20px) saturate(165%);
@@ -453,11 +459,12 @@ body.is-minimal .floating-dock.is-idle {
   transition: opacity 0.16s ease, transform 0.18s var(--ease-out);
 }
 
-.export-popover.is-open {
+.export-popover.is-open, .author-panel.is-open {
   opacity: 1;
   pointer-events: auto;
-  transform: translateX(-50%) translateY(0);
 }
+
+.export-popover.is-open { transform: translateX(-50%) translateY(0); }
 
 .popover-item {
   appearance: none;
@@ -851,6 +858,86 @@ body.is-minimal .floating-dock.is-idle {
 @media print {
   .data-dialog, .data-dialog::backdrop { display: none !important; }
 }
+
+/* Blur the dock separately so the panel can filter the chart behind it. */
+.floating-dock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* Match the page's popover surface and anchor it to the end of the dock. */
+#btnAuthor { justify-content: center; padding: 0 10px; gap: 5px; }
+.author-panel {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  width: min(242px, calc(100vw - 24px));
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ink-primary);
+  transform: translateY(6px);
+}
+.author-panel.is-open { transform: translateY(0); }
+.author-profile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 5px 4px;
+  padding: 6px 0 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+.author-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(207, 169, 116, 0.22);
+  color: var(--s1);
+  font: 600 13px/1 var(--font-sans);
+}
+.author-profile strong { font: 600 14px/1.4 var(--font-sans); }
+.author-panel a {
+  gap: 8px;
+  min-height: 36px;
+  padding-inline: 10px 8px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.author-panel a:focus-visible { outline: 2px solid var(--s1); outline-offset: -2px; }
+.author-panel svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.author-panel svg:first-child { margin-right: 3px; }
+.author-panel small {
+  margin-left: auto;
+  color: var(--ink-secondary);
+  font: 400 11px/1.4 var(--font-mono);
+}
+.author-panel .author-arrow {
+  width: 13px;
+  height: 13px;
+  color: var(--ink-secondary);
+  stroke-linecap: round;
+}
+@media (max-width: 610px) {
+  #btnAuthor { width: 30px; padding: 0; }
+  #btnAuthor span { display: none; }
+  .floating-dock .dock-sep { margin: 0; }
+}
+@media (pointer: coarse) {
+  .author-panel a { min-height: 44px; }
+}
 </style>
 </head>
 <body>
@@ -906,6 +993,36 @@ body.is-minimal .floating-dock.is-idle {
     <button id="btnDetails" class="dock-btn" type="button" aria-haspopup="dialog" title="查看数据明细">数据明细</button>
     <button id="btnExportSvg" class="dock-btn" type="button" title="下载独立矢量 SVG 文件">导出 SVG</button>
     <button id="btnExportA4" aria-controls="exportPopover" aria-expanded="false" class="dock-btn" type="button" title="打印或导出单页 A4 PDF">导出 A4 ▾</button>
+    <span class="dock-sep" aria-hidden="true"></span>
+    <button id="btnAuthor" class="dock-btn" type="button" aria-controls="authorPanel" aria-label="关于作者陈思岛" title="关于作者 · 陈思岛">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M4.5 20a7.5 6 0 0 1 15 0"/>
+      </svg>
+      <span>作者 ▾</span>
+    </button>
+    <div id="authorPanel" class="author-panel" role="group" aria-label="关于作者" inert>
+      <div class="author-profile">
+        <span class="author-mark" aria-hidden="true">陈</span>
+        <strong>陈思岛</strong>
+      </div>
+      <a class="popover-item" href="https://github.com/xiaohaijia/sidao-chart" title="xiaohaijia/sidao-chart" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 19V5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1 0-4h14M9 3v8l3-2 3 2V3"/>
+        </svg>
+        GitHub 仓库
+        <small>sidao-chart</small>
+        <svg class="author-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg>
+      </a>
+      <a class="popover-item" href="https://chenip.cn/" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
+        </svg>
+        个人官网
+        <small>chenip.cn</small>
+        <svg class="author-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg>
+      </a>
+    </div>
   </nav>
 
   <div id="chartTooltip" class="chart-tooltip" role="tooltip"></div>
@@ -934,7 +1051,6 @@ body.is-minimal .floating-dock.is-idle {
     </div>
   </div>
 </dialog>
-
   <script id="sidao-data" type="application/json">{
   "schemaVersion": "1.0",
   "page": {
@@ -1745,6 +1861,46 @@ detailsDialog.addEventListener('click',e=>{
   if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) detailsDialog.close();
 });
 
+// Only one dock panel can be active, including in a downloaded canvas.
+function setupDock(onChange = () => {}) {
+  let active = null;
+  function setOpen(button, panel, open) {
+    active = open ? {button, panel} : null;
+    button.setAttribute('aria-expanded', String(open));
+    button.classList.toggle('is-open', open);
+    panel.classList.toggle('is-open', open);
+    panel.inert = !open;
+    onChange();
+  }
+  function closeAllPopovers() {
+    if (active) setOpen(active.button, active.panel, false);
+  }
+  for (const button of document.querySelectorAll('.floating-dock button[aria-controls]')) {
+    const panel = document.getElementById(button.getAttribute('aria-controls'));
+    button.setAttribute('aria-expanded', 'false');
+    panel.inert = true;
+    button.addEventListener('click', event => {
+      const wasOpen = active?.button === button;
+      closeAllPopovers();
+      if (wasOpen) return;
+      setOpen(button, panel, true);
+      if (event.detail === 0) panel.querySelector('button:enabled, a[href]')?.focus();
+    });
+  }
+  document.addEventListener('click', event => {
+    if (!active || active.button.contains(event.target)) return;
+    if (!active.panel.contains(event.target) || event.target.closest('a')) closeAllPopovers();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !active) return;
+    const {button} = active;
+    closeAllPopovers();
+    button.focus();
+    if (button.id === 'btnAuthor') event.stopPropagation();
+  });
+  return closeAllPopovers;
+}
+
 const current=report.charts[0];
 const {title,subtitle,metric,encoding:axes,provenance,insight,dataset}=current;
 const byId=id=>document.getElementById(id);
@@ -1955,30 +2111,24 @@ stage.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch') hideToolti
 document.addEventListener('pointerdown',hideTooltip);
 window.addEventListener('scroll',hideTooltip,{passive:true});
 
-// The dock remains available while a print option is open or keyboard focus is inside it.
+// The dock remains available while a panel is open or keyboard focus is inside it.
 const dock=byId('floatingDock'), minimalButton=byId('btnMinimal');
-const popover=byId('exportPopover'), a4=byId('btnExportA4');
+const closeAllPopovers=setupDock(wakeDock);
 let idleTimer;
 function wakeDock(){
   dock.classList.remove('is-idle');
   clearTimeout(idleTimer);
-  if(state.minimal && popover.inert){
+  if(state.minimal && !dock.querySelector('.is-open')){
     idleTimer=setTimeout(()=>{
       if(!dock.querySelector(':focus-visible')) dock.classList.add('is-idle');
     },1800);
   }
 }
-function showMenu(open){
-  popover.inert=!open;
-  popover.classList.toggle('is-open',open);
-  a4.classList.toggle('is-open',open);
-  a4.setAttribute('aria-expanded',String(open));
-  wakeDock();
-}
 function minimal(enabled){
   state.minimal=enabled;
   showSource(false);
-  showMenu(false);
+  closeAllPopovers();
+  wakeDock();
   document.body.classList.toggle('is-minimal',enabled);
   minimalButton.classList.toggle('is-active',enabled);
   minimalButton.setAttribute('aria-pressed',String(enabled));
@@ -1986,12 +2136,7 @@ function minimal(enabled){
   requestAnimationFrame(render);
 }
 minimalButton.onclick=()=>minimal(!state.minimal);
-a4.onclick=e=>{
-  showMenu(popover.inert);
-  if(!popover.inert && e.detail===0) byId('btnPrintLandscape').focus();
-};
 document.addEventListener('click',e=>{
-  if(!e.target.closest('#exportPopover,#btnExportA4')) showMenu(false);
   if(!e.target.closest('.caption-source')) showSource(false);
   if(state.pinned!==null && !e.target.closest('.data-dialog,.legend-btn,.floating-dock,.export-popover,.caption-source')) pin(null);
 });
@@ -2003,9 +2148,7 @@ window.addEventListener('keydown',e=>{
   if(e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   if(!e.isComposing && e.key.toLowerCase()==='m' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) minimal(!state.minimal);
   if(e.key==='Escape'){
-    if(!popover.inert) a4.focus();
-    else if(!detail.hidden) meta.focus();
-    showMenu(false);
+    if(!detail.hidden) meta.focus();
     showSource(false);
     hideTooltip();
     if(state.minimal) minimal(false);
@@ -2027,7 +2170,7 @@ function setPaper(orientation){
 }
 setPaper('landscape');
 function printA4(orientation){
-  showMenu(false);
+  closeAllPopovers();
   setPaper(orientation);
   window.print();
 }

@@ -562,12 +562,15 @@
   align-items: center;
   gap: 4px;
   padding: 6px 8px;
-  background: var(--hud-bg);
-  backdrop-filter: blur(20px) saturate(170%);
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
   border: 1px solid var(--hud-border);
   border-radius: 999px;
   box-shadow: var(--hud-shadow);
+}
+
+.floating-dock::before {
+  background: var(--hud-bg);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
 }
 
 .dock-btn {
@@ -654,6 +657,9 @@
   left: 50%;
   transform: translateX(-50%) translateY(6px);
   z-index: 105;
+}
+
+.dock-popover, .author-panel {
   background: rgba(252, 251, 248, 0.94);
   backdrop-filter: blur(22px) saturate(170%);
   -webkit-backdrop-filter: blur(22px) saturate(170%);
@@ -666,11 +672,12 @@
   transition: opacity 0.16s ease, transform 0.18s var(--ease-out);
 }
 
-.dock-popover.is-open {
+.dock-popover.is-open, .author-panel.is-open {
   opacity: 1;
   pointer-events: auto;
-  transform: translateX(-50%) translateY(0);
 }
+
+.dock-popover.is-open { transform: translateX(-50%) translateY(0); }
 
 .popover-nav { width: min(300px, calc(100vw - 32px)); }
 .popover-layout { width: min(292px, calc(100vw - 32px)); }
@@ -708,7 +715,7 @@
   cursor: not-allowed;
 }
 
-.popover-item:enabled:hover {
+.popover-item:enabled:hover, a.popover-item:hover {
   background: rgba(31, 53, 69, 0.06);
 }
 
@@ -1018,8 +1025,9 @@
   .board-footer {gap:8px}
   .board-source {font-size:10px}
 }
-@media (max-width:520px) {
+@media (max-width:540px) {
  .floating-dock{gap:1px;padding:5px}
+ #btnDockExport + .dock-sep {visibility:hidden; width:3px}
  .dock-btn {font-size:12px; padding:0 7px;min-width:26px}
  .dock-btn-icon {width:26px}
  .dock-btn-zoom {width:44px}
@@ -1027,10 +1035,14 @@
  .layout-lock {width:34px;padding:0}
  .layout-lock span {display:none}
 }
-@media (max-width:360px) {
- .dock-sep {margin:0}
- .floating-dock .dock-btn {padding:0 4px}
- .floating-dock .dock-btn-icon {padding:0}
+@media (max-width:380px) {
+ .floating-dock .dock-btn {font-size:11px; padding:0 3px}
+ .floating-dock .dock-btn-icon {font-size:15px; padding:0}
+ .dock-btn-zoom {width:40px}
+ .layout-lock {width:28px}
+}
+@media (max-width:350px) {
+ #dockBoardCount {display:none}
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
@@ -1311,6 +1323,86 @@
 @media print {
   .data-dialog, .data-dialog::backdrop { display: none !important; }
 }
+
+/* Blur the dock separately so the panel can filter the chart behind it. */
+.floating-dock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* Match the page's popover surface and anchor it to the end of the dock. */
+#btnAuthor { justify-content: center; padding: 0 10px; gap: 5px; }
+.author-panel {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  width: min(242px, calc(100vw - 24px));
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ink-primary);
+  transform: translateY(6px);
+}
+.author-panel.is-open { transform: translateY(0); }
+.author-profile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 5px 4px;
+  padding: 6px 0 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+.author-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(207, 169, 116, 0.22);
+  color: var(--s1);
+  font: 600 13px/1 var(--font-sans);
+}
+.author-profile strong { font: 600 14px/1.4 var(--font-sans); }
+.author-panel a {
+  gap: 8px;
+  min-height: 36px;
+  padding-inline: 10px 8px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.author-panel a:focus-visible { outline: 2px solid var(--s1); outline-offset: -2px; }
+.author-panel svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.author-panel svg:first-child { margin-right: 3px; }
+.author-panel small {
+  margin-left: auto;
+  color: var(--ink-secondary);
+  font: 400 11px/1.4 var(--font-mono);
+}
+.author-panel .author-arrow {
+  width: 13px;
+  height: 13px;
+  color: var(--ink-secondary);
+  stroke-linecap: round;
+}
+@media (max-width: 610px) {
+  #btnAuthor { width: 30px; padding: 0; }
+  #btnAuthor span { display: none; }
+  .floating-dock .dock-sep { margin: 0; }
+}
+@media (pointer: coarse) {
+  .author-panel a { min-height: 44px; }
+}
 </style>
 </head>
 <body>
@@ -1411,7 +1503,7 @@
 
   <!-- Bottom-Center macOS Frosted Glass Dock -->
   <nav class="floating-dock" aria-label="画布控制栏">
-    <button id="btnDockNav" class="dock-btn" type="button">画板 ▾</button>
+    <button id="btnDockNav" aria-controls="popoverNav" class="dock-btn" type="button"><span id="dockBoardCount"></span>画板 ▾</button>
     <span class="dock-sep" aria-hidden="true"></span>
     <button id="btnZoomOut" class="dock-btn dock-btn-icon" type="button" title="缩小">−</button>
     <button id="btnZoomFit" class="dock-btn dock-btn-zoom" type="button" title="点击适应全部画板 (快捷键 0)">100%</button>
@@ -1428,8 +1520,38 @@
       </svg>
       <span>锁定</span>
     </button>
-    <button id="btnDockLayout" class="dock-btn" type="button">排版 ▾</button>
-    <button id="btnDockExport" class="dock-btn dock-btn-primary" type="button">导出 A4 ▾</button>
+    <button id="btnDockLayout" aria-controls="popoverLayout" class="dock-btn" type="button">排版 ▾</button>
+    <button id="btnDockExport" aria-controls="popoverExport" class="dock-btn dock-btn-primary" type="button">导出 A4 ▾</button>
+    <span class="dock-sep" aria-hidden="true"></span>
+    <button id="btnAuthor" class="dock-btn" type="button" aria-controls="authorPanel" aria-label="关于作者陈思岛" title="关于作者 · 陈思岛">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M4.5 20a7.5 6 0 0 1 15 0"/>
+      </svg>
+      <span>作者 ▾</span>
+    </button>
+    <div id="authorPanel" class="author-panel" role="group" aria-label="关于作者" inert>
+      <div class="author-profile">
+        <span class="author-mark" aria-hidden="true">陈</span>
+        <strong>陈思岛</strong>
+      </div>
+      <a class="popover-item" href="https://github.com/xiaohaijia/sidao-chart" title="xiaohaijia/sidao-chart" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 19V5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1 0-4h14M9 3v8l3-2 3 2V3"/>
+        </svg>
+        GitHub 仓库
+        <small>sidao-chart</small>
+        <svg class="author-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg>
+      </a>
+      <a class="popover-item" href="https://chenip.cn/" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
+        </svg>
+        个人官网
+        <small>chenip.cn</small>
+        <svg class="author-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg>
+      </a>
+    </div>
   </nav>
 
   <div id="layoutWarning" role="status" hidden></div>
@@ -1461,7 +1583,6 @@
     </div>
   </div>
 </dialog>
-
   <script id="sidao-data" type="application/json">{
   "schemaVersion": "1.0",
   "page": {
@@ -2582,9 +2703,49 @@ detailsDialog.addEventListener('click',e=>{
   if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) detailsDialog.close();
 });
 
+// Only one dock panel can be active, including in a downloaded canvas.
+function setupDock(onChange = () => {}) {
+  let active = null;
+  function setOpen(button, panel, open) {
+    active = open ? {button, panel} : null;
+    button.setAttribute('aria-expanded', String(open));
+    button.classList.toggle('is-open', open);
+    panel.classList.toggle('is-open', open);
+    panel.inert = !open;
+    onChange();
+  }
+  function closeAllPopovers() {
+    if (active) setOpen(active.button, active.panel, false);
+  }
+  for (const button of document.querySelectorAll('.floating-dock button[aria-controls]')) {
+    const panel = document.getElementById(button.getAttribute('aria-controls'));
+    button.setAttribute('aria-expanded', 'false');
+    panel.inert = true;
+    button.addEventListener('click', event => {
+      const wasOpen = active?.button === button;
+      closeAllPopovers();
+      if (wasOpen) return;
+      setOpen(button, panel, true);
+      if (event.detail === 0) panel.querySelector('button:enabled, a[href]')?.focus();
+    });
+  }
+  document.addEventListener('click', event => {
+    if (!active || active.button.contains(event.target)) return;
+    if (!active.panel.contains(event.target) || event.target.closest('a')) closeAllPopovers();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !active) return;
+    const {button} = active;
+    closeAllPopovers();
+    button.focus();
+    if (button.id === 'btnAuthor') event.stopPropagation();
+  });
+  return closeAllPopovers;
+}
+
 const canvasFrame = [
   "\u003c!DOCTYPE html\u003e\n\u003chtml lang=\"zh-CN\"\u003e\n\u003chead\u003e\n  \u003cmeta charset=\"UTF-8\" /\u003e\n  \u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" /\u003e\n  \u003ctitle\u003e2024 年销售业绩概览\u003c/title\u003e\n  ",
-  "\n\u003c/head\u003e\n\u003cbody\u003e\n  \u003c!-- Top-Left Minimalist Floating Title Pill --\u003e\n  \u003cbutton id=\"hudTitlePill\" class=\"hud-title-pill\" type=\"button\" title=\"点击适应全部画板\"\u003e\n    \u003cspan class=\"hud-gold-dot\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cspan id=\"hudTitleText\" class=\"hud-title-text\"\u003e\u003c/span\u003e\n    \u003cspan class=\"hud-title-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cspan id=\"hudTitleDate\" class=\"hud-title-date\"\u003e\u003c/span\u003e\n  \u003c/button\u003e\n\n  \u003c!-- Infinite Canvas Viewport --\u003e\n  \u003cmain id=\"canvasViewport\" class=\"canvas-viewport\" aria-label=\"无限画布报表工作台\"\u003e\n    \u003cdiv id=\"gridLayer\" class=\"canvas-grid-layer\" data-bg-mode=\"drafting\" aria-hidden=\"true\"\u003e\u003c/div\u003e\n    \u003cdiv id=\"canvasWorld\" class=\"canvas-world\"\u003e\n      \u003csvg id=\"stageMotifLayer\" class=\"stage-motif-layer\" aria-hidden=\"true\"\u003e\u003c/svg\u003e\n      \u003cdiv id=\"compositionFrameLayer\" class=\"composition-frame-layer\" aria-hidden=\"true\"\u003e\u003c/div\u003e\n      \u003cdiv id=\"a4OverlayLayer\" class=\"a4-overlay-layer\" aria-hidden=\"true\"\u003e\u003c/div\u003e\n      \u003cdiv id=\"cardsLayer\"\u003e\u003c/div\u003e\n      \u003csvg id=\"guidesLayer\" class=\"guides-layer\" aria-hidden=\"true\"\u003e\u003c/svg\u003e\n    \u003c/div\u003e\n  \u003c/main\u003e\n\n  \u003c!-- Top-Right Compact Spatial Minimap --\u003e\n  \u003caside id=\"minimapWidget\" class=\"minimap-widget\" aria-label=\"画布预览小地图\"\u003e\n    \u003cbutton id=\"btnExpandMinimap\" class=\"minimap-expand-btn\" type=\"button\" title=\"展开画布预览\"\u003e\n      \u003csvg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\u003e\u003crect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/\u003e\u003crect x=\"7\" y=\"7\" width=\"6\" height=\"6\"/\u003e\u003c/svg\u003e\n      \u003cspan\u003e画布预览\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv class=\"minimap-body\"\u003e\n      \u003cdiv class=\"minimap-header\"\u003e\n        \u003cspan class=\"minimap-title-group\"\u003e\n          \u003cspan class=\"minimap-title\"\u003e画布预览\u003c/span\u003e\n          \u003cspan id=\"minimapZoom\" class=\"minimap-zoom-badge tabular-nums\"\u003e100%\u003c/span\u003e\n        \u003c/span\u003e\n        \u003cbutton id=\"btnCollapseMinimap\" class=\"minimap-toggle-btn\" type=\"button\"\u003e收起\u003c/button\u003e\n      \u003c/div\u003e\n      \u003cdiv id=\"minimapBox\" class=\"minimap-box\" title=\"点击或拖拽快速定位画布\"\u003e\n        \u003csvg id=\"minimapSvg\" class=\"minimap-svg\" viewBox=\"0 0 152 96\"\u003e\u003c/svg\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"minimap-footer\"\u003e\n        \u003cspan id=\"minimapCoords\" class=\"tabular-nums\"\u003eX:0 Y:0\u003c/span\u003e\n        \u003cspan\u003e全景导航\u003c/span\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/aside\u003e\n\n  \u003c!-- Popover 1: Boards Navigator --\u003e\n  \u003cdiv id=\"popoverNav\" class=\"dock-popover popover-nav\" role=\"group\" aria-label=\"画板导航\"\u003e\n    \u003cdiv class=\"popover-head\"\u003e画板导航（点击平滑聚焦）\u003c/div\u003e\n    \u003cdiv id=\"navList\"\u003e\u003c/div\u003e\n  \u003c/div\u003e\n\n  \u003c!-- Popover 2: Layout \u0026 Background --\u003e\n  \u003cdiv id=\"popoverLayout\" class=\"dock-popover popover-layout\" role=\"group\" aria-label=\"排版与背景\"\u003e\n    \u003cdiv class=\"layout-status\" id=\"layoutStatus\" role=\"status\"\u003e布局自动保存在此浏览器\u003c/div\u003e\n    \u003cdiv id=\"layoutPresetHeading\" class=\"popover-head\"\u003e智能排版预设\u003c/div\u003e\n    \u003cbutton id=\"btnPresetEditorial\" class=\"popover-item\" type=\"button\"\u003e\n      \u003cspan\u003e编排网格\u003c/span\u003e\n      \u003cspan class=\"popover-item-meta\"\u003e1080px 对齐\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cbutton id=\"btnPresetGallery\" class=\"popover-item\" type=\"button\"\u003e\n      \u003cspan\u003e横向画廊\u003c/span\u003e\n      \u003cspan class=\"popover-item-meta\"\u003e单行陈列\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv class=\"popover-divider\"\u003e\u003c/div\u003e\n    \u003cbutton id=\"btnToggleA4Guides\" class=\"popover-item\" type=\"button\" role=\"switch\" aria-checked=\"false\"\u003e\n      \u003cspan\u003eA4 分页参考线\u003c/span\u003e\n      \u003cspan id=\"switchA4Guides\" class=\"switch-pill\"\u003e\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv class=\"popover-divider\"\u003e\u003c/div\u003e\n    \u003cdiv class=\"popover-head\"\u003e画布背景纹理\u003c/div\u003e\n    \u003cdiv class=\"seg-control seg-3\" role=\"group\" aria-label=\"画布背景纹理\"\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn is-selected\" data-bg-mode=\"drafting\"\u003e制图网格\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-bg-mode=\"dots\"\u003e精致点阵\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-bg-mode=\"paper\"\u003e极简纸面\u003c/button\u003e\n    \u003c/div\u003e\n    \u003cdiv class=\"popover-divider\"\u003e\u003c/div\u003e\n    \u003cbutton id=\"btnSaveBoard\" class=\"popover-item\" type=\"button\"\u003e\u003cspan\u003e下载带布局的看板\u003c/span\u003e\u003cspan class=\"popover-item-meta\"\u003eHTML ↓\u003c/span\u003e\u003c/button\u003e\n    \u003cbutton id=\"btnResetLayout\" class=\"popover-item\" type=\"button\"\u003e恢复默认布局\u003c/button\u003e\n  \u003c/div\u003e\n\n  \u003c!-- Popover 3: Export A4 --\u003e\n  \u003cdiv id=\"popoverExport\" class=\"dock-popover popover-export\" role=\"dialog\" aria-label=\"导出 A4 设置\"\u003e\n    \u003cdiv class=\"export-label\"\u003e排版模式\u003c/div\u003e\n    \u003cdiv class=\"seg-control seg-2\" role=\"group\" aria-label=\"导出排版模式\"\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn is-selected\" data-export-mode=\"exact\"\u003e还原当前自定义排版\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-export-mode=\"flow\"\u003e按当前空间顺序流式\u003c/button\u003e\n    \u003c/div\u003e\n    \u003cp class=\"export-hint\"\u003e保留排版可能拆分画板。流式打印保持单图完整，并尽量保留同排双图。\u003c/p\u003e\n    \u003cdiv class=\"export-label\"\u003e纸张方向\u003c/div\u003e\n    \u003cdiv class=\"seg-control seg-2\" role=\"group\" aria-label=\"纸张方向\"\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn is-selected\" data-export-orient=\"portrait\"\u003e竖版 A4\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-export-orient=\"landscape\"\u003e横版 A4\u003c/button\u003e\n    \u003c/div\u003e\n    \u003cbutton id=\"btnRunPrint\" class=\"export-submit-btn\" type=\"button\"\u003e打印 / 导出 PDF\u003c/button\u003e\n  \u003c/div\u003e\n\n  \u003c!-- Bottom-Center macOS Frosted Glass Dock --\u003e\n  \u003cnav class=\"floating-dock\" aria-label=\"画布控制栏\"\u003e\n    \u003cbutton id=\"btnDockNav\" class=\"dock-btn\" type=\"button\"\u003e画板 ▾\u003c/button\u003e\n    \u003cspan class=\"dock-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cbutton id=\"btnZoomOut\" class=\"dock-btn dock-btn-icon\" type=\"button\" title=\"缩小\"\u003e−\u003c/button\u003e\n    \u003cbutton id=\"btnZoomFit\" class=\"dock-btn dock-btn-zoom\" type=\"button\" title=\"点击适应全部画板 (快捷键 0)\"\u003e100%\u003c/button\u003e\n    \u003cbutton id=\"btnZoomIn\" class=\"dock-btn dock-btn-icon\" type=\"button\" title=\"放大\"\u003e+\u003c/button\u003e\n    \u003cspan class=\"dock-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cbutton id=\"btnLayoutLock\" class=\"dock-btn layout-lock\" type=\"button\" aria-label=\"锁定排版\"\n            aria-pressed=\"false\" title=\"锁定排版，拖动画板时只平移画布\"\u003e\n      \u003csvg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\"\n           stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"\u003e\n        \u003crect x=\"4.5\" y=\"10\" width=\"15\" height=\"11\" rx=\"2.5\"/\u003e\n        \u003cpath class=\"shackle-open\" d=\"M7.5 10V7a4.5 4.5 0 0 1 9-1\"/\u003e\n        \u003cpath class=\"shackle-closed\" d=\"M7.5 10V7a4.5 4.5 0 0 1 9 0v3\"/\u003e\n        \u003cpath d=\"M12 14.5v2\"/\u003e\n      \u003c/svg\u003e\n      \u003cspan\u003e锁定\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cbutton id=\"btnDockLayout\" class=\"dock-btn\" type=\"button\"\u003e排版 ▾\u003c/button\u003e\n    \u003cbutton id=\"btnDockExport\" class=\"dock-btn dock-btn-primary\" type=\"button\"\u003e导出 A4 ▾\u003c/button\u003e\n  \u003c/nav\u003e\n\n  \u003cdiv id=\"layoutWarning\" role=\"status\" hidden\u003e\u003c/div\u003e\n\n  \u003c!-- Dedicated Print Container --\u003e\n  \u003cdiv id=\"printSheetRoot\" class=\"print-sheet-root\"\u003e\u003c/div\u003e\n\n  \u003cdialog class=\"data-dialog\" id=\"dataDialog\" aria-labelledby=\"detailTitle\"\u003e\n  \u003cdiv class=\"data-heading\"\u003e\n    \u003ch2 id=\"detailTitle\"\u003e\u003c/h2\u003e\n    \u003cbutton type=\"button\" id=\"closeDetails\" aria-label=\"关闭数据明细\" autofocus\u003e\n      \u003csvg viewBox=\"0 0 20 20\" aria-hidden=\"true\"\u003e\u003cpath d=\"m5 5 10 10M15 5 5 15\"/\u003e\u003c/svg\u003e\n    \u003c/button\u003e\n  \u003c/div\u003e\n  \u003cdiv id=\"detailMeta\"\u003e\u003c/div\u003e\n  \u003cdiv class=\"data-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"明细表，可滚动\"\u003e\n    \u003ctable aria-labelledby=\"detailTitle\"\u003e\u003cthead\u003e\u003c/thead\u003e\u003ctbody\u003e\u003c/tbody\u003e\u003c/table\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"data-footer\"\u003e\n    \u003cdl class=\"source-facts\" id=\"detailNotes\"\u003e\u003c/dl\u003e\n    \u003cdiv class=\"data-pages\"\u003e\n      \u003cspan id=\"detailRange\" aria-live=\"polite\"\u003e\u003c/span\u003e\n      \u003cbutton id=\"detailPrev\" type=\"button\" aria-label=\"上一页\"\u003e\n        \u003csvg viewBox=\"0 0 20 20\" aria-hidden=\"true\"\u003e\u003cpath d=\"m12 5-5 5 5 5\"/\u003e\u003c/svg\u003e\n      \u003c/button\u003e\n      \u003cbutton id=\"detailNext\" type=\"button\" aria-label=\"下一页\"\u003e\n        \u003csvg viewBox=\"0 0 20 20\" aria-hidden=\"true\"\u003e\u003cpath d=\"m8 5 5 5-5 5\"/\u003e\u003c/svg\u003e\n      \u003c/button\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n\u003c/dialog\u003e\n\n  ",
+  "\n\u003c/head\u003e\n\u003cbody\u003e\n  \u003c!-- Top-Left Minimalist Floating Title Pill --\u003e\n  \u003cbutton id=\"hudTitlePill\" class=\"hud-title-pill\" type=\"button\" title=\"点击适应全部画板\"\u003e\n    \u003cspan class=\"hud-gold-dot\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cspan id=\"hudTitleText\" class=\"hud-title-text\"\u003e\u003c/span\u003e\n    \u003cspan class=\"hud-title-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cspan id=\"hudTitleDate\" class=\"hud-title-date\"\u003e\u003c/span\u003e\n  \u003c/button\u003e\n\n  \u003c!-- Infinite Canvas Viewport --\u003e\n  \u003cmain id=\"canvasViewport\" class=\"canvas-viewport\" aria-label=\"无限画布报表工作台\"\u003e\n    \u003cdiv id=\"gridLayer\" class=\"canvas-grid-layer\" data-bg-mode=\"drafting\" aria-hidden=\"true\"\u003e\u003c/div\u003e\n    \u003cdiv id=\"canvasWorld\" class=\"canvas-world\"\u003e\n      \u003csvg id=\"stageMotifLayer\" class=\"stage-motif-layer\" aria-hidden=\"true\"\u003e\u003c/svg\u003e\n      \u003cdiv id=\"compositionFrameLayer\" class=\"composition-frame-layer\" aria-hidden=\"true\"\u003e\u003c/div\u003e\n      \u003cdiv id=\"a4OverlayLayer\" class=\"a4-overlay-layer\" aria-hidden=\"true\"\u003e\u003c/div\u003e\n      \u003cdiv id=\"cardsLayer\"\u003e\u003c/div\u003e\n      \u003csvg id=\"guidesLayer\" class=\"guides-layer\" aria-hidden=\"true\"\u003e\u003c/svg\u003e\n    \u003c/div\u003e\n  \u003c/main\u003e\n\n  \u003c!-- Top-Right Compact Spatial Minimap --\u003e\n  \u003caside id=\"minimapWidget\" class=\"minimap-widget\" aria-label=\"画布预览小地图\"\u003e\n    \u003cbutton id=\"btnExpandMinimap\" class=\"minimap-expand-btn\" type=\"button\" title=\"展开画布预览\"\u003e\n      \u003csvg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\u003e\u003crect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/\u003e\u003crect x=\"7\" y=\"7\" width=\"6\" height=\"6\"/\u003e\u003c/svg\u003e\n      \u003cspan\u003e画布预览\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv class=\"minimap-body\"\u003e\n      \u003cdiv class=\"minimap-header\"\u003e\n        \u003cspan class=\"minimap-title-group\"\u003e\n          \u003cspan class=\"minimap-title\"\u003e画布预览\u003c/span\u003e\n          \u003cspan id=\"minimapZoom\" class=\"minimap-zoom-badge tabular-nums\"\u003e100%\u003c/span\u003e\n        \u003c/span\u003e\n        \u003cbutton id=\"btnCollapseMinimap\" class=\"minimap-toggle-btn\" type=\"button\"\u003e收起\u003c/button\u003e\n      \u003c/div\u003e\n      \u003cdiv id=\"minimapBox\" class=\"minimap-box\" title=\"点击或拖拽快速定位画布\"\u003e\n        \u003csvg id=\"minimapSvg\" class=\"minimap-svg\" viewBox=\"0 0 152 96\"\u003e\u003c/svg\u003e\n      \u003c/div\u003e\n      \u003cdiv class=\"minimap-footer\"\u003e\n        \u003cspan id=\"minimapCoords\" class=\"tabular-nums\"\u003eX:0 Y:0\u003c/span\u003e\n        \u003cspan\u003e全景导航\u003c/span\u003e\n      \u003c/div\u003e\n    \u003c/div\u003e\n  \u003c/aside\u003e\n\n  \u003c!-- Popover 1: Boards Navigator --\u003e\n  \u003cdiv id=\"popoverNav\" class=\"dock-popover popover-nav\" role=\"group\" aria-label=\"画板导航\"\u003e\n    \u003cdiv class=\"popover-head\"\u003e画板导航（点击平滑聚焦）\u003c/div\u003e\n    \u003cdiv id=\"navList\"\u003e\u003c/div\u003e\n  \u003c/div\u003e\n\n  \u003c!-- Popover 2: Layout \u0026 Background --\u003e\n  \u003cdiv id=\"popoverLayout\" class=\"dock-popover popover-layout\" role=\"group\" aria-label=\"排版与背景\"\u003e\n    \u003cdiv class=\"layout-status\" id=\"layoutStatus\" role=\"status\"\u003e布局自动保存在此浏览器\u003c/div\u003e\n    \u003cdiv id=\"layoutPresetHeading\" class=\"popover-head\"\u003e智能排版预设\u003c/div\u003e\n    \u003cbutton id=\"btnPresetEditorial\" class=\"popover-item\" type=\"button\"\u003e\n      \u003cspan\u003e编排网格\u003c/span\u003e\n      \u003cspan class=\"popover-item-meta\"\u003e1080px 对齐\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cbutton id=\"btnPresetGallery\" class=\"popover-item\" type=\"button\"\u003e\n      \u003cspan\u003e横向画廊\u003c/span\u003e\n      \u003cspan class=\"popover-item-meta\"\u003e单行陈列\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv class=\"popover-divider\"\u003e\u003c/div\u003e\n    \u003cbutton id=\"btnToggleA4Guides\" class=\"popover-item\" type=\"button\" role=\"switch\" aria-checked=\"false\"\u003e\n      \u003cspan\u003eA4 分页参考线\u003c/span\u003e\n      \u003cspan id=\"switchA4Guides\" class=\"switch-pill\"\u003e\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv class=\"popover-divider\"\u003e\u003c/div\u003e\n    \u003cdiv class=\"popover-head\"\u003e画布背景纹理\u003c/div\u003e\n    \u003cdiv class=\"seg-control seg-3\" role=\"group\" aria-label=\"画布背景纹理\"\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn is-selected\" data-bg-mode=\"drafting\"\u003e制图网格\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-bg-mode=\"dots\"\u003e精致点阵\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-bg-mode=\"paper\"\u003e极简纸面\u003c/button\u003e\n    \u003c/div\u003e\n    \u003cdiv class=\"popover-divider\"\u003e\u003c/div\u003e\n    \u003cbutton id=\"btnSaveBoard\" class=\"popover-item\" type=\"button\"\u003e\u003cspan\u003e下载带布局的看板\u003c/span\u003e\u003cspan class=\"popover-item-meta\"\u003eHTML ↓\u003c/span\u003e\u003c/button\u003e\n    \u003cbutton id=\"btnResetLayout\" class=\"popover-item\" type=\"button\"\u003e恢复默认布局\u003c/button\u003e\n  \u003c/div\u003e\n\n  \u003c!-- Popover 3: Export A4 --\u003e\n  \u003cdiv id=\"popoverExport\" class=\"dock-popover popover-export\" role=\"dialog\" aria-label=\"导出 A4 设置\"\u003e\n    \u003cdiv class=\"export-label\"\u003e排版模式\u003c/div\u003e\n    \u003cdiv class=\"seg-control seg-2\" role=\"group\" aria-label=\"导出排版模式\"\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn is-selected\" data-export-mode=\"exact\"\u003e还原当前自定义排版\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-export-mode=\"flow\"\u003e按当前空间顺序流式\u003c/button\u003e\n    \u003c/div\u003e\n    \u003cp class=\"export-hint\"\u003e保留排版可能拆分画板。流式打印保持单图完整，并尽量保留同排双图。\u003c/p\u003e\n    \u003cdiv class=\"export-label\"\u003e纸张方向\u003c/div\u003e\n    \u003cdiv class=\"seg-control seg-2\" role=\"group\" aria-label=\"纸张方向\"\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn is-selected\" data-export-orient=\"portrait\"\u003e竖版 A4\u003c/button\u003e\n      \u003cbutton type=\"button\" class=\"seg-btn\" data-export-orient=\"landscape\"\u003e横版 A4\u003c/button\u003e\n    \u003c/div\u003e\n    \u003cbutton id=\"btnRunPrint\" class=\"export-submit-btn\" type=\"button\"\u003e打印 / 导出 PDF\u003c/button\u003e\n  \u003c/div\u003e\n\n  \u003c!-- Bottom-Center macOS Frosted Glass Dock --\u003e\n  \u003cnav class=\"floating-dock\" aria-label=\"画布控制栏\"\u003e\n    \u003cbutton id=\"btnDockNav\" aria-controls=\"popoverNav\" class=\"dock-btn\" type=\"button\"\u003e\u003cspan id=\"dockBoardCount\"\u003e\u003c/span\u003e画板 ▾\u003c/button\u003e\n    \u003cspan class=\"dock-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cbutton id=\"btnZoomOut\" class=\"dock-btn dock-btn-icon\" type=\"button\" title=\"缩小\"\u003e−\u003c/button\u003e\n    \u003cbutton id=\"btnZoomFit\" class=\"dock-btn dock-btn-zoom\" type=\"button\" title=\"点击适应全部画板 (快捷键 0)\"\u003e100%\u003c/button\u003e\n    \u003cbutton id=\"btnZoomIn\" class=\"dock-btn dock-btn-icon\" type=\"button\" title=\"放大\"\u003e+\u003c/button\u003e\n    \u003cspan class=\"dock-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cbutton id=\"btnLayoutLock\" class=\"dock-btn layout-lock\" type=\"button\" aria-label=\"锁定排版\"\n            aria-pressed=\"false\" title=\"锁定排版，拖动画板时只平移画布\"\u003e\n      \u003csvg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\"\n           stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"\u003e\n        \u003crect x=\"4.5\" y=\"10\" width=\"15\" height=\"11\" rx=\"2.5\"/\u003e\n        \u003cpath class=\"shackle-open\" d=\"M7.5 10V7a4.5 4.5 0 0 1 9-1\"/\u003e\n        \u003cpath class=\"shackle-closed\" d=\"M7.5 10V7a4.5 4.5 0 0 1 9 0v3\"/\u003e\n        \u003cpath d=\"M12 14.5v2\"/\u003e\n      \u003c/svg\u003e\n      \u003cspan\u003e锁定\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cbutton id=\"btnDockLayout\" aria-controls=\"popoverLayout\" class=\"dock-btn\" type=\"button\"\u003e排版 ▾\u003c/button\u003e\n    \u003cbutton id=\"btnDockExport\" aria-controls=\"popoverExport\" class=\"dock-btn dock-btn-primary\" type=\"button\"\u003e导出 A4 ▾\u003c/button\u003e\n    \u003cspan class=\"dock-sep\" aria-hidden=\"true\"\u003e\u003c/span\u003e\n    \u003cbutton id=\"btnAuthor\" class=\"dock-btn\" type=\"button\" aria-controls=\"authorPanel\" aria-label=\"关于作者陈思岛\" title=\"关于作者 · 陈思岛\"\u003e\n      \u003csvg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"\u003e\n        \u003ccircle cx=\"12\" cy=\"8\" r=\"4\"/\u003e\n        \u003cpath d=\"M4.5 20a7.5 6 0 0 1 15 0\"/\u003e\n      \u003c/svg\u003e\n      \u003cspan\u003e作者 ▾\u003c/span\u003e\n    \u003c/button\u003e\n    \u003cdiv id=\"authorPanel\" class=\"author-panel\" role=\"group\" aria-label=\"关于作者\" inert\u003e\n      \u003cdiv class=\"author-profile\"\u003e\n        \u003cspan class=\"author-mark\" aria-hidden=\"true\"\u003e陈\u003c/span\u003e\n        \u003cstrong\u003e陈思岛\u003c/strong\u003e\n      \u003c/div\u003e\n      \u003ca class=\"popover-item\" href=\"https://github.com/xiaohaijia/sidao-chart\" title=\"xiaohaijia/sidao-chart\" target=\"_blank\" rel=\"noopener noreferrer\"\u003e\n        \u003csvg viewBox=\"0 0 24 24\" aria-hidden=\"true\"\u003e\n          \u003cpath d=\"M4 19V5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1 0-4h14M9 3v8l3-2 3 2V3\"/\u003e\n        \u003c/svg\u003e\n        GitHub 仓库\n        \u003csmall\u003esidao-chart\u003c/small\u003e\n        \u003csvg class=\"author-arrow\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"\u003e\u003cpath d=\"M3 13 13 3M4 3h9v9\"/\u003e\u003c/svg\u003e\n      \u003c/a\u003e\n      \u003ca class=\"popover-item\" href=\"https://chenip.cn/\" target=\"_blank\" rel=\"noopener noreferrer\"\u003e\n        \u003csvg viewBox=\"0 0 24 24\" aria-hidden=\"true\"\u003e\n          \u003ccircle cx=\"12\" cy=\"12\" r=\"9\"/\u003e\u003cellipse cx=\"12\" cy=\"12\" rx=\"4\" ry=\"9\"/\u003e\u003cpath d=\"M3 12h18\"/\u003e\n        \u003c/svg\u003e\n        个人官网\n        \u003csmall\u003echenip.cn\u003c/small\u003e\n        \u003csvg class=\"author-arrow\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"\u003e\u003cpath d=\"M3 13 13 3M4 3h9v9\"/\u003e\u003c/svg\u003e\n      \u003c/a\u003e\n    \u003c/div\u003e\n  \u003c/nav\u003e\n\n  \u003cdiv id=\"layoutWarning\" role=\"status\" hidden\u003e\u003c/div\u003e\n\n  \u003c!-- Dedicated Print Container --\u003e\n  \u003cdiv id=\"printSheetRoot\" class=\"print-sheet-root\"\u003e\u003c/div\u003e\n\n  \u003cdialog class=\"data-dialog\" id=\"dataDialog\" aria-labelledby=\"detailTitle\"\u003e\n  \u003cdiv class=\"data-heading\"\u003e\n    \u003ch2 id=\"detailTitle\"\u003e\u003c/h2\u003e\n    \u003cbutton type=\"button\" id=\"closeDetails\" aria-label=\"关闭数据明细\" autofocus\u003e\n      \u003csvg viewBox=\"0 0 20 20\" aria-hidden=\"true\"\u003e\u003cpath d=\"m5 5 10 10M15 5 5 15\"/\u003e\u003c/svg\u003e\n    \u003c/button\u003e\n  \u003c/div\u003e\n  \u003cdiv id=\"detailMeta\"\u003e\u003c/div\u003e\n  \u003cdiv class=\"data-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"明细表，可滚动\"\u003e\n    \u003ctable aria-labelledby=\"detailTitle\"\u003e\u003cthead\u003e\u003c/thead\u003e\u003ctbody\u003e\u003c/tbody\u003e\u003c/table\u003e\n  \u003c/div\u003e\n  \u003cdiv class=\"data-footer\"\u003e\n    \u003cdl class=\"source-facts\" id=\"detailNotes\"\u003e\u003c/dl\u003e\n    \u003cdiv class=\"data-pages\"\u003e\n      \u003cspan id=\"detailRange\" aria-live=\"polite\"\u003e\u003c/span\u003e\n      \u003cbutton id=\"detailPrev\" type=\"button\" aria-label=\"上一页\"\u003e\n        \u003csvg viewBox=\"0 0 20 20\" aria-hidden=\"true\"\u003e\u003cpath d=\"m12 5-5 5 5 5\"/\u003e\u003c/svg\u003e\n      \u003c/button\u003e\n      \u003cbutton id=\"detailNext\" type=\"button\" aria-label=\"下一页\"\u003e\n        \u003csvg viewBox=\"0 0 20 20\" aria-hidden=\"true\"\u003e\u003cpath d=\"m8 5 5 5-5 5\"/\u003e\u003c/svg\u003e\n      \u003c/button\u003e\n    \u003c/div\u003e\n  \u003c/div\u003e\n\u003c/dialog\u003e\n  ",
   "\n\u003c/body\u003e\n\u003c/html\u003e\n"
 ];
 // Preferences are independent of the business JSON. Share only the original
@@ -3530,7 +3691,7 @@ function createBoardElement(board) {
 }
 
 function mountCanvas() {
-  document.getElementById('btnDockNav').textContent=canvasBoards.length+' 画板 ▾';
+  document.getElementById('dockBoardCount').textContent=canvasBoards.length;
   document.getElementById('hudTitleText').textContent = report.page.title;
   document.getElementById('hudTitleDate').textContent = report.page.date || '';
 
@@ -3635,8 +3796,6 @@ window.addEventListener('keydown', (e) => {
     fitAll(true);
   }
   if (e.key === 'Escape') {
-    popovers.find(p=>!p.el.inert)?.btn.focus();
-    closeAllPopovers();
     clearBoardFocus(true);
   }
 });
@@ -3663,41 +3822,7 @@ window.addEventListener('blur',()=>{
   viewport.classList.remove('is-panning');
 });
 
-// Popovers
-const popovers = [
-  { btn: document.getElementById('btnDockNav'), el: document.getElementById('popoverNav') },
-  { btn: document.getElementById('btnDockLayout'), el: document.getElementById('popoverLayout') },
-  { btn: document.getElementById('btnDockExport'), el: document.getElementById('popoverExport') }
-];
-
-function closeAllPopovers() {
-  popovers.forEach((p) => {
-    p.btn.classList.remove('is-open');
-    p.el.classList.remove('is-open');
-    p.el.inert=true;
-    p.btn.setAttribute('aria-expanded','false');
-  });
-}
-
-popovers.forEach((p) => {
-  p.btn.setAttribute('aria-controls',p.el.id);
-  p.btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const wasOpen = p.el.classList.contains('is-open');
-    closeAllPopovers();
-    if (!wasOpen) {
-      p.btn.classList.add('is-open');
-      p.el.classList.add('is-open');
-      p.el.inert=false;
-      p.btn.setAttribute('aria-expanded','true');
-      if(e.detail===0) p.el.querySelector('button:enabled')?.focus();
-    }
-  });
-});
-
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('.dock-popover, .floating-dock')) closeAllPopovers();
-});
+const closeAllPopovers = setupDock();
 
 // Dock & Title Pill Buttons
 const layoutLock = document.getElementById('btnLayoutLock');
@@ -3800,7 +3925,6 @@ document.getElementById('btnExpandMinimap').addEventListener('click', () => {
 
 // Boot on DOMContentLoaded
 document.addEventListener('DOMContentLoaded', () => {
-  closeAllPopovers();
   initLayout();
   mountCanvas();
   updateBoardRects();
